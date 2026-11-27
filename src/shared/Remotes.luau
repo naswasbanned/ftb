@@ -1,0 +1,72 @@
+--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = {}
+
+Remotes.FolderName = "FeedTheBeastRemotes"
+
+Remotes.Events = {
+	ProfileSync = "ProfileSync",
+	RollResult = "RollResult",
+	FeedResult = "FeedResult",
+	OpenBeastFeed = "OpenBeastFeed",
+	BattleStarted = "BattleStarted",
+	BattleTurnResolved = "BattleTurnResolved",
+	BattleEnded = "BattleEnded",
+	ToastMessage = "ToastMessage",
+}
+
+Remotes.Functions = {
+	GetProfile = "GetProfile",
+	RequestRoll = "RequestRoll",
+	FeedBeast = "FeedBeast",
+	ToggleMoveLock = "ToggleMoveLock",
+	StartPvEBattle = "StartPvEBattle",
+	SubmitBattleAction = "SubmitBattleAction",
+	ToggleBattleAuto = "ToggleBattleAuto",
+}
+
+function Remotes.InitServer(): Folder
+	local existing = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
+	local folder: Folder
+	if existing and existing:IsA("Folder") then
+		folder = existing
+	else
+		folder = Instance.new("Folder")
+		folder.Name = Remotes.FolderName
+		folder.Parent = ReplicatedStorage
+	end
+
+	for _, eventName in Remotes.Events do
+		if not folder:FindFirstChild(eventName) then
+			local remote = Instance.new("RemoteEvent")
+			remote.Name = eventName
+			remote.Parent = folder
+		end
+	end
+
+	for _, funcName in Remotes.Functions do
+		if not folder:FindFirstChild(funcName) then
+			local remote = Instance.new("RemoteFunction")
+			remote.Name = funcName
+			remote.Parent = folder
+		end
+	end
+
+	return folder
+end
+
+function Remotes.GetFolder(): Folder
+	return ReplicatedStorage:WaitForChild(Remotes.FolderName) :: Folder
+end
+
+function Remotes.GetEvent(name: string): RemoteEvent
+	return Remotes.GetFolder():WaitForChild(name) :: RemoteEvent
+end
+
+function Remotes.GetFunction(name: string): RemoteFunction
+	return Remotes.GetFolder():WaitForChild(name) :: RemoteFunction
+end
+
+return Remotes

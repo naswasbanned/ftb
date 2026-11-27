@@ -1,0 +1,15 @@
+# Wally packages & build outputs
+Packages/
+ServerPackages/
+DevPackages/
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.lock.bak
+sourcemap.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

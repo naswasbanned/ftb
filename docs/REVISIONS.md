@@ -1,0 +1,53 @@
+# Revisions & Decision Log — Feed the Beast
+
+Track all meaningful changes to the PRD, architecture, scope, and game balance here so the team always knows *what* changed and *why*.
+
+---
+
+## Document Version History
+
+| Date | Version | Files Affected | Summary of Changes | Author |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-11-28 | **v1.2** | `BeastModelBuilder.luau`, `BattleArenaController.luau`, `PlotService.luau`, `src/client/UI/*`, `Types.luau`, `BattleCore.luau` | Option A complete: Wired 3D `Workspace.BattleArena` 3v3 battles (camera, lunges, hit bursts, floating damage, 3D click targeting), added 10 3D food mutations to pen & arena beasts, split UI into 7 modules with open-viewport `BattleHUD`, Move Lock toggles, and `FoodRollModal` with Odds & Pity tracker. | User / AI |
+| 2026-11-28 | **v1.1** | `PRD.md`, `Types.luau`, `Beasts.luau`, `Foods.luau`, `BattleCore.luau`, `AutoAI.luau`, `DataService.luau`, `FeedingService.luau`, `PlotService.luau`, `BattleService.luau`, `MainUI.luau`, `tests/BattleEngine.test.luau` | Implemented 4 user playtest revisions: (1) Click-the-Beast-first 3D pen feeding, (2) Beast Level & `XP / NextXP` progress bars on pens + UI (XP from both feeding and battle), (3) 4-tab Progression Book & Inventory (`My Beasts`, `Food Bag`, `Beastiary`, `Cookbook`), (4) Full simultaneous **3v3** battle engine + pre-battle Team Select (choose beasts to send) and 3 starter beasts across 3 pens. | User / AI |
+| 2026-11-28 | **v1.0.1** | `rokit.toml`, `wally.toml`, `default.project.json`, `src/**`, `tests/**`, `docs/*` | Installed Rokit/Rojo/Wally/StyLua/Selene/Lune + Rojo plugin; scaffolded and unit-tested Build #1 Vertical Slice (`$ignoreUnknownInstances: true` preserves `Workspace.BattleArena`). | Team / AI |
+| 2026-11-28 | **v1.0** | `PRD.md`, `ARCHITECTURE.md`, `GAME_DATA_SPEC.md`, `CHECKLIST.md`, `PROGRESS.md`, `WHATS_NEXT.md` | Initial full PRD, Rojo technical architecture, starter data specs, and 10-week 3-person roadmap created. | Team / AI |
+
+---
+
+## Key Architecture & Design Decisions (ADR Log)
+
+### ADR-001: Battle Scope — Live PvP + PvE with Dual Mode (Manual Turn-Based & Auto)
+- **Date:** 2026-11-28
+- **Status:** Accepted
+- **Context:** Players want both tactical turn-based attacks and relaxed auto-battling across PvE and Live PvP.
+- **Decision:** Build a single pure deterministic `BattleEngine` module executed authoritatively on the server. Manual players submit move/swap commands; Auto-mode runs a server-side Utility AI using the exact same action pipeline.
+- **Consequences:** Zero duplicated combat logic between PvE, PvP, Manual, and Auto; resistant to client exploiters.
+
+### ADR-002: Home Base — Personal Plot with Beast Pens
+- **Date:** 2026-11-28
+- **Status:** Accepted
+- **Context:** Players need a physical space to feed, showcase, and interact with beasts.
+- **Decision:** 6–8 personal plots around a shared Central Hub; players start with 2 expandable Beast Pens + Plot Feeder Station, supporting both tactile food-tossing and fast menu feeding.
+- **Consequences:** Drives social flexing and organic trading without requiring separate private servers.
+
+### ADR-003: Monetization — Light, Fair Robux Shop
+- **Date:** 2026-11-28
+- **Status:** Accepted
+- **Context:** Avoid pay-to-win backlash and comply with global Roblox paid-random-item restrictions.
+- **Decision:** Keep RNG food rolls 100% funded by free timers and earned Coins. Monetize QoL passes, cosmetics, and Server-Wide Luck Boosts with `PolicyService` checks.
+- **Consequences:** Strong player goodwill and global availability without region-locking issues.
+
+### ADR-004: Rojo + Team Create Hybrid Workflow
+- **Date:** 2026-11-28
+- **Status:** Proposed (Default)
+- **Context:** A 3-person team risks merge conflicts if binary `.rbxl` files are committed to Git.
+- **Decision:** All `.luau` scripts and data tables live in Git via Rojo; 3D maps and beast rigs live in Roblox Team Create / exported asset IDs referenced by `src/shared/Data/`.
+- **Consequences:** Clean Git history and parallel work between programmers and 3D artist/builder.
+
+### ADR-005: Anti-Dupe Trading via ProfileStore Session Locking
+- **Date:** 2026-11-28
+- **Status:** Proposed (Default)
+- **Context:** Creature trading games are prime targets for disconnect-duplication exploits.
+- **Decision:** Use `ProfileStore` with strict session locking, two-step confirmation with 5s cooldown, and single-frame atomic server memory swaps with immediate save + audit log.
+- **Consequences:** High economy integrity from Day 1 of trading.
