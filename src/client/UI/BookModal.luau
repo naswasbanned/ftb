@@ -134,14 +134,10 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		end
 
 		for id, btn in tabButtons do
-			local grad = btn:FindFirstChildOfClass("UIGradient")
 			local stroke = btn:FindFirstChildOfClass("UIStroke")
 			local active = (activeTab == id)
 			local col = if active then UIHelpers.Theme.Sky else Color3.fromRGB(46, 54, 76)
-			if grad then
-				grad.Color =
-					ColorSequence.new(UIHelpers.Lighten(col, 0.08), UIHelpers.Darken(col, 0.12))
-			end
+			btn.BackgroundColor3 = col
 			if stroke then
 				stroke.Color = if active
 					then UIHelpers.Lighten(col, 0.28)

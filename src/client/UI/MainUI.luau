@@ -45,11 +45,12 @@ function MainUI.Init()
 
 	-- =====================================================================
 	-- TOP-LEFT: PLAYER LEVEL CARD + QUICK TRAVEL TELEPORT STACK
+	-- (Placed below Roblox's top-left CoreGui bar with clean clearance)
 	-- =====================================================================
 	local leftHud = Instance.new("Frame")
 	leftHud.Name = "LeftHUD"
-	leftHud.Size = UDim2.fromOffset(224, 152)
-	leftHud.Position = UDim2.fromOffset(14, 14)
+	leftHud.Size = UDim2.fromOffset(224, 114)
+	leftHud.Position = UDim2.fromOffset(14, 10)
 	leftHud.BackgroundTransparency = 1
 	leftHud.Parent = screen
 
@@ -134,40 +135,41 @@ function MainUI.Init()
 	})
 
 	-- =====================================================================
-	-- TOP-RIGHT: MODULAR RESOURCE & DISCOVERY CHIPS
+	-- TOP-CENTER: MODULAR RESOURCE & DISCOVERY CHIPS
+	-- (Clear of both top-left CoreGui and top-right Roblox PlayerList!)
 	-- =====================================================================
 	local rightHud = Instance.new("Frame")
-	rightHud.Name = "RightHUD"
-	rightHud.AnchorPoint = Vector2.new(1, 0)
-	rightHud.Size = UDim2.fromOffset(390, 42)
-	rightHud.Position = UDim2.new(1, -14, 0, 14)
+	rightHud.Name = "TopCenterChips"
+	rightHud.AnchorPoint = Vector2.new(0.5, 0)
+	rightHud.Size = UDim2.fromOffset(412, 40)
+	rightHud.Position = UDim2.new(0.5, 0, 0, 10)
 	rightHud.BackgroundTransparency = 1
 	rightHud.Parent = screen
 
 	local rightLayout = Instance.new("UIListLayout")
 	rightLayout.FillDirection = Enum.FillDirection.Horizontal
-	rightLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	rightLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	rightLayout.Padding = UDim.new(0, 8)
 	rightLayout.Parent = rightHud
 
 	local _, coinsLbl = UIHelpers.MakeBadgeChip(
 		rightHud,
 		"CoinsChip",
-		UDim2.fromOffset(122, 38),
+		UDim2.fromOffset(124, 38),
 		UIHelpers.Theme.Gold,
 		"100 Coins"
 	)
 	local _, rollsLbl = UIHelpers.MakeBadgeChip(
 		rightHud,
 		"RollsChip",
-		UDim2.fromOffset(118, 38),
+		UDim2.fromOffset(132, 38),
 		UIHelpers.Theme.Emerald,
-		"5 Rolls"
+		"5 Free Rolls"
 	)
 	local _, dexLbl = UIHelpers.MakeBadgeChip(
 		rightHud,
 		"DexChip",
-		UDim2.fromOffset(132, 38),
+		UDim2.fromOffset(136, 38),
 		UIHelpers.Theme.Violet,
 		"0/11 Beasts"
 	)

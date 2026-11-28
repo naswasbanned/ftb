@@ -92,73 +92,80 @@ local function spawnPlotBeast(
 	local nextEvo = Beasts.GetNextEvolutionLevel(beast.Stage)
 
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(7.8, 2.7)
-	gui.StudsOffset = Vector3.new(0, 4.6, 0)
-	gui.MaxDistance = 42 -- Auto-hides cleanly when player walks out of reach!
+	gui.Size = UDim2.fromScale(6.2, 2.2)
+	gui.StudsOffset = Vector3.new(0, 4.3, 0)
+	gui.MaxDistance = 28 -- Cleanly auto-hides when out of reach!
 	gui.Parent = body
 
 	local card = Instance.new("Frame")
 	card.Size = UDim2.fromScale(1, 1)
-	card.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
-	card.BackgroundTransparency = 0.18
+	card.BackgroundColor3 = Color3.fromRGB(16, 20, 32)
+	card.BackgroundTransparency = 0.15
 	card.Parent = gui
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
+	corner.CornerRadius = UDim.new(0.14, 0)
 	corner.Parent = card
 
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(76, 206, 134)
+	stroke.Thickness = 1.5
+	stroke.Transparency = 0.35
+	stroke.Parent = card
+
 	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, -8, 0, 22)
-	title.Position = UDim2.fromOffset(4, 3)
+	title.Size = UDim2.fromScale(0.92, 0.30)
+	title.Position = UDim2.fromScale(0.04, 0.05)
 	title.BackgroundTransparency = 1
 	title.TextColor3 = Color3.fromRGB(255, 255, 255)
-	title.Font = Enum.Font.GothamBold
+	title.Font = Enum.Font.GothamBlack
 	title.TextScaled = true
 	title.Text =
 		string.format("%s [%s] Lv.%d", beast.Nickname or species.Name, species.Element, beast.Level)
 	title.Parent = card
 
 	local barBg = Instance.new("Frame")
-	barBg.Size = UDim2.new(1, -16, 0, 15)
-	barBg.Position = UDim2.fromOffset(8, 28)
-	barBg.BackgroundColor3 = Color3.fromRGB(40, 46, 62)
+	barBg.Size = UDim2.fromScale(0.88, 0.26)
+	barBg.Position = UDim2.fromScale(0.06, 0.39)
+	barBg.BackgroundColor3 = Color3.fromRGB(36, 42, 58)
 	barBg.BorderSizePixel = 0
 	barBg.Parent = card
 
 	local barCorner = Instance.new("UICorner")
-	barCorner.CornerRadius = UDim.new(0, 4)
+	barCorner.CornerRadius = UDim.new(0.25, 0)
 	barCorner.Parent = barBg
 
 	local barFill = Instance.new("Frame")
 	barFill.Size = UDim2.fromScale(ratio, 1)
-	barFill.BackgroundColor3 = Color3.fromRGB(76, 206, 134)
+	barFill.BackgroundColor3 = Color3.fromRGB(72, 208, 130)
 	barFill.BorderSizePixel = 0
 	barFill.Parent = barBg
 
 	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(0, 4)
+	fillCorner.CornerRadius = UDim.new(0.25, 0)
 	fillCorner.Parent = barFill
 
 	local xpText = Instance.new("TextLabel")
-	xpText.Size = UDim2.fromScale(1, 1)
+	xpText.Size = UDim2.fromScale(0.94, 0.90)
+	xpText.Position = UDim2.fromScale(0.03, 0.05)
 	xpText.BackgroundTransparency = 1
 	xpText.TextColor3 = Color3.fromRGB(255, 255, 255)
 	xpText.Font = Enum.Font.GothamBold
-	xpText.TextSize = 11
+	xpText.TextScaled = true
 	xpText.Text = if beast.Level >= Beasts.MAX_BEAST_LEVEL
 		then "MAX LV.100"
-		else string.format("Fullness: %d / %d", beast.Fullness, fullNext)
+		else string.format("Fullness %d / %d", beast.Fullness, fullNext)
 	xpText.Parent = barBg
 
 	local hint = Instance.new("TextLabel")
-	hint.Size = UDim2.new(1, -8, 0, 18)
-	hint.Position = UDim2.fromOffset(4, 48)
+	hint.Size = UDim2.fromScale(0.92, 0.24)
+	hint.Position = UDim2.fromScale(0.04, 0.70)
 	hint.BackgroundTransparency = 1
 	hint.TextColor3 = Color3.fromRGB(255, 224, 118)
-	hint.Font = Enum.Font.GothamMedium
+	hint.Font = Enum.Font.GothamBold
 	hint.TextScaled = true
 	hint.Text = if inFeedingPen
-		then string.format("Click to Feed! (Evo Lv.%s)", tostring(nextEvo or "MAX"))
+		then string.format("Click to Feed • Evo Lv.%s", tostring(nextEvo or "MAX"))
 		else "Roaming Field"
 	hint.Parent = card
 end

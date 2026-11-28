@@ -230,23 +230,29 @@ function UIHelpers.MakeButton(props: {
 	if props.AnchorPoint then
 		btn.AnchorPoint = props.AnchorPoint
 	end
-	btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	btn.BackgroundColor3 = props.Color
 	btn.BorderSizePixel = 0
 	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.TextStrokeColor3 = Color3.fromRGB(10, 14, 22)
+	btn.TextStrokeTransparency = 0.55
 	btn.Font = Enum.Font.GothamBold
 	btn.TextSize = props.TextSize or 14
 	btn.TextWrapped = true
 	btn.AutoButtonColor = false
+	btn.ClipsDescendants = true
 	btn.Parent = props.Parent
 
 	UIHelpers.MakeCorner(btn, props.CornerRadius or 10)
-	UIHelpers.MakeGradient(
-		btn,
-		UIHelpers.Lighten(props.Color, 0.08),
-		UIHelpers.Darken(props.Color, 0.12),
-		90
-	)
-	UIHelpers.MakeStroke(btn, UIHelpers.Lighten(props.Color, 0.22), 1.4, 0.25)
+	UIHelpers.MakeStroke(btn, UIHelpers.Lighten(props.Color, 0.24), 1.6, 0.15)
+
+	local sheen = Instance.new("Frame")
+	sheen.Name = "GlossSheen"
+	sheen.Size = UDim2.fromScale(1, 0.44)
+	sheen.Position = UDim2.fromScale(0, 0)
+	sheen.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	sheen.BackgroundTransparency = 0.90
+	sheen.BorderSizePixel = 0
+	sheen.Parent = btn
 
 	if not props.NoJuice then
 		UIHelpers.AttachButtonJuice(btn)
