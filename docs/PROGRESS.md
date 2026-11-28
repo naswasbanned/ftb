@@ -1,8 +1,8 @@
 # Progress Tracker — Feed the Beast
 
-**Project Phase:** Phase 3 Active (`v3.4`) — 22 Sculpted 3D Beast Meshes (Starters + Batch A & B), Icon-First 49-Food UI, Grounded 60 FPS Animation, 5-Layer VFX & Shaders!  
-**Overall Completion:** 85% (Phases 0–2 100% complete; Phase 3 ~50% complete)  
-**Last Updated:** 2026-11-28  
+**Project Phase:** Phase 3 Active (`v3.6`) — 28 Sculpted 3D Beast Meshes (100% Primary Beastiary + Both Raid Bosses!), Icon-First 49-Food UI, Always-Free Rolls, Zero-Reset Plots & Grounded 60 FPS Animation!  
+**Overall Completion:** 87% (Phases 0–2 100% complete; Phase 3 ~58% complete)  
+**Last Updated:** 2026-11-29  
 
 ---
 
@@ -13,7 +13,7 @@
 | **Phase 0** | Pre-Production, PRD & Rojo Setup | Week 0–1 | 🟢 Done | `100%` |
 | **Phase 1** | Vertical Slice (Roll -> Feed -> Move Change -> 3D 3v3 Battle) | Weeks 1–3 | 🟢 Done (MVP) | `100%` |
 | **Phase 2** | Core Loop Alpha (Evolution, Eggs/Treatments/Event Dispenser, Live PvP, Trading, Raids, 5-Zone PvE & 49 Foods) | Weeks 4–6 | 🟢 Done | `100%` |
-| **Phase 3** | Beast Mesh Overhaul (22/66), Icon-First Food UI, 60 FPS Animation, VFX/Shaders, Audio, Meta & Mobile QA | Weeks 7–8 | 🟡 In Progress | `50%` |
+| **Phase 3** | Beast Mesh Overhaul (28/66), Icon-First Food UI, 60 FPS Animation, VFX/Shaders, Audio, Meta & Mobile QA | Weeks 7–8 | 🟡 In Progress | `58%` |
 | **Phase 4** | Fair Monetization, Analytics & Soft Launch | Weeks 9–10 | ⚪ Not Started | `0%` |
 
 ---
