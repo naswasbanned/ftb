@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
+local Assets = require(Shared:WaitForChild("Assets") :: ModuleScript)
 local Motion = require(Shared:WaitForChild("Motion") :: ModuleScript)
 local Foods = require(Shared:WaitForChild("Data"):WaitForChild("Foods") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
@@ -17,6 +18,7 @@ local FoodRollModal = {}
 
 function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	local rolling = false
+	local lastRolledFoodId: string? = nil
 
 	local panel = UIHelpers.MakePanel({
 		Name = "FoodRollModal",
@@ -45,7 +47,7 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	subtitle.ZIndex = 3
 	subtitle.Parent = panel
 
-	-- Hero Wooden Reveal Stage with Spin Animation!
+	-- Hero Wooden Reveal Stage with Picture Icon, Rarity Border & 'i' Info Button!
 	local revealCard = Instance.new("Frame")
 	revealCard.Size = UDim2.new(1, -44, 0, 134)
 	revealCard.Position = UDim2.fromOffset(22, 56)
@@ -55,16 +57,72 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	revealCard.Parent = panel
 	UIHelpers.MakeCorner(revealCard, 13)
 	UIHelpers.MakeGradient(revealCard, Theme.Color.WoodDark, Theme.Color.BgDeep, 90)
-	local revealStroke = UIHelpers.MakeStroke(revealCard, Theme.Color.Outline, 2.8)
+	local revealStroke = UIHelpers.MakeStroke(revealCard, Theme.Color.Outline, 3.2)
 
 	local revealScale = Instance.new("UIScale")
 	revealScale.Scale = 1
 	revealScale.Parent = revealCard
 
+	-- Left Framed Food Picture Slot
+	local iconFrame = Instance.new("Frame")
+	iconFrame.Size = UDim2.fromOffset(102, 102)
+	iconFrame.AnchorPoint = Vector2.new(0, 0.5)
+	iconFrame.Position = UDim2.new(0, 18, 0.5, 0)
+	iconFrame.BackgroundColor3 = Theme.Color.WoodPanelInset
+	iconFrame.BorderSizePixel = 0
+	iconFrame.ZIndex = 4
+	iconFrame.Parent = revealCard
+	UIHelpers.MakeCorner(iconFrame, 12)
+	local iconStroke = UIHelpers.MakeStroke(iconFrame, Theme.Color.Gold, 3)
+
+	local revealIconImg = Instance.new("ImageLabel")
+	revealIconImg.Size = UDim2.new(1, -12, 1, -12)
+	revealIconImg.Position = UDim2.fromOffset(6, 6)
+	revealIconImg.BackgroundTransparency = 1
+	revealIconImg.Visible = false
+	revealIconImg.ZIndex = 5
+	revealIconImg.Parent = iconFrame
+
+	local mysteryQ = Instance.new("TextLabel")
+	mysteryQ.Size = UDim2.fromScale(1, 1)
+	mysteryQ.BackgroundTransparency = 1
+	mysteryQ.TextColor3 = Theme.Color.Gold
+	mysteryQ.Font = Theme.Font.Title
+	mysteryQ.TextSize = 42
+	mysteryQ.Text = "?"
+	mysteryQ.ZIndex = 5
+	mysteryQ.Parent = iconFrame
+	UIHelpers.OutlineText(mysteryQ, 2.4)
+
+	-- Circular 'i' Information Button (shows rolled food stats on demand!)
+	local revealInfoBtn = Instance.new("TextButton")
+	revealInfoBtn.Name = "RevealInfoBtn"
+	revealInfoBtn.AnchorPoint = Vector2.new(1, 0)
+	revealInfoBtn.Size = UDim2.fromOffset(28, 28)
+	revealInfoBtn.Position = UDim2.new(1, -10, 0, 10)
+	revealInfoBtn.BackgroundColor3 = Theme.Color.Energy
+	revealInfoBtn:SetAttribute("BaseColor", Theme.Color.Energy)
+	revealInfoBtn.TextColor3 = Theme.Color.Cream
+	revealInfoBtn.Font = Theme.Font.Title
+	revealInfoBtn.TextSize = 16
+	revealInfoBtn.Text = "i"
+	revealInfoBtn.AutoButtonColor = false
+	revealInfoBtn.Visible = false
+	revealInfoBtn.ZIndex = 8
+	revealInfoBtn.Parent = revealCard
+	UIHelpers.MakeCorner(revealInfoBtn, 14)
+	UIHelpers.MakeStroke(revealInfoBtn, Theme.Color.Outline, 2)
+	UIHelpers.OutlineText(revealInfoBtn, 1.4)
+	UIHelpers.AttachButtonJuice(revealInfoBtn, Theme.Color.Energy)
+	revealInfoBtn.MouseButton1Click:Connect(function()
+		if lastRolledFoodId then
+			UIHelpers.ShowFoodInfoPopup(screen, lastRolledFoodId)
+		end
+	end)
+
 	local rarityPill = Instance.new("TextLabel")
-	rarityPill.Size = UDim2.fromOffset(175, 24)
-	rarityPill.AnchorPoint = Vector2.new(0.5, 0)
-	rarityPill.Position = UDim2.new(0.5, 0, 0, 12)
+	rarityPill.Size = UDim2.fromOffset(154, 24)
+	rarityPill.Position = UDim2.fromOffset(136, 18)
 	rarityPill.BackgroundColor3 = Theme.Color.Ribbon
 	rarityPill.TextColor3 = Theme.Color.Cream
 	rarityPill.Font = Theme.Font.Body
@@ -77,28 +135,33 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	UIHelpers.OutlineText(rarityPill, 1.4)
 
 	local revealName = Instance.new("TextLabel")
-	revealName.Size = UDim2.new(1, -24, 0, 38)
-	revealName.Position = UDim2.fromOffset(12, 40)
+	revealName.Size = UDim2.new(1, -184, 0, 42)
+	revealName.Position = UDim2.fromOffset(136, 48)
 	revealName.BackgroundTransparency = 1
 	revealName.TextSize = 26
+	revealName.TextXAlignment = Enum.TextXAlignment.Left
+	revealName.TextScaled = true
 	revealName.Text = "Mystery Dish"
 	revealName.ZIndex = 4
 	revealName.Parent = revealCard
 	UIHelpers.ApplyGoldTitle(revealName)
+	local revealNameTc = Instance.new("UITextSizeConstraint")
+	revealNameTc.MaxTextSize = 26
+	revealNameTc.MinTextSize = 14
+	revealNameTc.Parent = revealName
 
-	local revealDesc = Instance.new("TextLabel")
-	revealDesc.Size = UDim2.new(1, -28, 0, 44)
-	revealDesc.Position = UDim2.fromOffset(14, 82)
-	revealDesc.BackgroundTransparency = 1
-	revealDesc.TextColor3 = Theme.Color.Cream
-	revealDesc.Font = Theme.Font.Body
-	revealDesc.TextSize = 13
-	revealDesc.TextWrapped = true
-	revealDesc.Text =
-		"Spin the dispenser to roll stat boosters, elemental moves, and fun cosmetic dishes!"
-	revealDesc.ZIndex = 4
-	revealDesc.Parent = revealCard
-	UIHelpers.OutlineText(revealDesc, 1.4)
+	local revealHint = Instance.new("TextLabel")
+	revealHint.Size = UDim2.new(1, -152, 0, 24)
+	revealHint.Position = UDim2.fromOffset(136, 94)
+	revealHint.BackgroundTransparency = 1
+	revealHint.TextColor3 = Theme.Color.WoodLight
+	revealHint.Font = Theme.Font.Body
+	revealHint.TextSize = 12
+	revealHint.TextXAlignment = Enum.TextXAlignment.Left
+	revealHint.Text = "Spin to discover cartoon-medieval dishes!"
+	revealHint.ZIndex = 4
+	revealHint.Parent = revealCard
+	UIHelpers.OutlineText(revealHint, 1.2)
 
 	local pityBox = Instance.new("Frame")
 	pityBox.Size = UDim2.new(1, -44, 0, 52)
@@ -251,23 +314,35 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			local finalFood = Foods.Catalog[res.FoodId]
 			if finalFood then
 				task.spawn(function()
+					mysteryQ.Visible = false
+					revealIconImg.Visible = true
+					revealInfoBtn.Visible = false
 					for step = 1, 6 do
 						local randId = Foods.OrderedIds[math.random(1, #Foods.OrderedIds)]
 						local fake = Foods.Catalog[randId]
 						local fcol = Theme.Rarity[fake.Rarity] or Theme.Color.Cream
 						revealStroke.Color = fcol
+						iconStroke.Color = fcol
+						Assets.ApplyFoodImage(revealIconImg, randId)
 						rarityPill.Text = string.upper(fake.Rarity)
 						revealName.Text = fake.Name
-						revealDesc.Text = "..."
+						revealHint.Text = "Rolling..."
 						task.wait(0.045 + step * 0.012)
 					end
 
 					local col = Theme.Rarity[finalFood.Rarity] or Theme.Color.Gold
+					lastRolledFoodId = res.FoodId
 					revealStroke.Color = col
+					iconStroke.Color = col
+					Assets.ApplyFoodImage(revealIconImg, res.FoodId)
 					rarityPill.BackgroundColor3 = col
-					rarityPill.Text = string.upper(finalFood.Rarity) .. " FOOD"
+					rarityPill.Text = string.upper(finalFood.Rarity)
 					revealName.Text = finalFood.Name
-					revealDesc.Text = finalFood.Description
+					revealHint.Text = string.format(
+						"+%d Fullness  •  Tap (i) for stats",
+						finalFood.FullnessGain
+					)
+					revealInfoBtn.Visible = true
 
 					revealScale.Scale = 1.1
 					Motion.Tween(revealScale, Motion.Preset.StarPop, { Scale = 1 })

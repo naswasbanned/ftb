@@ -416,50 +416,64 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				UDim2.fromOffset(0, 0),
 				totalCount / 100,
 				Theme.Color.GoldShadow,
-				string.format(
-					"Food Bag: %d items  •  Sell extras or Cook 5x -> Next Rarity!",
-					totalCount
-				)
+				string.format("Food Bag: %d items  •  Tap (i) for stats", totalCount)
 			)
 
+			local gridWrap = Instance.new("Frame")
+			gridWrap.Name = "FoodBagGrid"
+			gridWrap.Size = UDim2.fromScale(1, 0)
+			gridWrap.AutomaticSize = Enum.AutomaticSize.Y
+			gridWrap.BackgroundTransparency = 1
+			gridWrap.LayoutOrder = nextOrder()
+			gridWrap.ZIndex = 4
+			gridWrap.Parent = scroll
+
+			local bagGrid = Instance.new("UIGridLayout")
+			bagGrid.CellSize = UDim2.fromOffset(146, 150)
+			bagGrid.CellPadding = UDim2.fromOffset(10, 10)
+			bagGrid.SortOrder = Enum.SortOrder.LayoutOrder
+			bagGrid.Parent = gridWrap
+
 			local any = false
+			local tileOrder = 0
 			for _, foodId in Foods.OrderedIds do
 				local count = profile.FoodInventory[foodId] or 0
 				local food = Foods.Catalog[foodId]
 				if food and count > 0 then
 					any = true
-					local rCol = Theme.Rarity[food.Rarity] or Theme.Color.Cream
-					local card = UIHelpers.MakeWoodCard(scroll, 62, rCol, true)
-					card.LayoutOrder = nextOrder()
+					tileOrder += 1
 
-					local lbl = Instance.new("TextLabel")
-					lbl.Size = UDim2.new(1, -214, 1, -8)
-					lbl.Position = UDim2.fromOffset(22, 4)
-					lbl.BackgroundTransparency = 1
-					lbl.TextColor3 = Theme.Color.Cream
-					lbl.Font = Theme.Font.Body
-					lbl.TextSize = 12
-					lbl.TextWrapped = true
-					lbl.TextXAlignment = Enum.TextXAlignment.Left
-					lbl.Text = string.format(
-						"[%s] %s  x%d\n%s",
-						food.Rarity,
-						food.Name,
-						count,
-						food.Description
-					)
-					lbl.ZIndex = 4
-					lbl.Parent = card
+					local cell = Instance.new("Frame")
+					cell.Name = "BagCell_" .. foodId
+					cell.BackgroundTransparency = 1
+					cell.LayoutOrder = tileOrder
+					cell.ZIndex = 4
+					cell.Parent = gridWrap
 
+					UIHelpers.MakeFoodTile({
+						FoodId = foodId,
+						Parent = cell,
+						PopupRoot = screen,
+						Size = UDim2.new(1, 0, 0, 114),
+						Count = count,
+						ShowName = true,
+						OnClick = function()
+							UIHelpers.ShowFoodInfoPopup(screen, foodId, count)
+						end,
+					})
+
+					local nextRarity = Foods.NextRarity[food.Rarity]
 					local sellBtn = UIHelpers.MakeButton({
 						Name = "Sell_" .. foodId,
-						Text = string.format("Sell +%dC", food.SellPrice),
-						Size = UDim2.fromOffset(84, 36),
-						Position = UDim2.new(1, -186, 0.5, -18),
+						Text = string.format("Sell %dC", food.SellPrice),
+						Size = if nextRarity
+							then UDim2.new(0.48, 0, 0, 30)
+							else UDim2.new(1, 0, 0, 30),
+						Position = UDim2.fromOffset(0, 118),
 						Color = Theme.Color.Gold,
-						TextSize = 12,
+						TextSize = 11,
 						CornerRadius = 8,
-						Parent = card,
+						Parent = cell,
 					})
 					sellBtn.MouseButton1Click:Connect(function()
 						local res = Remotes.GetFunction(Remotes.Functions.SellFood)
@@ -469,18 +483,17 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 						end
 					end)
 
-					local nextRarity = Foods.NextRarity[food.Rarity]
 					if nextRarity then
 						local canCook = count >= Foods.COOK_COMBINE_COUNT
 						local cookBtn = UIHelpers.MakeButton({
 							Name = "Cook_" .. foodId,
 							Text = "Cook 5x",
-							Size = UDim2.fromOffset(86, 36),
-							Position = UDim2.new(1, -94, 0.5, -18),
+							Size = UDim2.new(0.48, 0, 0, 30),
+							Position = UDim2.new(0.52, 0, 0, 118),
 							Color = if canCook then Theme.Rarity.Epic else Theme.Color.MetalDark,
-							TextSize = 12,
+							TextSize = 11,
 							CornerRadius = 8,
-							Parent = card,
+							Parent = cell,
 						})
 						cookBtn.MouseButton1Click:Connect(function()
 							local res = Remotes.GetFunction(Remotes.Functions.CookCombineFood)
@@ -496,6 +509,7 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				end
 			end
 			if not any then
+				gridWrap:Destroy()
 				local empty = Instance.new("TextLabel")
 				empty.Size = UDim2.new(1, -12, 0, 52)
 				empty.BackgroundTransparency = 1
@@ -576,44 +590,50 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				UDim2.fromOffset(0, 0),
 				disc / math.max(1, #Foods.OrderedIds),
 				Theme.Rarity.Epic,
-				string.format("Cookbook: %d / %d Recipes Discovered", disc, #Foods.OrderedIds)
+				string.format(
+					"Cookbook: %d / %d Discovered  •  Tap (i) for stats",
+					disc,
+					#Foods.OrderedIds
+				)
 			)
 
-			for _, foodId in Foods.OrderedIds do
-				local food = Foods.Catalog[foodId]
-				local discovered = profile.Cookbook[foodId] == true
-				local rCol = Theme.Rarity[food.Rarity] or Theme.Color.Cream
-				local card = UIHelpers.MakeWoodCard(
-					scroll,
-					52,
-					if discovered then rCol else Theme.Color.MetalDark,
-					discovered
-				)
-				card.LayoutOrder = nextOrder()
+			local cookGridWrap = Instance.new("Frame")
+			cookGridWrap.Name = "CookbookGrid"
+			cookGridWrap.Size = UDim2.fromScale(1, 0)
+			cookGridWrap.AutomaticSize = Enum.AutomaticSize.Y
+			cookGridWrap.BackgroundTransparency = 1
+			cookGridWrap.LayoutOrder = nextOrder()
+			cookGridWrap.ZIndex = 4
+			cookGridWrap.Parent = scroll
 
-				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.new(1, -28, 1, 0)
-				lbl.Position = UDim2.fromOffset(22, 0)
-				lbl.BackgroundTransparency = 1
-				lbl.TextColor3 = if discovered then Theme.Color.Cream else Theme.Color.Metal
-				lbl.Font = Theme.Font.Body
-				lbl.TextSize = 12
-				lbl.TextWrapped = true
-				lbl.TextXAlignment = Enum.TextXAlignment.Left
-				if discovered then
-					lbl.Text = string.format(
-						"[%s] %s (+%d Fullness) — %s",
-						food.Rarity,
-						food.Name,
-						food.FullnessGain,
-						food.Description
-					)
-				else
-					lbl.Text =
-						string.format("[%s] ??? — Roll Food or Cook 5x to unlock!", food.Rarity)
-				end
-				lbl.ZIndex = 4
-				lbl.Parent = card
+			local cookGrid = Instance.new("UIGridLayout")
+			cookGrid.CellSize = UDim2.fromOffset(118, 120)
+			cookGrid.CellPadding = UDim2.fromOffset(8, 8)
+			cookGrid.SortOrder = Enum.SortOrder.LayoutOrder
+			cookGrid.Parent = cookGridWrap
+
+			local cookOrder = 0
+			for _, foodId in Foods.OrderedIds do
+				local discovered = profile.Cookbook[foodId] == true
+				cookOrder += 1
+				UIHelpers.MakeFoodTile({
+					FoodId = foodId,
+					Parent = cookGridWrap,
+					PopupRoot = screen,
+					Size = UDim2.fromOffset(118, 120),
+					Locked = not discovered,
+					ShowName = true,
+					LayoutOrder = cookOrder,
+					OnClick = if discovered
+						then function()
+							UIHelpers.ShowFoodInfoPopup(
+								screen,
+								foodId,
+								profile.FoodInventory[foodId]
+							)
+						end
+						else nil,
+				})
 			end
 		end
 	end

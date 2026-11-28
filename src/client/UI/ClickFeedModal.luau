@@ -457,43 +457,32 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 
 		UIHelpers.ClearChildren(foodScroll)
 		local anyFood = false
+		local order = 0
 		for _, foodId in Foods.OrderedIds do
 			local count = data.FoodInventory[foodId] or 0
 			local food = Foods.Catalog[foodId]
 			if food and count > 0 then
 				anyFood = true
-				local rCol = Theme.Rarity[food.Rarity] or Theme.Color.Cream
-				local cardBtn = UIHelpers.MakeButton({
-					Name = "FeedCard_" .. foodId,
-					Text = string.format(
-						"[%s] x%d\n%s\n%s",
-						food.Rarity,
-						count,
-						food.Name,
-						food.Description
-					),
-					Size = UDim2.fromOffset(166, 112),
-					Color = Theme.Color.WoodDark,
-					TextSize = 11,
-					CornerRadius = 10,
+				order += 1
+				UIHelpers.MakeFoodTile({
+					FoodId = foodId,
 					Parent = foodScroll,
+					PopupRoot = screen,
+					Size = UDim2.fromOffset(98, 108),
+					Count = count,
+					ShowName = true,
+					LayoutOrder = order,
+					OnClick = function()
+						play3DFeedMotion(beast.Uid, foodId, beast.Stage)
+						task.spawn(function()
+							local res = Remotes.GetFunction(Remotes.Functions.FeedBeast)
+								:InvokeServer(beast.Uid, foodId, selectedMoveSlot)
+							if res and res.Message then
+								showToast(res.Message)
+							end
+						end)
+					end,
 				})
-				local st = cardBtn:FindFirstChildOfClass("UIStroke")
-				if st then
-					st.Color = rCol
-					st.Thickness = 2.6
-				end
-
-				cardBtn.MouseButton1Click:Connect(function()
-					play3DFeedMotion(beast.Uid, foodId, beast.Stage)
-					task.spawn(function()
-						local res = Remotes.GetFunction(Remotes.Functions.FeedBeast)
-							:InvokeServer(beast.Uid, foodId, selectedMoveSlot)
-						if res and res.Message then
-							showToast(res.Message)
-						end
-					end)
-				end)
 			end
 		end
 

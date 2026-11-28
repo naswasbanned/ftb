@@ -10,6 +10,8 @@ local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Assets = require(Shared:WaitForChild("Assets") :: ModuleScript)
 local Motion = require(Shared:WaitForChild("Motion") :: ModuleScript)
+local Foods = require(Shared:WaitForChild("Data"):WaitForChild("Foods") :: ModuleScript)
+local Moves = require(Shared:WaitForChild("Data"):WaitForChild("Moves") :: ModuleScript)
 
 type PlayerProfile = Types.PlayerProfile
 type BeastInstance = Types.BeastInstance
@@ -873,6 +875,426 @@ function UIHelpers.MakeWoodCard(
 	end
 
 	return card
+end
+
+-- Clean Cartoon Medieval Food Info Popover (triggered by the 'i' button on any food tile!)
+function UIHelpers.ShowFoodInfoPopup(parentGui: Instance, foodId: string, count: number?)
+	local food = Foods.Catalog[foodId]
+	if not food then
+		return
+	end
+
+	-- Replace any existing open food info popup so only one is visible at a time
+	local existing = parentGui:FindFirstChild("FoodInfoPopupOverlay")
+	if existing then
+		existing:Destroy()
+	end
+
+	local rCol = Theme.Rarity[food.Rarity] or Theme.Color.Cream
+
+	local overlay = Instance.new("TextButton")
+	overlay.Name = "FoodInfoPopupOverlay"
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BackgroundColor3 = Color3.new(0, 0, 0)
+	overlay.BackgroundTransparency = 0.52
+	overlay.BorderSizePixel = 0
+	overlay.Text = ""
+	overlay.AutoButtonColor = false
+	overlay.ZIndex = 40
+	overlay.Parent = parentGui
+
+	local card = Instance.new("Frame")
+	card.Name = "FoodInfoCard"
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Size = UDim2.fromOffset(360, 290)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.BackgroundColor3 = Theme.Color.WoodMid
+	card.BorderSizePixel = 0
+	card.ZIndex = 41
+	card.Parent = overlay
+	UIHelpers.MakeCorner(card, 14)
+	UIHelpers.MakeGradient(card, Theme.Color.WoodMid, Theme.Color.WoodDark, 90)
+	UIHelpers.MakeStroke(card, rCol, 3.6)
+
+	local animScale = Instance.new("UIScale")
+	animScale.Scale = 0.84
+	animScale.Parent = card
+	Motion.Tween(animScale, Motion.Preset.PanelOpen, { Scale = 1 })
+
+	local function closePopup()
+		if overlay.Parent then
+			overlay:Destroy()
+		end
+	end
+	overlay.MouseButton1Click:Connect(closePopup)
+
+	-- Close 'X' button
+	local closeBtn = UIHelpers.MakeCloseButton(card, closePopup)
+	closeBtn.Size = UDim2.fromOffset(34, 34)
+	closeBtn.TextSize = 18
+	closeBtn.ZIndex = 45
+
+	-- Inner warm inset face
+	local inner = Instance.new("Frame")
+	inner.Size = UDim2.new(1, -16, 1, -16)
+	inner.Position = UDim2.fromOffset(8, 8)
+	inner.BackgroundColor3 = Theme.Color.WoodPanelInset
+	inner.BorderSizePixel = 0
+	inner.ZIndex = 42
+	inner.Parent = card
+	UIHelpers.MakeCorner(inner, 10)
+	UIHelpers.MakeStroke(inner, Theme.Color.Outline, 2)
+
+	-- Framed Food Picture (top-left)
+	local iconFrame = Instance.new("Frame")
+	iconFrame.Size = UDim2.fromOffset(88, 88)
+	iconFrame.Position = UDim2.fromOffset(14, 14)
+	iconFrame.BackgroundColor3 = Theme.Color.WoodDark
+	iconFrame.BorderSizePixel = 0
+	iconFrame.ZIndex = 43
+	iconFrame.Parent = inner
+	UIHelpers.MakeCorner(iconFrame, 12)
+	UIHelpers.MakeStroke(iconFrame, rCol, 3)
+
+	local iconImg = Instance.new("ImageLabel")
+	iconImg.Size = UDim2.new(1, -12, 1, -12)
+	iconImg.Position = UDim2.fromOffset(6, 6)
+	iconImg.BackgroundTransparency = 1
+	iconImg.ZIndex = 44
+	iconImg.Parent = iconFrame
+	Assets.ApplyFoodImage(iconImg, foodId)
+
+	-- Rarity pill + Name + Owned count (top-right)
+	local rarityPill = Instance.new("TextLabel")
+	rarityPill.Size = UDim2.fromOffset(108, 22)
+	rarityPill.Position = UDim2.fromOffset(114, 16)
+	rarityPill.BackgroundColor3 = rCol
+	rarityPill.TextColor3 = if food.Rarity == "Common"
+			or food.Rarity == "Legendary"
+			or food.Rarity == "Secret"
+		then Theme.Color.TextDark
+		else Theme.Color.Cream
+	rarityPill.Font = Theme.Font.Body
+	rarityPill.TextSize = 11
+	rarityPill.Text = string.upper(food.Rarity)
+	rarityPill.ZIndex = 44
+	rarityPill.Parent = inner
+	UIHelpers.MakeCorner(rarityPill, 8)
+	UIHelpers.MakeStroke(rarityPill, Theme.Color.Outline, 1.8)
+
+	if count ~= nil then
+		local ownedLbl = Instance.new("TextLabel")
+		ownedLbl.Size = UDim2.fromOffset(86, 22)
+		ownedLbl.Position = UDim2.fromOffset(228, 16)
+		ownedLbl.BackgroundTransparency = 1
+		ownedLbl.TextColor3 = Theme.Color.Gold
+		ownedLbl.Font = Theme.Font.Body
+		ownedLbl.TextSize = 12
+		ownedLbl.TextXAlignment = Enum.TextXAlignment.Left
+		ownedLbl.Text = string.format("Owned: x%d", count)
+		ownedLbl.ZIndex = 44
+		ownedLbl.Parent = inner
+		UIHelpers.OutlineText(ownedLbl, 1.4)
+	end
+
+	local nameLbl = Instance.new("TextLabel")
+	nameLbl.Size = UDim2.new(1, -128, 0, 32)
+	nameLbl.Position = UDim2.fromOffset(114, 42)
+	nameLbl.BackgroundTransparency = 1
+	nameLbl.TextColor3 = Theme.Color.Cream
+	nameLbl.Font = Theme.Font.Title
+	nameLbl.TextSize = 20
+	nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+	nameLbl.TextScaled = true
+	nameLbl.Text = food.Name
+	nameLbl.ZIndex = 44
+	nameLbl.Parent = inner
+	UIHelpers.OutlineText(nameLbl, 2)
+	local nameTc = Instance.new("UITextSizeConstraint")
+	nameTc.MaxTextSize = 20
+	nameTc.MinTextSize = 13
+	nameTc.Parent = nameLbl
+
+	local metaLbl = Instance.new("TextLabel")
+	metaLbl.Size = UDim2.new(1, -128, 0, 20)
+	metaLbl.Position = UDim2.fromOffset(114, 78)
+	metaLbl.BackgroundTransparency = 1
+	metaLbl.TextColor3 = Theme.Color.WoodLight
+	metaLbl.Font = Theme.Font.Body
+	metaLbl.TextSize = 12
+	metaLbl.TextXAlignment = Enum.TextXAlignment.Left
+	metaLbl.Text = string.format("+%d Fullness   •   Sell %dC", food.FullnessGain, food.SellPrice)
+	metaLbl.ZIndex = 44
+	metaLbl.Parent = inner
+
+	-- Structured Stat & Special Effect rows
+	local detailsBox = Instance.new("Frame")
+	detailsBox.Size = UDim2.new(1, -28, 1, -124)
+	detailsBox.Position = UDim2.fromOffset(14, 112)
+	detailsBox.BackgroundColor3 = Theme.Color.WoodDark
+	detailsBox.BorderSizePixel = 0
+	detailsBox.ZIndex = 43
+	detailsBox.Parent = inner
+	UIHelpers.MakeCorner(detailsBox, 10)
+	UIHelpers.MakeStroke(detailsBox, Theme.Color.Outline, 1.8)
+
+	local detPad = Instance.new("UIPadding")
+	detPad.PaddingLeft = UDim.new(0, 12)
+	detPad.PaddingRight = UDim.new(0, 12)
+	detPad.PaddingTop = UDim.new(0, 10)
+	detPad.PaddingBottom = UDim.new(0, 10)
+	detPad.Parent = detailsBox
+
+	local detLayout = Instance.new("UIListLayout")
+	detLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	detLayout.Padding = UDim.new(0, 6)
+	detLayout.Parent = detailsBox
+
+	local rowOrder = 0
+	local function addInfoRow(text: string, color: Color3)
+		rowOrder += 1
+		local row = Instance.new("TextLabel")
+		row.Size = UDim2.new(1, 0, 0, 22)
+		row.BackgroundTransparency = 1
+		row.TextColor3 = color
+		row.Font = Theme.Font.Body
+		row.TextSize = 13
+		row.TextWrapped = true
+		row.AutomaticSize = Enum.AutomaticSize.Y
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		row.Text = text
+		row.LayoutOrder = rowOrder
+		row.ZIndex = 44
+		row.Parent = detailsBox
+		UIHelpers.OutlineText(row, 1.2)
+	end
+
+	-- 1. Stat boosts
+	local statParts: { string } = {}
+	if food.Effect.StatDeltas then
+		local statKeys = { "HP", "ATK", "DEF", "SPD", "CRIT" }
+		for _, k in statKeys do
+			local v = (food.Effect.StatDeltas :: { [string]: number? })[k]
+			if v and v ~= 0 then
+				local sign = if v > 0 then "+" else ""
+				local suffix = if k == "CRIT" then "%" else ""
+				table.insert(statParts, string.format("%s%.1f%s %s", sign, v, suffix, k))
+			end
+		end
+	end
+	if #statParts > 0 then
+		addInfoRow("Stats:  " .. table.concat(statParts, "   •   "), Theme.Color.Health)
+	end
+
+	-- 2. Diet Affinity
+	if food.Effect.DietAffinity then
+		local affParts: { string } = {}
+		for elem, amt in food.Effect.DietAffinity do
+			table.insert(affParts, string.format("+%d %s", amt, elem))
+		end
+		if #affParts > 0 then
+			addInfoRow("Diet Affinity:  " .. table.concat(affParts, ", "), Theme.Color.Gold)
+		end
+	end
+
+	-- 3. Taught Move
+	if food.Effect.TeachMoveId then
+		local mDef = Moves[food.Effect.TeachMoveId]
+		local moveName = if mDef then mDef.Name else food.Effect.TeachMoveId
+		local moveElem = if mDef then mDef.Element else ""
+		addInfoRow(string.format("Teaches Move:  %s [%s]", moveName, moveElem), Theme.Color.Energy)
+	end
+
+	-- 4. Element Shift / Tier Up / Trait
+	if food.Effect.MutateElement then
+		addInfoRow(
+			string.format("Element Shift:  Converts move to [%s]", food.Effect.MutateElement),
+			Theme.Rarity.Epic
+		)
+	end
+	if food.Effect.UpgradeMoveTier and food.Effect.UpgradeMoveTier > 0 then
+		addInfoRow(
+			string.format("Move Upgrade:  +%d Move Tier", food.Effect.UpgradeMoveTier),
+			Theme.Color.Gold
+		)
+	end
+	if food.Effect.GrantTraitId then
+		addInfoRow("Bonus Trait:  " .. food.Effect.GrantTraitId, Theme.Color.Cream)
+	end
+	if food.Effect.CosmeticLook then
+		addInfoRow("Bonus Flair:  " .. food.Effect.CosmeticLook, Theme.Rarity.Secret)
+	end
+end
+
+-- Picture-First Cartoon Medieval Food Tile with Rarity Outline + 'i' Info Button!
+function UIHelpers.MakeFoodTile(props: {
+	FoodId: string,
+	Parent: Instance,
+	PopupRoot: Instance,
+	Size: UDim2?,
+	Count: number?,
+	Locked: boolean?,
+	ShowName: boolean?,
+	LayoutOrder: number?,
+	OnClick: (() -> ())?,
+}): Frame
+	local food = Foods.Catalog[props.FoodId]
+	local rCol = if food
+		then (Theme.Rarity[food.Rarity] or Theme.Color.Cream)
+		else Theme.Color.Cream
+	local isLocked = props.Locked == true
+	local borderCol = if isLocked then Theme.Color.MetalDark else rCol
+
+	local tile = Instance.new("Frame")
+	tile.Name = "FoodTile_" .. props.FoodId
+	tile.Size = props.Size or UDim2.fromOffset(96, 104)
+	tile.BackgroundColor3 = Theme.Color.WoodDark
+	tile.BorderSizePixel = 0
+	if props.LayoutOrder then
+		tile.LayoutOrder = props.LayoutOrder
+	end
+	tile.ZIndex = 4
+	tile.Parent = props.Parent
+	UIHelpers.MakeCorner(tile, 12)
+	UIHelpers.MakeGradient(tile, Theme.Color.WoodDark, Theme.Color.BgDeep, 90)
+	UIHelpers.MakeStroke(tile, borderCol, 3.2)
+
+	-- Subtle inner rarity tint halo so rarity reads instantly even in peripheral vision
+	if not isLocked then
+		local tint = Instance.new("Frame")
+		tint.Name = "RarityGlow"
+		tint.Size = UDim2.new(1, -6, 1, -6)
+		tint.Position = UDim2.fromOffset(3, 3)
+		tint.BackgroundColor3 = rCol
+		tint.BackgroundTransparency = 0.86
+		tint.BorderSizePixel = 0
+		tint.ZIndex = 4
+		tint.Parent = tile
+		UIHelpers.MakeCorner(tint, 9)
+	end
+
+	-- Main clickable area (if OnClick supplied)
+	local clickHit: GuiButton? = nil
+	if props.OnClick then
+		local btn = Instance.new("TextButton")
+		btn.Name = "TileClick"
+		btn.Size = UDim2.fromScale(1, 1)
+		btn.BackgroundTransparency = 1
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.ZIndex = 6
+		btn.Parent = tile
+		btn.MouseButton1Click:Connect(props.OnClick)
+		clickHit = btn
+	end
+
+	-- Food Picture
+	local showName = props.ShowName ~= false
+	local iconImg = Instance.new("ImageLabel")
+	iconImg.Name = "FoodPicture"
+	iconImg.AnchorPoint = Vector2.new(0.5, 0)
+	iconImg.Size = if showName then UDim2.fromScale(0.76, 0.66) else UDim2.fromScale(0.80, 0.80)
+	iconImg.Position = if showName then UDim2.fromScale(0.5, 0.08) else UDim2.fromScale(0.5, 0.10)
+	iconImg.BackgroundTransparency = 1
+	iconImg.ZIndex = 5
+	iconImg.Parent = tile
+	Assets.ApplyFoodImage(iconImg, props.FoodId)
+
+	if isLocked then
+		iconImg.ImageColor3 = Color3.fromRGB(22, 18, 16)
+		iconImg.ImageTransparency = 0.2
+		local qLbl = Instance.new("TextLabel")
+		qLbl.Size = UDim2.fromScale(1, 0.72)
+		qLbl.BackgroundTransparency = 1
+		qLbl.TextColor3 = rCol
+		qLbl.Font = Theme.Font.Title
+		qLbl.TextSize = 26
+		qLbl.Text = "?"
+		qLbl.ZIndex = 7
+		qLbl.Parent = tile
+		UIHelpers.OutlineText(qLbl, 2)
+	end
+
+	-- Compact single-line Food Name at bottom (zero stats clutter!)
+	if showName then
+		local nameLbl = Instance.new("TextLabel")
+		nameLbl.Name = "FoodName"
+		nameLbl.Size = UDim2.new(1, -10, 0, 20)
+		nameLbl.Position = UDim2.new(0, 5, 1, -22)
+		nameLbl.BackgroundTransparency = 1
+		nameLbl.TextColor3 = if isLocked then Theme.Color.Metal else Theme.Color.Cream
+		nameLbl.Font = Theme.Font.Body
+		nameLbl.TextSize = 11
+		nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		nameLbl.Text = if isLocked then "???" else (if food then food.Name else props.FoodId)
+		nameLbl.ZIndex = 5
+		nameLbl.Parent = tile
+		UIHelpers.OutlineText(nameLbl, 1.4)
+	end
+
+	-- Quantity badge (xN) tucked cleanly on top-left
+	if props.Count ~= nil then
+		local qtyPill = Instance.new("TextLabel")
+		qtyPill.Name = "CountBadge"
+		qtyPill.Size = UDim2.fromOffset(32, 20)
+		qtyPill.Position = UDim2.fromOffset(4, 4)
+		qtyPill.BackgroundColor3 = Theme.Color.BgDeep
+		qtyPill.TextColor3 = Theme.Color.Gold
+		qtyPill.Font = Theme.Font.Body
+		qtyPill.TextSize = 11
+		qtyPill.Text = "x" .. tostring(props.Count)
+		qtyPill.ZIndex = 8
+		qtyPill.Parent = tile
+		UIHelpers.MakeCorner(qtyPill, 7)
+		UIHelpers.MakeStroke(qtyPill, rCol, 1.6)
+		UIHelpers.OutlineText(qtyPill, 1.2)
+	end
+
+	-- Circular 'i' Information Button (top-right, sits above TileClick so tapping 'i' opens stats!)
+	if not isLocked then
+		local infoBtn = Instance.new("TextButton")
+		infoBtn.Name = "InfoBtn"
+		infoBtn.AnchorPoint = Vector2.new(1, 0)
+		infoBtn.Size = UDim2.fromOffset(22, 22)
+		infoBtn.Position = UDim2.new(1, -4, 0, 4)
+		infoBtn.BackgroundColor3 = Theme.Color.Energy
+		infoBtn:SetAttribute("BaseColor", Theme.Color.Energy)
+		infoBtn.TextColor3 = Theme.Color.Cream
+		infoBtn.Font = Theme.Font.Title
+		infoBtn.TextSize = 13
+		infoBtn.Text = "i"
+		infoBtn.AutoButtonColor = false
+		infoBtn.ZIndex = 10
+		infoBtn.Parent = tile
+		UIHelpers.MakeCorner(infoBtn, 11)
+		UIHelpers.MakeStroke(infoBtn, Theme.Color.Outline, 1.8)
+		UIHelpers.OutlineText(infoBtn, 1.2)
+		UIHelpers.AttachButtonJuice(infoBtn, Theme.Color.Energy)
+
+		infoBtn.MouseButton1Click:Connect(function()
+			UIHelpers.ShowFoodInfoPopup(props.PopupRoot, props.FoodId, props.Count)
+		end)
+	end
+
+	-- Hover juice on clickable tile
+	if clickHit then
+		clickHit.MouseEnter:Connect(function()
+			Motion.Tween(
+				tile,
+				Motion.Preset.ButtonHover,
+				{ BackgroundColor3 = Theme.Color.WoodMid }
+			)
+		end)
+		clickHit.MouseLeave:Connect(function()
+			Motion.Tween(
+				tile,
+				Motion.Preset.ButtonHover,
+				{ BackgroundColor3 = Theme.Color.WoodDark }
+			)
+		end)
+	end
+
+	return tile
 end
 
 function UIHelpers.ClearChildren(container: Instance)
