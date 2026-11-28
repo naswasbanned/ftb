@@ -37,6 +37,7 @@ function MainUI.Init()
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "FeedTheBeastUI"
 	screen.ResetOnSpawn = false
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.Parent = playerGui
 
 	-- Top Status Bar (includes Player Level toward Lv.50 Trading Unlock!)
@@ -86,14 +87,20 @@ function MainUI.Init()
 	-- First-Join Starter Picker Modal (Q11: Choose 1 Starter Beast!)
 	local starterModal = Instance.new("Frame")
 	starterModal.Name = "StarterPickerModal"
-	starterModal.Size = UDim2.fromOffset(600, 290)
-	starterModal.Position = UDim2.new(0.5, -300, 0.5, -145)
+	starterModal.AnchorPoint = Vector2.new(0.5, 0.5)
+	starterModal.Size = UDim2.fromScale(0.74, 0.60)
+	starterModal.Position = UDim2.fromScale(0.5, 0.5)
 	starterModal.BackgroundColor3 = Color3.fromRGB(20, 24, 36)
 	starterModal.Visible = false
 	starterModal.ZIndex = 8
 	starterModal.Parent = screen
 	UIHelpers.MakeCorner(starterModal, 14)
 	UIHelpers.MakeStroke(starterModal, Color3.fromRGB(240, 184, 54), 2)
+
+	local starterConstraint = Instance.new("UISizeConstraint")
+	starterConstraint.MinSize = Vector2.new(360, 210)
+	starterConstraint.MaxSize = Vector2.new(600, 300)
+	starterConstraint.Parent = starterModal
 
 	local starterTitle = Instance.new("TextLabel")
 	starterTitle.Size = UDim2.new(1, -24, 0, 34)
@@ -116,8 +123,8 @@ function MainUI.Init()
 	starterSub.Parent = starterModal
 
 	local starterRow = Instance.new("Frame")
-	starterRow.Size = UDim2.new(1, -28, 0, 188)
-	starterRow.Position = UDim2.fromOffset(14, 80)
+	starterRow.Size = UDim2.new(1, -28, 1, -94)
+	starterRow.Position = UDim2.fromOffset(14, 78)
 	starterRow.BackgroundTransparency = 1
 	starterRow.Parent = starterModal
 
@@ -259,8 +266,12 @@ function MainUI.Init()
 
 		if not data.HasChosenStarter and not inBattle then
 			starterModal.Visible = true
+			nav.Visible = false
 		else
 			starterModal.Visible = false
+			if not inBattle then
+				nav.Visible = true
+			end
 		end
 	end
 
