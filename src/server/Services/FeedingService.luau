@@ -16,6 +16,10 @@ type ElementType = Types.ElementType
 local FeedingService = {}
 local MAX_MOVE_SLOTS = 4
 
+local function round1(n: number): number
+	return math.floor(n * 10 + 0.5) / 10
+end
+
 local function addUnique(list: { string }, item: string, maxLen: number)
 	for _, existing in list do
 		if existing == item then
@@ -27,6 +31,7 @@ local function addUnique(list: { string }, item: string, maxLen: number)
 	end
 end
 
+-- Spammable! Fullness IS leveling/evolution progress (never blocks feeding).
 function FeedingService.FeedBeast(
 	player: Player,
 	beastUid: string,
@@ -53,10 +58,6 @@ function FeedingService.FeedBeast(
 		return false, "You don't own this food."
 	end
 
-	if beast.Fullness + food.FullnessCost > beast.MaxFullness then
-		return false, "Beast is too full! Battle to burn calories first."
-	end
-
 	local effect = food.Effect
 	local slotIndex: number? = nil
 
@@ -74,10 +75,10 @@ function FeedingService.FeedBeast(
 			desired = math.clamp(math.floor(desired), 1, #beast.Moves)
 			local existing = beast.Moves[desired]
 			if not existing then
-				return false, "Select an existing move slot to mutate or upgrade."
+				return false, "Select an existing move slot."
 			end
-			if existing.Locked and (effect.MutateElement or effect.MutateStatus) then
-				return false, "That move slot is Locked! Unlock it first."
+			if existing.Locked then
+				return false, "That move slot is Locked!"
 			end
 			slotIndex = desired
 		end
@@ -88,42 +89,43 @@ function FeedingService.FeedBeast(
 	if data.FoodInventory[foodId] <= 0 then
 		data.FoodInventory[foodId] = nil
 	end
-	beast.Fullness = math.min(beast.MaxFullness, beast.Fullness + food.FullnessCost)
 
 	local summaryParts: { string } = {}
 
-	-- Grant XP & handle level-ups
-	if food.XPGain > 0 then
-		local levelsGained = Beasts.AddXP(beast, food.XPGain)
+	-- Fullness = Leveling & Evolution Progress!
+	if food.FullnessGain > 0 then
+		local levelsGained = Beasts.AddFullness(beast, food.FullnessGain)
 		if levelsGained > 0 then
 			table.insert(summaryParts, string.format("LEVEL UP -> Lv.%d!", beast.Level))
 		else
-			table.insert(summaryParts, string.format("+%d XP", food.XPGain))
+			table.insert(summaryParts, string.format("+%d Fullness", food.FullnessGain))
 		end
+		-- Also grant Player XP (toward Player Level 50 Trading unlock)
+		Beasts.AddPlayerXP(data, math.max(2, math.floor(food.FullnessGain * 0.25)))
 	end
 
-	-- Stat deltas
+	-- Fine-grained 0.1 - 3.0 stat scaling!
 	if effect.StatDeltas then
 		local d = effect.StatDeltas
 		if d.HP then
-			beast.Stats.HP = math.max(20, beast.Stats.HP + d.HP)
-			table.insert(summaryParts, string.format("%+d HP", d.HP))
+			beast.Stats.HP = math.max(20, round1(beast.Stats.HP + d.HP))
+			table.insert(summaryParts, string.format("%+.1f HP", d.HP))
 		end
 		if d.ATK then
-			beast.Stats.ATK = math.max(5, beast.Stats.ATK + d.ATK)
-			table.insert(summaryParts, string.format("%+d ATK", d.ATK))
+			beast.Stats.ATK = math.max(5, round1(beast.Stats.ATK + d.ATK))
+			table.insert(summaryParts, string.format("%+.1f ATK", d.ATK))
 		end
 		if d.DEF then
-			beast.Stats.DEF = math.max(5, beast.Stats.DEF + d.DEF)
-			table.insert(summaryParts, string.format("%+d DEF", d.DEF))
+			beast.Stats.DEF = math.max(5, round1(beast.Stats.DEF + d.DEF))
+			table.insert(summaryParts, string.format("%+.1f DEF", d.DEF))
 		end
 		if d.SPD then
-			beast.Stats.SPD = math.max(5, beast.Stats.SPD + d.SPD)
-			table.insert(summaryParts, string.format("%+d SPD", d.SPD))
+			beast.Stats.SPD = math.max(5, round1(beast.Stats.SPD + d.SPD))
+			table.insert(summaryParts, string.format("%+.1f SPD", d.SPD))
 		end
 		if d.CRIT then
-			beast.Stats.CRIT = math.clamp(beast.Stats.CRIT + d.CRIT, 0, 75)
-			table.insert(summaryParts, string.format("%+d%% CRIT", d.CRIT))
+			beast.Stats.CRIT = math.clamp(round1(beast.Stats.CRIT + d.CRIT), 0, 75)
+			table.insert(summaryParts, string.format("%+.1f%% CRIT", d.CRIT))
 		end
 	end
 
@@ -135,49 +137,18 @@ function FeedingService.FeedBeast(
 		end
 	end
 
-	-- Move teaching / mutation / upgrade
-	if slotIndex then
-		if effect.TeachMoveId and Moves[effect.TeachMoveId] then
-			local moveDef = Moves[effect.TeachMoveId]
-			beast.Moves[slotIndex] = {
-				MoveId = moveDef.Id,
-				Tier = 1,
-				OverrideElement = nil,
-				BonusStatus = nil,
-				BonusStatusChance = nil,
-				Locked = false,
-			}
-			table.insert(
-				summaryParts,
-				string.format("Learned [%s] (Slot %d)", moveDef.Name, slotIndex)
-			)
-		else
-			local moveInst = beast.Moves[slotIndex]
-			if moveInst then
-				if effect.MutateElement then
-					moveInst.OverrideElement = effect.MutateElement
-					table.insert(
-						summaryParts,
-						string.format("Slot %d -> %s", slotIndex, effect.MutateElement)
-					)
-				end
-				if effect.MutateStatus then
-					moveInst.BonusStatus = effect.MutateStatus
-					moveInst.BonusStatusChance = effect.MutateStatusChance or 0.25
-					table.insert(
-						summaryParts,
-						string.format("Slot %d +%s", slotIndex, effect.MutateStatus)
-					)
-				end
-				if effect.UpgradeMoveTier then
-					moveInst.Tier = math.min(3, moveInst.Tier + effect.UpgradeMoveTier)
-					table.insert(
-						summaryParts,
-						string.format("Slot %d Tier %d", slotIndex, moveInst.Tier)
-					)
-				end
-			end
-		end
+	-- Epic/Legendary Moves & Mythic/Secret Ultimates
+	if slotIndex and effect.TeachMoveId and Moves[effect.TeachMoveId] then
+		local moveDef = Moves[effect.TeachMoveId]
+		beast.Moves[slotIndex] = {
+			MoveId = moveDef.Id,
+			Tier = 1,
+			OverrideElement = nil,
+			BonusStatus = nil,
+			BonusStatusChance = nil,
+			Locked = false,
+		}
+		table.insert(summaryParts, string.format("Learned [%s] (Slot %d)", moveDef.Name, slotIndex))
 	end
 
 	if effect.GrantTraitId then
@@ -185,14 +156,17 @@ function FeedingService.FeedBeast(
 		table.insert(summaryParts, "Trait: " .. effect.GrantTraitId)
 	end
 
-	if effect.VisualMutation then
-		addUnique(beast.Mutations, effect.VisualMutation, 6)
+	-- Only dedicated Fun Cosmetic Foods apply cosmetic looks!
+	if effect.CosmeticLook then
+		addUnique(beast.Cosmetics, effect.CosmeticLook, 4)
+		table.insert(summaryParts, "Look: " .. effect.CosmeticLook)
 	end
 
 	local msg = string.format("Fed %s! (%s)", food.Name, table.concat(summaryParts, ", "))
 	DataService.SyncToClient(player)
 	Remotes.GetEvent(Remotes.Events.FeedResult):FireClient(player, {
 		BeastUid = beastUid,
+		BeastStage = beast.Stage,
 		FoodId = foodId,
 		Message = msg,
 	})

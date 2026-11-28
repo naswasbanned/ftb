@@ -1,7 +1,7 @@
 # What's Next — Feed the Beast
 
 **Updated:** 2026-11-28  
-**Current Gate:** Lock PRD v1.1 decisions -> Scaffold Rojo repository -> Start Phase 1 (Vertical Slice)
+**Current Gate:** Answer [`DESIGN_QUESTIONS.md`](./DESIGN_QUESTIONS.md) -> Lock PRD v2.0 -> Start Phase 2 (Evolution / New Beasts / Live PvP / Trading)
 
 ---
 

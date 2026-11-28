@@ -17,14 +17,18 @@ local BattleHUD = {}
 
 function BattleHUD.Create(
 	screen: ScreenGui,
-	onTargetChanged: (number) -> (),
+	showToast: (string) -> (),
+	onSelectionChanged: (number, number) -> (),
 	onSpeedChanged: (number) -> ()
 )
 	local currentState: BattleState? = nil
+	local selectedAllySlot = 1
 	local selectedEnemyTarget = 1
 	local speedMult = 1
+	local turnSecondsLeft = 30
+	local lastTurnNumber = 0
 
-	-- Transparent full-screen container: keeps the center 3D Arena viewport 100% OPEN!
+	-- Open-viewport container: keeps the center 3D Battle Arena unobstructed!
 	local root = Instance.new("Frame")
 	root.Name = "BattleHUD"
 	root.Size = UDim2.fromScale(1, 1)
@@ -32,40 +36,59 @@ function BattleHUD.Create(
 	root.Visible = false
 	root.Parent = screen
 
-	-- Slim Top Banner + Combat Ticker
+	-- Top Banner: Team Turn, Shared 5 Energy Bar, 30s Timer & Live Ticker
 	local topBox = Instance.new("Frame")
-	topBox.Size = UDim2.fromOffset(580, 74)
-	topBox.Position = UDim2.new(0.5, -290, 0, 12)
+	topBox.Size = UDim2.fromOffset(620, 96)
+	topBox.Position = UDim2.new(0.5, -310, 0, 10)
 	topBox.BackgroundColor3 = Color3.fromRGB(16, 20, 30)
-	topBox.BackgroundTransparency = 0.18
+	topBox.BackgroundTransparency = 0.16
 	topBox.Parent = root
 	UIHelpers.MakeCorner(topBox, 12)
 	UIHelpers.MakeStroke(topBox, Color3.fromRGB(235, 148, 52), 1.5)
 
 	local bannerLbl = Instance.new("TextLabel")
-	bannerLbl.Size = UDim2.new(1, -20, 0, 26)
-	bannerLbl.Position = UDim2.fromOffset(10, 4)
+	bannerLbl.Size = UDim2.new(1, -110, 0, 24)
+	bannerLbl.Position = UDim2.fromOffset(12, 5)
 	bannerLbl.BackgroundTransparency = 1
 	bannerLbl.TextColor3 = Color3.fromRGB(255, 232, 126)
 	bannerLbl.Font = Enum.Font.GothamBold
 	bannerLbl.TextSize = 15
-	bannerLbl.Text = "3v3 Arena Battle"
+	bannerLbl.TextXAlignment = Enum.TextXAlignment.Left
+	bannerLbl.Text = "Turn 1 — YOUR TEAM TURN"
 	bannerLbl.Parent = topBox
 
+	local timerLbl = Instance.new("TextLabel")
+	timerLbl.Size = UDim2.fromOffset(92, 24)
+	timerLbl.Position = UDim2.new(1, -102, 0, 5)
+	timerLbl.BackgroundColor3 = Color3.fromRGB(42, 48, 66)
+	timerLbl.TextColor3 = Color3.fromRGB(255, 224, 118)
+	timerLbl.Font = Enum.Font.GothamBlack
+	timerLbl.TextSize = 13
+	timerLbl.Text = "30s"
+	timerLbl.Parent = topBox
+	UIHelpers.MakeCorner(timerLbl, 6)
+
+	local energyBox = Instance.new("Frame")
+	energyBox.Size = UDim2.new(1, -24, 0, 18)
+	energyBox.Position = UDim2.fromOffset(12, 33)
+	energyBox.BackgroundTransparency = 1
+	energyBox.Parent = topBox
+
 	local tickerLbl = Instance.new("TextLabel")
-	tickerLbl.Size = UDim2.new(1, -20, 0, 38)
-	tickerLbl.Position = UDim2.fromOffset(10, 32)
+	tickerLbl.Size = UDim2.new(1, -24, 0, 36)
+	tickerLbl.Position = UDim2.fromOffset(12, 56)
 	tickerLbl.BackgroundTransparency = 1
 	tickerLbl.TextColor3 = Color3.fromRGB(220, 234, 250)
 	tickerLbl.Font = Enum.Font.GothamMedium
 	tickerLbl.TextSize = 12
 	tickerLbl.TextWrapped = true
-	tickerLbl.Text = "Click an enemy on the right (or in 3D!) to target, then pick a move."
+	tickerLbl.Text =
+		"Pick one of your READY beasts (left), click an Enemy (right), spend Shared Energy, then End Turn!"
 	tickerLbl.Parent = topBox
 
-	-- Left Edge: Your Team (compact strip)
+	-- Left Edge: Your Team (clickable to pick which READY beast acts!)
 	local leftCol = Instance.new("Frame")
-	leftCol.Size = UDim2.fromOffset(224, 234)
+	leftCol.Size = UDim2.fromOffset(228, 238)
 	leftCol.Position = UDim2.new(0, 14, 0.5, -135)
 	leftCol.BackgroundTransparency = 1
 	leftCol.Parent = root
@@ -74,10 +97,10 @@ function BattleHUD.Create(
 	leftLayout.Padding = UDim.new(0, 8)
 	leftLayout.Parent = leftCol
 
-	-- Right Edge: Enemy Team (clickable compact strip)
+	-- Right Edge: Enemy Team (clickable to set TARGET!)
 	local rightCol = Instance.new("Frame")
-	rightCol.Size = UDim2.fromOffset(224, 234)
-	rightCol.Position = UDim2.new(1, -238, 0.5, -135)
+	rightCol.Size = UDim2.fromOffset(228, 238)
+	rightCol.Position = UDim2.new(1, -242, 0.5, -135)
 	rightCol.BackgroundTransparency = 1
 	rightCol.Parent = root
 
@@ -87,10 +110,10 @@ function BattleHUD.Create(
 
 	-- Bottom Action Dock
 	local bottomDock = Instance.new("Frame")
-	bottomDock.Size = UDim2.fromOffset(660, 124)
-	bottomDock.Position = UDim2.new(0.5, -330, 1, -136)
+	bottomDock.Size = UDim2.fromOffset(700, 128)
+	bottomDock.Position = UDim2.new(0.5, -350, 1, -138)
 	bottomDock.BackgroundColor3 = Color3.fromRGB(16, 20, 30)
-	bottomDock.BackgroundTransparency = 0.16
+	bottomDock.BackgroundTransparency = 0.14
 	bottomDock.Parent = root
 	UIHelpers.MakeCorner(bottomDock, 14)
 	UIHelpers.MakeStroke(bottomDock, Color3.fromRGB(70, 84, 112), 1.5)
@@ -106,11 +129,21 @@ function BattleHUD.Create(
 	moveLayout.Padding = UDim.new(0, 6)
 	moveLayout.Parent = moveRow
 
+	local endTurnBtn = UIHelpers.MakeButton({
+		Name = "EndTurnBtn",
+		Text = "END TURN >>",
+		Size = UDim2.fromOffset(165, 36),
+		Position = UDim2.fromOffset(10, 84),
+		Color = Color3.fromRGB(52, 178, 104),
+		TextSize = 14,
+		Parent = bottomDock,
+	})
+
 	local autoBtn = UIHelpers.MakeButton({
 		Name = "AutoToggle",
 		Text = "Mode: MANUAL",
-		Size = UDim2.fromOffset(165, 34),
-		Position = UDim2.fromOffset(10, 84),
+		Size = UDim2.fromOffset(145, 36),
+		Position = UDim2.fromOffset(183, 84),
 		Color = Color3.fromRGB(72, 116, 212),
 		TextSize = 13,
 		Parent = bottomDock,
@@ -119,8 +152,8 @@ function BattleHUD.Create(
 	local speedBtn = UIHelpers.MakeButton({
 		Name = "SpeedToggle",
 		Text = "Speed: 1x",
-		Size = UDim2.fromOffset(110, 34),
-		Position = UDim2.fromOffset(183, 84),
+		Size = UDim2.fromOffset(105, 36),
+		Position = UDim2.fromOffset(336, 84),
 		Color = Color3.fromRGB(58, 68, 92),
 		TextSize = 13,
 		Parent = bottomDock,
@@ -129,36 +162,61 @@ function BattleHUD.Create(
 	local forfeitBtn = UIHelpers.MakeButton({
 		Name = "ForfeitBtn",
 		Text = "Forfeit",
-		Size = UDim2.fromOffset(104, 34),
-		Position = UDim2.new(1, -114, 0, 84),
+		Size = UDim2.fromOffset(100, 36),
+		Position = UDim2.new(1, -110, 0, 84),
 		Color = Color3.fromRGB(156, 54, 54),
 		TextSize = 13,
 		Parent = bottomDock,
 	})
+
+	-- Client visual countdown tick for the 30-second turn timer
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if
+				root.Visible
+				and currentState
+				and not currentState.Finished
+				and currentState.ActiveSide == "Player"
+			then
+				turnSecondsLeft = math.max(0, turnSecondsLeft - 1)
+				timerLbl.Text = string.format("%ds", turnSecondsLeft)
+				timerLbl.TextColor3 = if turnSecondsLeft <= 8
+					then Color3.fromRGB(255, 84, 84)
+					else Color3.fromRGB(255, 224, 118)
+			end
+		end
+	end)
 
 	local controller = {}
 
 	local function buildMiniCard(
 		fighter: BattleFighter,
 		parent: Instance,
-		isActing: boolean,
+		isSelectedAlly: boolean,
 		isTarget: boolean,
 		onClick: (() -> ())?
 	)
+		local canClick = onClick ~= nil and fighter.HP > 0
 		local card = Instance.new("TextButton")
 		card.Size = UDim2.new(1, 0, 0, 72)
 		card.Text = ""
-		card.AutoButtonColor = onClick ~= nil and fighter.HP > 0
+		card.AutoButtonColor = canClick
 		card.BackgroundColor3 = if fighter.HP <= 0
 			then Color3.fromRGB(28, 28, 34)
-			elseif isActing then Color3.fromRGB(32, 74, 52)
+			elseif fighter.Side == "Player" and fighter.HasActedThisTurn then Color3.fromRGB(
+				30,
+				34,
+				44
+			)
+			elseif isSelectedAlly then Color3.fromRGB(32, 78, 54)
 			elseif isTarget then Color3.fromRGB(84, 34, 42)
 			else Color3.fromRGB(20, 24, 36)
-		card.BackgroundTransparency = if fighter.HP <= 0 then 0.35 else 0.14
+		card.BackgroundTransparency = if fighter.HP <= 0 then 0.38 else 0.14
 		card.Parent = parent
 		UIHelpers.MakeCorner(card, 10)
 
-		if isActing then
+		if isSelectedAlly and not fighter.HasActedThisTurn and fighter.HP > 0 then
 			UIHelpers.MakeStroke(card, Color3.fromRGB(76, 242, 146), 2)
 		elseif isTarget and fighter.HP > 0 then
 			UIHelpers.MakeStroke(card, Color3.fromRGB(255, 72, 84), 2)
@@ -166,8 +224,10 @@ function BattleHUD.Create(
 
 		local badge = if fighter.HP <= 0
 			then "[KO]"
-			elseif isActing then "[GO]"
+			elseif fighter.Side == "Player" and fighter.HasActedThisTurn then "[DONE]"
+			elseif isSelectedAlly then "[READY]"
 			elseif isTarget then "[TGT]"
+			elseif fighter.Side == "Player" then "[READY]"
 			else ""
 
 		local head = Instance.new("TextLabel")
@@ -175,7 +235,8 @@ function BattleHUD.Create(
 		head.Position = UDim2.fromOffset(6, 5)
 		head.BackgroundTransparency = 1
 		head.TextColor3 = if fighter.HP <= 0
-			then Color3.fromRGB(130, 134, 146)
+				or (fighter.Side == "Player" and fighter.HasActedThisTurn)
+			then Color3.fromRGB(142, 148, 162)
 			else Color3.fromRGB(255, 255, 255)
 		head.Font = Enum.Font.GothamBold
 		head.TextSize = 12
@@ -202,21 +263,34 @@ function BattleHUD.Create(
 		sub.Font = Enum.Font.GothamMedium
 		sub.TextSize = 11
 		sub.TextXAlignment = Enum.TextXAlignment.Left
-		sub.Text = string.format(
-			"%s  |  Energy: %d/%d",
-			fighter.Element,
-			fighter.Energy,
-			fighter.MaxEnergy
-		)
+		sub.Text = if fighter.Side == "Player"
+			then string.format(
+				"%s | %s",
+				fighter.Element,
+				if fighter.HasActedThisTurn then "Used 1/1 Move" else "Click to Command"
+			)
+			else string.format("%s | Click to Target", fighter.Element)
 		sub.Parent = card
 
-		if onClick and fighter.HP > 0 then
+		if canClick and onClick then
 			card.MouseButton1Click:Connect(onClick)
 		end
 	end
 
-	function controller.GetSelectedTarget(): number
-		return selectedEnemyTarget
+	function controller.GetSelections(): (number, number)
+		return selectedAllySlot, selectedEnemyTarget
+	end
+
+	function controller.SetSelectedAlly(slotIdx: number)
+		if
+			currentState
+			and currentState.PlayerTeam[slotIdx]
+			and currentState.PlayerTeam[slotIdx].HP > 0
+		then
+			selectedAllySlot = slotIdx
+			onSelectionChanged(selectedAllySlot, selectedEnemyTarget)
+			controller.Refresh(currentState)
+		end
 	end
 
 	function controller.SetSelectedTarget(slotIdx: number)
@@ -226,7 +300,7 @@ function BattleHUD.Create(
 			and currentState.EnemyTeam[slotIdx].HP > 0
 		then
 			selectedEnemyTarget = slotIdx
-			onTargetChanged(selectedEnemyTarget)
+			onSelectionChanged(selectedAllySlot, selectedEnemyTarget)
 			controller.Refresh(currentState)
 		end
 	end
@@ -238,6 +312,23 @@ function BattleHUD.Create(
 	function controller.Refresh(state: BattleState)
 		currentState = state
 		root.Visible = true
+
+		if state.TurnNumber ~= lastTurnNumber then
+			lastTurnNumber = state.TurnNumber
+			turnSecondsLeft = state.TurnDurationSeconds
+			timerLbl.Text = string.format("%ds", turnSecondsLeft)
+		end
+
+		-- Auto-pick an alive un-acted ally if current selection already acted or is KO
+		local curAlly = state.PlayerTeam[selectedAllySlot]
+		if not curAlly or curAlly.HP <= 0 or curAlly.HasActedThisTurn then
+			for i, ally in state.PlayerTeam do
+				if ally.HP > 0 and not ally.HasActedThisTurn then
+					selectedAllySlot = i
+					break
+				end
+			end
+		end
 
 		if
 			not state.EnemyTeam[selectedEnemyTarget]
@@ -251,25 +342,33 @@ function BattleHUD.Create(
 			end
 		end
 
-		local activePlayer: BattleFighter? = nil
-		if state.ActiveActor and state.ActiveActor.Side == "Player" then
-			activePlayer = state.PlayerTeam[state.ActiveActor.SlotIndex]
-		end
+		local activeAlly = state.PlayerTeam[selectedAllySlot]
 
 		bannerLbl.Text = if state.Finished
-			then string.format("Round %d — %s Victory!", state.Round, tostring(state.Winner))
-			elseif activePlayer then string.format(
-				"Round %d — %s's Turn! (Slot %d)",
-				state.Round,
-				activePlayer.Name,
-				activePlayer.SlotIndex
+			then string.format("Turn %d — %s Victory!", state.TurnNumber, tostring(state.Winner))
+			elseif state.ActiveSide == "Player" and activeAlly then string.format(
+				"Turn %d (YOUR TURN) — Commanding: %s",
+				state.TurnNumber,
+				activeAlly.Name
 			)
-			else string.format("Round %d — Resolving...", state.Round)
+			else string.format("Turn %d — Enemy Team Turn...", state.TurnNumber)
+
+		UIHelpers.ClearChildren(energyBox)
+		UIHelpers.MakeProgressBar(
+			energyBox,
+			UDim2.fromScale(1, 1),
+			UDim2.fromOffset(0, 0),
+			state.TeamEnergy / math.max(1, state.MaxTeamEnergy),
+			Color3.fromRGB(64, 178, 255),
+			string.format("SHARED TEAM ENERGY: %d / %d", state.TeamEnergy, state.MaxTeamEnergy)
+		)
 
 		UIHelpers.ClearChildren(leftCol)
-		for _, f in state.PlayerTeam do
-			local isActing = activePlayer ~= nil and activePlayer.SlotIndex == f.SlotIndex
-			buildMiniCard(f, leftCol, isActing, false, nil)
+		for idx, f in state.PlayerTeam do
+			local isSelected = (selectedAllySlot == idx)
+			buildMiniCard(f, leftCol, isSelected, false, function()
+				controller.SetSelectedAlly(idx)
+			end)
 		end
 
 		UIHelpers.ClearChildren(rightCol)
@@ -286,35 +385,36 @@ function BattleHUD.Create(
 			else Color3.fromRGB(72, 116, 212)
 
 		UIHelpers.ClearChildren(moveRow)
-		if activePlayer and not state.Finished then
-			for slot, moveInst in activePlayer.Moves do
+		if activeAlly and not state.Finished and state.ActiveSide == "Player" then
+			for slot, moveInst in activeAlly.Moves do
 				local def = Moves[moveInst.MoveId]
 				local elem = moveInst.OverrideElement or def.Element
 				local ec = Elements.Colors[elem] or { 90, 140, 220 }
-				local canAfford = activePlayer.Energy >= def.EnergyCost
+				local canAct = not activeAlly.HasActedThisTurn
+					and (state.TeamEnergy >= def.EnergyCost)
+					and activeAlly.HP > 0
 
 				local btn = UIHelpers.MakeButton({
 					Name = "Move_" .. slot,
 					Text = string.format(
-						"%s [%s T%d]\nCost:%d | Pwr:%d",
+						"%s [%s]\nCost:%dE | Pwr:%d",
 						def.Name,
 						elem,
-						moveInst.Tier,
 						def.EnergyCost,
 						def.Power
 					),
 					Size = UDim2.new(0.25, -5, 1, 0),
-					Color = if canAfford
+					Color = if canAct
 						then Color3.fromRGB(
 							math.floor(ec[1] * 0.55),
 							math.floor(ec[2] * 0.55),
 							math.floor(ec[3] * 0.55)
 						)
-						else Color3.fromRGB(54, 58, 68),
+						else Color3.fromRGB(50, 54, 64),
 					TextSize = 12,
 					Parent = moveRow,
 				})
-				if canAfford then
+				if canAct then
 					UIHelpers.MakeStroke(btn, Color3.fromRGB(ec[1], ec[2], ec[3]), 1.5)
 				end
 
@@ -324,11 +424,16 @@ function BattleHUD.Create(
 						and not currentState.Finished
 						and not currentState.AutoEnabled
 					then
-						Remotes.GetFunction(Remotes.Functions.SubmitBattleAction):InvokeServer({
-							Type = "Move",
-							Slot = slot,
-							TargetIndex = selectedEnemyTarget,
-						})
+						local res = Remotes.GetFunction(Remotes.Functions.SubmitBattleAction)
+							:InvokeServer({
+								Type = "Move",
+								ActorSlot = selectedAllySlot,
+								MoveSlot = slot,
+								TargetIndex = selectedEnemyTarget,
+							})
+						if res and not res.Ok and res.Message then
+							showToast(res.Message)
+						end
 					end
 				end)
 			end
@@ -339,8 +444,16 @@ function BattleHUD.Create(
 		root.Visible = visible
 		if not visible then
 			currentState = nil
+			lastTurnNumber = 0
 		end
 	end
+
+	endTurnBtn.MouseButton1Click:Connect(function()
+		if currentState and not currentState.Finished and not currentState.AutoEnabled then
+			Remotes.GetFunction(Remotes.Functions.SubmitBattleAction)
+				:InvokeServer({ Type = "EndTurn" })
+		end
+	end)
 
 	autoBtn.MouseButton1Click:Connect(function()
 		if not currentState or currentState.Finished then

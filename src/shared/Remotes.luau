@@ -19,8 +19,11 @@ Remotes.Events = {
 
 Remotes.Functions = {
 	GetProfile = "GetProfile",
+	ChooseStarter = "ChooseStarter",
 	RequestRoll = "RequestRoll",
 	FeedBeast = "FeedBeast",
+	SellFood = "SellFood",
+	CookCombineFood = "CookCombineFood",
 	ToggleMoveLock = "ToggleMoveLock",
 	StartPvEBattle = "StartPvEBattle",
 	SubmitBattleAction = "SubmitBattleAction",

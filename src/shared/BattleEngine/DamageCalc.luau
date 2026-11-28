@@ -38,9 +38,6 @@ end
 
 function DamageCalc.GetEffectiveEnergyCost(fighter: BattleFighter, moveInst: MoveInstance): number
 	local def = Moves[moveInst.MoveId]
-	if def.EnergyCost <= 0 then
-		return 0
-	end
 	local shockPenalty = if hasStatus(fighter, "Shock") then 1 else 0
 	return def.EnergyCost + shockPenalty
 end
@@ -65,7 +62,6 @@ function DamageCalc.ComputeDamage(
 	local defStat = math.max(1, defender.DEF)
 	local base = def.Power * tierMult * (atkStat / (atkStat + defStat * 0.75))
 
-	-- Poison stack bonus (e.g. Venom Burst)
 	if def.BonusPerPoisonStack then
 		local poison = hasStatus(defender, "Poison")
 		if poison then
@@ -77,7 +73,6 @@ function DamageCalc.ComputeDamage(
 	local effectiveness = Elements.GetMultiplier(moveElement, defender.Element)
 	base *= effectiveness
 
-	-- Iron Gut passive trait reduces non-super-effective hits
 	if effectiveness <= 1.0 and hasTrait(defender, "iron_gut") then
 		base *= 0.88
 	end

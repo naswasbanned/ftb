@@ -25,6 +25,8 @@ type ActiveSession = {
 	StageIndex: number,
 	SentBeastUids: { string },
 	AutoLoopRunning: boolean,
+	TurnTimerToken: number,
+	DidInteractThisTurn: boolean,
 }
 
 local ActiveBattles: { [Player]: ActiveSession } = {}
@@ -34,30 +36,43 @@ local function finishBattle(player: Player, session: ActiveSession)
 	local stageDef = Beasts.PvEStages[session.StageIndex] or Beasts.PvEStages[1]
 	local won = session.State.Winner == "Player"
 	local coinsEarned = 0
-	local xpEarned = 0
+	local fullnessEarned = 0
+	local unlockedBeastName: string? = nil
 
-	if data then
+	if data and won then
+		coinsEarned = stageDef.RewardCoins
+		fullnessEarned = stageDef.RewardFullness
+		data.Coins += coinsEarned
+		Beasts.AddPlayerXP(data, stageDef.RewardPlayerXP)
+
 		for _, uid in session.SentBeastUids do
 			local beast = data.Beasts[uid]
 			if beast then
-				beast.Fullness = math.max(0, beast.Fullness - 3)
-				if won then
-					Beasts.AddXP(beast, stageDef.RewardXP)
+				Beasts.AddFullness(beast, fullnessEarned)
+			end
+		end
+
+		local firstClear = session.StageIndex > data.HighestPvEStage
+		if firstClear then
+			data.HighestPvEStage = session.StageIndex
+			-- First-clear PvE beast reward so 1-starter players earn their 2nd & 3rd beasts!
+			if stageDef.BonusBeastSpeciesId then
+				local alreadyOwns = false
+				for _, b in data.Beasts do
+					if b.SpeciesId == stageDef.BonusBeastSpeciesId then
+						alreadyOwns = true
+						break
+					end
+				end
+				if not alreadyOwns then
+					DataService.GrantBeast(player, stageDef.BonusBeastSpeciesId)
+					unlockedBeastName = Beasts.Species[stageDef.BonusBeastSpeciesId].Name
 				end
 			end
 		end
 
-		if won then
-			coinsEarned = stageDef.RewardCoins
-			xpEarned = stageDef.RewardXP
-			data.Coins += coinsEarned
-			if session.StageIndex > data.HighestPvEStage then
-				data.HighestPvEStage = session.StageIndex
-			end
-			-- Record defeated wild enemy species in Beastiary!
-			for _, enemyId in stageDef.EnemySpeciesIds do
-				data.Beastiary[enemyId] = true
-			end
+		for _, enemyId in stageDef.EnemySpeciesIds do
+			data.Beastiary[enemyId] = true
 		end
 		DataService.SyncToClient(player)
 	end
@@ -66,18 +81,34 @@ local function finishBattle(player: Player, session: ActiveSession)
 	Remotes.GetEvent(Remotes.Events.BattleEnded):FireClient(player, {
 		Winner = session.State.Winner,
 		CoinsEarned = coinsEarned,
-		XPEarned = xpEarned,
+		FullnessEarned = fullnessEarned,
+		UnlockedBeastName = unlockedBeastName,
 		StageIndex = session.StageIndex,
 		State = session.State,
 	})
 end
 
-local function stepAction(player: Player, session: ActiveSession, action: BattleAction)
+local scheduleTurnTimeout: (Player, ActiveSession) -> ()
+
+local function stepAction(
+	player: Player,
+	session: ActiveSession,
+	action: BattleAction
+): (boolean, string?)
 	if session.State.Finished then
-		return
+		return false, "Battle already finished."
 	end
 
-	local events = BattleCore.SubmitPlayerAction(session.State, action)
+	if action.Type == "Move" then
+		session.DidInteractThisTurn = true
+	end
+
+	local prevTurn = session.State.TurnNumber
+	local ok, events, err = BattleCore.SubmitPlayerAction(session.State, action)
+	if not ok then
+		return false, err
+	end
+
 	Remotes.GetEvent(Remotes.Events.BattleTurnResolved):FireClient(player, {
 		Events = events,
 		State = session.State,
@@ -85,7 +116,29 @@ local function stepAction(player: Player, session: ActiveSession, action: Battle
 
 	if session.State.Finished then
 		finishBattle(player, session)
+	elseif session.State.TurnNumber ~= prevTurn then
+		session.DidInteractThisTurn = false
+		scheduleTurnTimeout(player, session)
 	end
+	return true, nil
+end
+
+-- 30-second turn timer: if no interaction occurs, turn skips with 0 moves!
+scheduleTurnTimeout = function(player: Player, session: ActiveSession)
+	session.TurnTimerToken += 1
+	local token = session.TurnTimerToken
+	task.delay(session.State.TurnDurationSeconds, function()
+		if
+			ActiveBattles[player] ~= session
+			or session.State.Finished
+			or session.TurnTimerToken ~= token
+		then
+			return
+		end
+		if session.State.ActiveSide == "Player" then
+			stepAction(player, session, { Type = "EndTurn" })
+		end
+	end)
 end
 
 local function startAutoLoop(player: Player, session: ActiveSession)
@@ -100,16 +153,18 @@ local function startAutoLoop(player: Player, session: ActiveSession)
 			and session.State.AutoEnabled
 			and not session.State.Finished
 		do
-			local activeFighter = BattleCore.GetActivePlayerFighter(session.State)
-			if not activeFighter then
-				break
+			local aiAction = AutoAI.ChooseNextTeamMove(
+				session.State.PlayerTeam,
+				session.State.EnemyTeam,
+				session.State.TeamEnergy
+			)
+			if aiAction then
+				stepAction(player, session, aiAction)
+				task.wait(0.55)
+			else
+				stepAction(player, session, { Type = "EndTurn" })
+				task.wait(0.75)
 			end
-			local aiAction = AutoAI.ChooseAction(activeFighter, session.State.EnemyTeam)
-			stepAction(player, session, aiAction)
-			if session.State.Finished then
-				break
-			end
-			task.wait(0.65)
 		end
 		session.AutoLoopRunning = false
 	end)
@@ -129,7 +184,6 @@ function BattleService.StartPvE(
 		return false, "Profile not loaded."
 	end
 
-	-- Resolve selected team (up to 3 unique owned beasts)
 	local chosenUids: { string } = {}
 	local chosenBeasts: { BeastInstance } = {}
 	local seen: { [string]: boolean } = {}
@@ -147,10 +201,9 @@ function BattleService.StartPvE(
 	end
 
 	if #chosenBeasts == 0 then
-		return false, "Select at least 1 beast to send into battle!"
+		return false, "Choose at least 1 beast to send into battle!"
 	end
 
-	-- Save player's chosen squad as their current battle party
 	data.BattlePartyUids = chosenUids
 
 	local clampedStage = math.clamp(math.floor(stageIndex), 1, #Beasts.PvEStages)
@@ -166,29 +219,26 @@ function BattleService.StartPvE(
 		table.insert(enemyBeasts, enemy)
 	end
 
-	local battleState, initEvents =
+	local battleState =
 		BattleCore.CreateBattle(HttpService:GenerateGUID(false), chosenBeasts, enemyBeasts)
-
 	local session: ActiveSession = {
 		State = battleState,
 		StageIndex = clampedStage,
 		SentBeastUids = chosenUids,
 		AutoLoopRunning = false,
+		TurnTimerToken = 0,
+		DidInteractThisTurn = false,
 	}
 	ActiveBattles[player] = session
 
 	Remotes.GetEvent(Remotes.Events.BattleStarted):FireClient(player, {
 		StageName = stageDef.Name,
 		StageIndex = clampedStage,
-		InitEvents = initEvents,
 		State = battleState,
 	})
 
-	if battleState.Finished then
-		finishBattle(player, session)
-	end
-
-	return true, "3v3 Battle started!"
+	scheduleTurnTimeout(player, session)
+	return true, "Battle started!"
 end
 
 function BattleService.Init()
@@ -209,17 +259,18 @@ function BattleService.Init()
 		if typeof(action) ~= "table" then
 			return { Ok = false, Message = "Invalid action." }
 		end
-		if action.Type ~= "Move" and action.Type ~= "Forfeit" then
+		if action.Type ~= "Move" and action.Type ~= "EndTurn" and action.Type ~= "Forfeit" then
 			return { Ok = false, Message = "Unknown action type." }
 		end
 
 		local parsed: BattleAction = {
 			Type = action.Type,
-			Slot = if typeof(action.Slot) == "number" then action.Slot else 1,
+			ActorSlot = if typeof(action.ActorSlot) == "number" then action.ActorSlot else 1,
+			MoveSlot = if typeof(action.MoveSlot) == "number" then action.MoveSlot else 1,
 			TargetIndex = if typeof(action.TargetIndex) == "number" then action.TargetIndex else 1,
 		}
-		stepAction(player, session, parsed)
-		return { Ok = true }
+		local ok, err = stepAction(player, session, parsed)
+		return { Ok = ok, Message = err }
 	end
 
 	local autoFn = Remotes.GetFunction(Remotes.Functions.ToggleBattleAuto)

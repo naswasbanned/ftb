@@ -16,12 +16,16 @@ local ProfileStore = require(ServerPackages:WaitForChild("ProfileStore") :: Modu
 type PlayerProfile = Types.PlayerProfile
 
 local PROFILE_TEMPLATE: PlayerProfile = {
-	SchemaVersion = 2,
+	SchemaVersion = 3,
+	HasChosenStarter = false,
+	PlayerLevel = 1,
+	PlayerXP = 0,
 	Coins = 100,
 	PlaytimeSeconds = 0,
 	HighestPvEStage = 0,
 	PvPRating = 1000,
 	UnlockedPens = 3,
+	CoinPensBought = 0,
 	ActivePenUids = {},
 	BattlePartyUids = {},
 	Beasts = {},
@@ -29,6 +33,7 @@ local PROFILE_TEMPLATE: PlayerProfile = {
 	PityCounters = {
 		Rare = 0,
 		Epic = 0,
+		Mythic = 0,
 	},
 	FreeRolls = {
 		Count = 5,
@@ -40,56 +45,74 @@ local PROFILE_TEMPLATE: PlayerProfile = {
 }
 
 local DataService = {}
-local PlayerStore = ProfileStore.New("FeedTheBeast_Alpha_v2", PROFILE_TEMPLATE)
+local PlayerStore = ProfileStore.New("FeedTheBeast_Alpha_v3", PROFILE_TEMPLATE)
 local ActiveProfiles: { [Player]: any } = {}
 local OnLoadedCallbacks: { (Player, PlayerProfile) -> () } = {}
 local OnUpdatedCallbacks: { (Player, PlayerProfile) -> () } = {}
 
-local function ensureStarterTeam(player: Player, data: PlayerProfile)
-	local count = 0
-	for _ in data.Beasts do
-		count += 1
-	end
-	if count >= 3 then
-		return
+function DataService.GrantBeast(player: Player, speciesId: string): Types.BeastInstance?
+	local data = DataService.GetData(player)
+	if not data or not Beasts.Species[speciesId] then
+		return nil
 	end
 
-	-- Give all 3 starter beasts so players can immediately feed in 3 pens and run 3v3 battles
-	for i, speciesId in Beasts.Starters do
-		local alreadyHasSpecies = false
-		for _, existing in data.Beasts do
-			if existing.SpeciesId == speciesId then
-				alreadyHasSpecies = true
-				break
-			end
-		end
-		if not alreadyHasSpecies then
-			local uid = HttpService:GenerateGUID(false)
-			local starter = Beasts.CreateInstance(speciesId, uid, player.UserId)
-			data.Beasts[uid] = starter
-			data.ActivePenUids[i] = uid
-			table.insert(data.BattlePartyUids, uid)
-			data.Beastiary[speciesId] = true
+	local uid = HttpService:GenerateGUID(false)
+	local beast = Beasts.CreateInstance(speciesId, uid, player.UserId)
+	data.Beasts[uid] = beast
+	data.Beastiary[speciesId] = true
+
+	-- Auto-place into an empty Feeding Pen if available
+	for penIdx = 1, data.UnlockedPens do
+		if not data.ActivePenUids[penIdx] then
+			data.ActivePenUids[penIdx] = uid
+			break
 		end
 	end
 
-	if data.UnlockedPens < 3 then
-		data.UnlockedPens = 3
+	-- Auto-add to battle squad if under 3
+	if #data.BattlePartyUids < 3 then
+		table.insert(data.BattlePartyUids, uid)
 	end
 
-	-- Starter foods so players can immediately click a beast and try stats + move teaching + mutation
-	if next(data.FoodInventory) == nil then
-		data.FoodInventory["crunchy_apple"] = 2
-		data.FoodInventory["magma_pepper"] = 1
-		data.FoodInventory["volt_jelly"] = 1
-		data.Cookbook["crunchy_apple"] = true
-		data.Cookbook["magma_pepper"] = true
-		data.Cookbook["volt_jelly"] = true
+	return beast
+end
+
+function DataService.ChooseStarter(player: Player, speciesId: string): (boolean, string)
+	local data = DataService.GetData(player)
+	if not data then
+		return false, "Profile not loaded."
+	end
+	if data.HasChosenStarter then
+		return false, "You already chose your starter beast!"
 	end
 
-	if data.FreeRolls.LastRegenTimestamp <= 0 then
-		data.FreeRolls.LastRegenTimestamp = os.time()
+	local isValidStarter = false
+	for _, s in Beasts.Starters do
+		if s == speciesId then
+			isValidStarter = true
+			break
+		end
 	end
+	if not isValidStarter then
+		return false, "Invalid starter choice."
+	end
+
+	data.HasChosenStarter = true
+	DataService.GrantBeast(player, speciesId)
+
+	-- Starter food kit: Common stats + 1 Fun Cosmetic Cookie + 1 Epic Move Food to try right away!
+	data.FoodInventory["crunchy_apple"] = 5
+	data.FoodInventory["chili_nibble"] = 5
+	data.FoodInventory["spicy_halo_cookie"] = 1
+	data.FoodInventory["magma_pepper"] = 1
+	data.Cookbook["crunchy_apple"] = true
+	data.Cookbook["chili_nibble"] = true
+	data.Cookbook["spicy_halo_cookie"] = true
+	data.Cookbook["magma_pepper"] = true
+	data.FreeRolls.LastRegenTimestamp = os.time()
+
+	DataService.SyncToClient(player)
+	return true, string.format("Welcome! %s joined Pen #1!", Beasts.Species[speciesId].Name)
 end
 
 function DataService.OnProfileLoaded(callback: (Player, PlayerProfile) -> ())
@@ -146,7 +169,13 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 
-	ensureStarterTeam(player, profile.Data)
+	if profile.Data.FreeRolls.LastRegenTimestamp <= 0 then
+		profile.Data.FreeRolls.LastRegenTimestamp = os.time()
+	end
+	if not profile.Data.PityCounters.Mythic then
+		profile.Data.PityCounters.Mythic = 0
+	end
+
 	ActiveProfiles[player] = profile
 
 	for _, cb in OnLoadedCallbacks do
@@ -176,6 +205,15 @@ function DataService.Init()
 			task.wait(0.1)
 		end
 		return DataService.GetData(player)
+	end
+
+	local chooseStarterFn = Remotes.GetFunction(Remotes.Functions.ChooseStarter)
+	chooseStarterFn.OnServerInvoke = function(player: Player, speciesId: any)
+		if typeof(speciesId) ~= "string" then
+			return { Ok = false, Message = "Invalid starter selection." }
+		end
+		local ok, msg = DataService.ChooseStarter(player, speciesId)
+		return { Ok = ok, Message = msg }
 	end
 
 	Players.PlayerAdded:Connect(onPlayerAdded)

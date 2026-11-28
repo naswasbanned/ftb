@@ -18,8 +18,7 @@ export type MoveDef = {
 	Name: string,
 	Kind: MoveSlotKind,
 	Element: ElementType,
-	EnergyCost: number,
-	EnergyGain: number,
+	EnergyCost: number, -- Shared Team Energy cost (default 5 per team turn)
 	Power: number,
 	Description: string,
 	StatusEffect: StatusType?,
@@ -53,8 +52,7 @@ export type FoodEffect = {
 	MutateStatusChance: number?,
 	UpgradeMoveTier: number?,
 	GrantTraitId: string?,
-	VisualMutation: string?,
-	RerollRandomUnlockedMoveRarity: RarityType?,
+	CosmeticLook: string?, -- Only on dedicated Fun Cosmetic Foods!
 }
 
 export type FoodDef = {
@@ -63,8 +61,9 @@ export type FoodDef = {
 	Rarity: RarityType,
 	Description: string,
 	Color: { number }, -- { R, G, B } 0..255
-	FullnessCost: number,
-	XPGain: number,
+	FullnessGain: number, -- Progress added toward beast level-up / evolution!
+	SellPrice: number,
+	IsCosmeticFunFood: boolean?,
 	NeedsMoveSlot: boolean,
 	Effect: FoodEffect,
 }
@@ -74,12 +73,14 @@ export type EvolutionRule = {
 	RequiredElement: ElementType,
 	MinAffinity: number,
 	MinLevel: number,
+	RequiresCatalyst: boolean,
 }
 
 export type BeastSpeciesDef = {
 	Id: string,
 	Name: string,
-	Stage: number,
+	Stage: number, -- 1..5 (evolves at Lv 20, 45, 80, 100)
+	IsSpecial: boolean,
 	Element: ElementType,
 	BaseStats: StatBlock,
 	StarterMoves: { string },
@@ -92,16 +93,14 @@ export type BeastInstance = {
 	Uid: string,
 	SpeciesId: string,
 	Nickname: string?,
-	Stage: number,
-	Level: number,
-	XP: number,
+	Stage: number, -- 1..5
+	Level: number, -- 1..100
+	Fullness: number, -- Feeding/XP progress toward Next Level!
 	Stats: StatBlock,
 	DietAffinity: { [ElementType]: number },
 	Moves: { MoveInstance }, -- 1..4 slots
 	Traits: { string }, -- Max 2
-	Mutations: { string },
-	Fullness: number,
-	MaxFullness: number,
+	Cosmetics: { string }, -- Applied via Fun Cosmetic Foods
 	Favorite: boolean,
 	OriginalOwnerId: number,
 }
@@ -119,6 +118,7 @@ export type BattleFighter = {
 	Side: "Player" | "Enemy",
 	Name: string,
 	SpeciesId: string,
+	Stage: number,
 	Level: number,
 	Element: ElementType,
 	MaxHP: number,
@@ -127,24 +127,19 @@ export type BattleFighter = {
 	DEF: number,
 	SPD: number,
 	CRIT: number,
-	Energy: number,
-	MaxEnergy: number,
+	HasActedThisTurn: boolean, -- Each living beast gets 1 move per team turn!
 	Moves: { MoveInstance },
 	Traits: { string },
-	Mutations: { string },
+	Cosmetics: { string },
 	Statuses: { ActiveStatus },
 	StunImmuneTurns: number,
 }
 
-export type TurnOrderEntry = {
-	Side: "Player" | "Enemy",
-	SlotIndex: number,
-}
-
 export type BattleAction = {
-	Type: "Move" | "Forfeit",
-	Slot: number?, -- Move slot 1..4
-	TargetIndex: number?, -- Enemy team slot 1..3
+	Type: "Move" | "EndTurn" | "Forfeit",
+	ActorSlot: number?, -- Player beast slot 1..3
+	MoveSlot: number?, -- Move slot 1..4
+	TargetIndex: number?, -- Enemy beast slot 1..3
 }
 
 export type TurnEvent = {
@@ -161,39 +156,47 @@ export type TurnEvent = {
 
 export type BattleState = {
 	BattleId: string,
-	Round: number,
+	TurnNumber: number,
+	ActiveSide: "Player" | "Enemy",
+	TeamEnergy: number, -- Shared energy per team turn (default 5)
+	MaxTeamEnergy: number,
+	TurnDurationSeconds: number, -- 30s default
 	Finished: boolean,
 	Winner: ("Player" | "Enemy")?,
 	AutoEnabled: boolean,
 	PlayerTeam: { BattleFighter },
 	EnemyTeam: { BattleFighter },
-	TurnQueue: { TurnOrderEntry },
-	QueueCursor: number,
-	ActiveActor: TurnOrderEntry?,
 }
 
 export type PvEStageDef = {
 	Stage: number,
 	Name: string,
-	EnemySpeciesIds: { string }, -- 3 enemies for 3v3
+	EnemySpeciesIds: { string }, -- Up to 3 enemies
 	RewardCoins: number,
-	RewardXP: number,
+	RewardFullness: number,
+	RewardPlayerXP: number,
+	BonusBeastSpeciesId: string?, -- First-clear PvE beast reward!
 }
 
 export type PlayerProfile = {
 	SchemaVersion: number,
+	HasChosenStarter: boolean,
+	PlayerLevel: number, -- Unlocks Trading at Player Level 50
+	PlayerXP: number,
 	Coins: number,
 	PlaytimeSeconds: number,
 	HighestPvEStage: number,
 	PvPRating: number,
-	UnlockedPens: number,
+	UnlockedPens: number, -- Starts 3, +2 via Coins (5), +4 via Robux (9 max)
+	CoinPensBought: number, -- Max 2
 	ActivePenUids: { [number]: string },
 	BattlePartyUids: { string },
 	Beasts: { [string]: BeastInstance },
 	FoodInventory: { [string]: number },
 	PityCounters: {
-		Rare: number,
-		Epic: number,
+		Rare: number, -- Guaranteed at 10
+		Epic: number, -- Guaranteed at 50
+		Mythic: number, -- Guaranteed at 500
 	},
 	FreeRolls: {
 		Count: number,

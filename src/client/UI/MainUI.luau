@@ -39,11 +39,11 @@ function MainUI.Init()
 	screen.ResetOnSpawn = false
 	screen.Parent = playerGui
 
-	-- Top Status Bar (hidden during 3D battle so BattleHUD banner owns the top!)
+	-- Top Status Bar (includes Player Level toward Lv.50 Trading Unlock!)
 	local topBar = Instance.new("Frame")
 	topBar.Name = "TopBar"
-	topBar.Size = UDim2.fromOffset(540, 46)
-	topBar.Position = UDim2.new(0.5, -270, 0, 10)
+	topBar.Size = UDim2.fromOffset(640, 46)
+	topBar.Position = UDim2.new(0.5, -320, 0, 10)
 	topBar.BackgroundColor3 = Color3.fromRGB(20, 24, 36)
 	topBar.BackgroundTransparency = 0.12
 	topBar.Parent = screen
@@ -55,14 +55,14 @@ function MainUI.Init()
 	statsLabel.BackgroundTransparency = 1
 	statsLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 	statsLabel.Font = Enum.Font.GothamBold
-	statsLabel.TextSize = 14
+	statsLabel.TextSize = 13
 	statsLabel.Text = "Loading Feed the Beast..."
 	statsLabel.Parent = topBar
 
 	-- Toast Banner
 	local toastLabel = Instance.new("TextLabel")
-	toastLabel.Size = UDim2.fromOffset(560, 34)
-	toastLabel.Position = UDim2.new(0.5, -280, 0, 92)
+	toastLabel.Size = UDim2.fromOffset(580, 34)
+	toastLabel.Position = UDim2.new(0.5, -290, 0, 112)
 	toastLabel.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
 	toastLabel.BackgroundTransparency = 0.16
 	toastLabel.TextColor3 = Color3.fromRGB(255, 232, 128)
@@ -83,7 +83,84 @@ function MainUI.Init()
 		end)
 	end
 
-	-- Bottom Navigation Bar (hidden during 3D battle)
+	-- First-Join Starter Picker Modal (Q11: Choose 1 Starter Beast!)
+	local starterModal = Instance.new("Frame")
+	starterModal.Name = "StarterPickerModal"
+	starterModal.Size = UDim2.fromOffset(600, 290)
+	starterModal.Position = UDim2.new(0.5, -300, 0.5, -145)
+	starterModal.BackgroundColor3 = Color3.fromRGB(20, 24, 36)
+	starterModal.Visible = false
+	starterModal.ZIndex = 8
+	starterModal.Parent = screen
+	UIHelpers.MakeCorner(starterModal, 14)
+	UIHelpers.MakeStroke(starterModal, Color3.fromRGB(240, 184, 54), 2)
+
+	local starterTitle = Instance.new("TextLabel")
+	starterTitle.Size = UDim2.new(1, -24, 0, 34)
+	starterTitle.Position = UDim2.fromOffset(12, 12)
+	starterTitle.BackgroundTransparency = 1
+	starterTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+	starterTitle.Font = Enum.Font.GothamBlack
+	starterTitle.TextSize = 20
+	starterTitle.Text = "Choose Your Starter Beast!"
+	starterTitle.Parent = starterModal
+
+	local starterSub = Instance.new("TextLabel")
+	starterSub.Size = UDim2.new(1, -24, 0, 22)
+	starterSub.Position = UDim2.fromOffset(12, 46)
+	starterSub.BackgroundTransparency = 1
+	starterSub.TextColor3 = Color3.fromRGB(198, 214, 238)
+	starterSub.Font = Enum.Font.GothamMedium
+	starterSub.TextSize = 13
+	starterSub.Text = "Pick 1 partner to begin — earn more beasts in PvE Stages & Eggs!"
+	starterSub.Parent = starterModal
+
+	local starterRow = Instance.new("Frame")
+	starterRow.Size = UDim2.new(1, -28, 0, 188)
+	starterRow.Position = UDim2.fromOffset(14, 80)
+	starterRow.BackgroundTransparency = 1
+	starterRow.Parent = starterModal
+
+	local starterLayout = Instance.new("UIListLayout")
+	starterLayout.FillDirection = Enum.FillDirection.Horizontal
+	starterLayout.Padding = UDim.new(0, 10)
+	starterLayout.Parent = starterRow
+
+	for _, speciesId in Beasts.Starters do
+		local sp = Beasts.Species[speciesId]
+		local btn = UIHelpers.MakeButton({
+			Name = "Choose_" .. speciesId,
+			Text = string.format(
+				"%s\n[%s]\n\nHP:%d  ATK:%d\nDEF:%d  SPD:%d\n\nCLICK TO PICK",
+				sp.Name,
+				sp.Element,
+				sp.BaseStats.HP,
+				sp.BaseStats.ATK,
+				sp.BaseStats.DEF,
+				sp.BaseStats.SPD
+			),
+			Size = UDim2.new(1 / 3, -7, 1, 0),
+			Color = Color3.fromRGB(
+				math.floor(sp.Color[1] * 0.45),
+				math.floor(sp.Color[2] * 0.45),
+				math.floor(sp.Color[3] * 0.45)
+			),
+			TextSize = 13,
+			Parent = starterRow,
+		})
+		UIHelpers.MakeStroke(btn, Color3.fromRGB(sp.Color[1], sp.Color[2], sp.Color[3]), 2)
+		btn.MouseButton1Click:Connect(function()
+			local res = Remotes.GetFunction(Remotes.Functions.ChooseStarter):InvokeServer(speciesId)
+			if res and res.Ok then
+				starterModal.Visible = false
+				showToast(res.Message)
+			elseif res and res.Message then
+				showToast(res.Message)
+			end
+		end)
+	end
+
+	-- Bottom Navigation Bar
 	local nav = Instance.new("Frame")
 	nav.Name = "NavBar"
 	nav.Size = UDim2.fromOffset(500, 56)
@@ -122,20 +199,26 @@ function MainUI.Init()
 	-- Mount modular UI components
 	local rollModal = FoodRollModal.Create(screen, showToast)
 	local feedModal = ClickFeedModal.Create(screen, showToast)
-	local bookModal = BookModal.Create(screen)
+	local bookModal = BookModal.Create(screen, showToast)
 	local teamModal = TeamSelectModal.Create(screen, showToast)
 
 	local latestBattleState: BattleState? = nil
-	local battleHUD = BattleHUD.Create(screen, function(newTargetIdx: number)
-		if latestBattleState then
-			BattleArenaController.SyncState(latestBattleState, newTargetIdx)
+	local battleHUD = BattleHUD.Create(
+		screen,
+		showToast,
+		function(allySlot: number, enemySlot: number)
+			if latestBattleState then
+				BattleArenaController.SyncState(latestBattleState, allySlot, enemySlot)
+			end
+		end,
+		function(mult: number)
+			BattleArenaController.SetSpeedMultiplier(mult)
 		end
-	end, function(mult: number)
-		BattleArenaController.SetSpeedMultiplier(mult)
-	end)
+	)
 
-	-- Clicking a 3D Enemy Beast in Workspace.BattleArena updates the HUD target!
-	BattleArenaController.SetOnEnemyClicked(function(enemySlot: number)
+	BattleArenaController.SetSelectionCallbacks(function(allySlot: number)
+		battleHUD.SetSelectedAlly(allySlot)
+	end, function(enemySlot: number)
 		battleHUD.SetSelectedTarget(enemySlot)
 	end)
 
@@ -159,8 +242,13 @@ function MainUI.Init()
 		for _ in data.Cookbook do
 			foodDisc += 1
 		end
+		local tradeTag = if data.PlayerLevel >= Beasts.TRADE_UNLOCK_PLAYER_LEVEL
+			then "Trade: ON"
+			else "Trade: Lv.50"
 		statsLabel.Text = string.format(
-			"Coins: %d  |  Free Rolls: %d  |  Beasts: %d/%d  |  Foods: %d/%d",
+			"Player Lv.%d (%s)  |  Coins: %d  |  Rolls: %d  |  Beasts: %d/%d  |  Foods: %d/%d",
+			data.PlayerLevel,
+			tradeTag,
 			data.Coins,
 			data.FreeRolls.Count,
 			beastDisc,
@@ -168,11 +256,16 @@ function MainUI.Init()
 			foodDisc,
 			#Foods.OrderedIds
 		)
+
+		if not data.HasChosenStarter and not inBattle then
+			starterModal.Visible = true
+		else
+			starterModal.Visible = false
+		end
 	end
 
-	-- Nav Button Handlers
 	rollNavBtn.MouseButton1Click:Connect(function()
-		if inBattle then
+		if inBattle or starterModal.Visible then
 			return
 		end
 		local willOpen = not rollModal.IsVisible()
@@ -184,7 +277,7 @@ function MainUI.Init()
 	end)
 
 	bookNavBtn.MouseButton1Click:Connect(function()
-		if inBattle then
+		if inBattle or starterModal.Visible then
 			return
 		end
 		local willOpen = not bookModal.IsVisible()
@@ -196,7 +289,7 @@ function MainUI.Init()
 	end)
 
 	battleNavBtn.MouseButton1Click:Connect(function()
-		if inBattle then
+		if inBattle or starterModal.Visible then
 			return
 		end
 		local willOpen = not teamModal.IsVisible()
@@ -207,10 +300,8 @@ function MainUI.Init()
 		end
 	end)
 
-	-- Remote Event Listeners
 	Remotes.GetEvent(Remotes.Events.OpenBeastFeed).OnClientEvent:Connect(function(beastUid: string)
-		if inBattle then
-			showToast("Finish your 3v3 battle before feeding beasts!")
+		if inBattle or starterModal.Visible then
 			return
 		end
 		closeAllModals()
@@ -245,21 +336,13 @@ function MainUI.Init()
 		battleHUD.Refresh(payload.State)
 		battleHUD.SetTicker(
 			string.format(
-				"Stage %d: %s — 3v3 Arena Fight!",
+				"Stage %d: %s — Your Team Turn (5 Shared Energy)!",
 				payload.StageIndex,
 				payload.StageName
 			)
 		)
-		BattleArenaController.StartBattle(payload.State, battleHUD.GetSelectedTarget())
-
-		if payload.InitEvents and #payload.InitEvents > 0 then
-			battleHUD.SetTicker(battleHUD.FormatEvents(payload.InitEvents))
-			BattleArenaController.PlayEvents(
-				payload.InitEvents,
-				payload.State,
-				battleHUD.GetSelectedTarget()
-			)
-		end
+		local allySlot, enemySlot = battleHUD.GetSelections()
+		BattleArenaController.StartBattle(payload.State, allySlot, enemySlot)
 	end)
 
 	Remotes.GetEvent(Remotes.Events.BattleTurnResolved).OnClientEvent:Connect(function(payload: any)
@@ -267,26 +350,30 @@ function MainUI.Init()
 		battleHUD.Refresh(payload.State)
 		if payload.Events and #payload.Events > 0 then
 			battleHUD.SetTicker(battleHUD.FormatEvents(payload.Events))
-			BattleArenaController.PlayEvents(
-				payload.Events,
-				payload.State,
-				battleHUD.GetSelectedTarget()
-			)
+			local allySlot, enemySlot = battleHUD.GetSelections()
+			BattleArenaController.PlayEvents(payload.Events, payload.State, allySlot, enemySlot)
 		end
 	end)
 
 	Remotes.GetEvent(Remotes.Events.BattleEnded).OnClientEvent:Connect(function(payload: any)
 		latestBattleState = payload.State
 		battleHUD.Refresh(payload.State)
-		BattleArenaController.SyncState(payload.State, battleHUD.GetSelectedTarget())
+		local allySlot, enemySlot = battleHUD.GetSelections()
+		BattleArenaController.SyncState(payload.State, allySlot, enemySlot)
 
-		local msg = if payload.Winner == "Player"
-			then string.format(
-				"3v3 VICTORY! +%d Coins & +%d XP to your squad!",
+		local msg: string
+		if payload.Winner == "Player" then
+			msg = string.format(
+				"VICTORY! +%d Coins, +%d Fullness!",
 				payload.CoinsEarned,
-				payload.XPEarned or 0
+				payload.FullnessEarned or 0
 			)
-			else "3v3 DEFEAT! Click your beasts in the pens to feed them stronger moves!"
+			if payload.UnlockedBeastName then
+				msg ..= string.format(" NEW BEAST JOINED: %s!", payload.UnlockedBeastName)
+			end
+		else
+			msg = "DEFEAT! Click your beasts in the pens to feed & power up!"
+		end
 		showToast(msg)
 
 		task.delay(2.2, function()
@@ -299,7 +386,6 @@ function MainUI.Init()
 		end)
 	end)
 
-	-- Fetch initial profile
 	task.spawn(function()
 		local initial = Remotes.GetFunction(Remotes.Functions.GetProfile):InvokeServer()
 		if initial then

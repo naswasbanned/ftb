@@ -7,6 +7,7 @@ This folder is the **single source of truth** for designing, building, and track
 | File | Purpose | Update Cadence |
 | :--- | :--- | :--- |
 | [`PRD.md`](./PRD.md) | Master Product Requirements Document (vision, mechanics, economy, scope) | Whenever core scope or mechanics change |
+| [`DESIGN_QUESTIONS.md`](./DESIGN_QUESTIONS.md) | Full 30-question Design & Alignment Questionnaire (confirming current build + filling gaps) | Fill in before Phase 2; archive decisions to `REVISIONS.md` |
 | [`FIRST_BUILD.md`](./FIRST_BUILD.md) | Essential Build #1 file tree, step-by-step build order, and tool audit | During Phase 0–1 vertical slice |
 | [`PROGRESS.md`](./PROGRESS.md) | High-level phase status, sprint focus, blockers, and completed work log | Every work session |
 | [`CHECKLIST.md`](./CHECKLIST.md) | Granular task-by-task checklists for Phases 1–4 (Code, Art, UI, QA) | As tasks are checked off or added |

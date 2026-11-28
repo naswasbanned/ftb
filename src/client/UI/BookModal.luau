@@ -7,19 +7,20 @@ local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local Beasts = require(Shared:WaitForChild("Data"):WaitForChild("Beasts") :: ModuleScript)
 local Foods = require(Shared:WaitForChild("Data"):WaitForChild("Foods") :: ModuleScript)
 local Moves = require(Shared:WaitForChild("Data"):WaitForChild("Moves") :: ModuleScript)
+local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local UIHelpers = require(script.Parent:WaitForChild("UIHelpers") :: ModuleScript)
 
 type PlayerProfile = Types.PlayerProfile
 
 local BookModal = {}
 
-function BookModal.Create(screen: ScreenGui)
+function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	local activeTab: "MyBeasts" | "FoodBag" | "Beastiary" | "Cookbook" = "MyBeasts"
 
 	local panel = Instance.new("Frame")
 	panel.Name = "BookPanel"
-	panel.Size = UDim2.fromOffset(630, 460)
-	panel.Position = UDim2.new(0.5, -315, 0.5, -230)
+	panel.Size = UDim2.fromOffset(650, 470)
+	panel.Position = UDim2.new(0.5, -325, 0.5, -235)
 	panel.BackgroundColor3 = Color3.fromRGB(22, 26, 38)
 	panel.Visible = false
 	panel.Parent = screen
@@ -57,7 +58,7 @@ function BookModal.Create(screen: ScreenGui)
 	tip.Font = Enum.Font.GothamMedium
 	tip.TextSize = 12
 	tip.TextXAlignment = Enum.TextXAlignment.Left
-	tip.Text = "Tip: Click any beast directly inside your pens on your plot to feed it!"
+	tip.Text = "Click penned beasts on your plot to feed! Sell or Cook 5x duplicates in Food Bag."
 	tip.Parent = panel
 
 	local tabRow = Instance.new("Frame")
@@ -78,7 +79,7 @@ function BookModal.Create(screen: ScreenGui)
 	progressContainer.Parent = panel
 
 	local scroll = Instance.new("ScrollingFrame")
-	scroll.Size = UDim2.new(1, -28, 0, 316)
+	scroll.Size = UDim2.new(1, -28, 0, 326)
 	scroll.Position = UDim2.fromOffset(14, 132)
 	scroll.BackgroundColor3 = Color3.fromRGB(14, 18, 28)
 	scroll.BorderSizePixel = 0
@@ -119,15 +120,20 @@ function BookModal.Create(screen: ScreenGui)
 				UDim2.fromOffset(0, 0),
 				#owned / 30,
 				Color3.fromRGB(64, 152, 240),
-				string.format("Owned Beasts: %d / 30 Vault Capacity", #owned)
+				string.format(
+					"Owned Beasts: %d / 30  |  Pens Unlocked: %d / 9",
+					#owned,
+					profile.UnlockedPens
+				)
 			)
 
 			for _, beast in owned do
 				local species = Beasts.Species[beast.SpeciesId]
-				local xpNext = Beasts.GetXPToNextLevel(beast.Level)
+				local fullNext = Beasts.GetFullnessToNextLevel(beast.Level)
+				local nextEvo = Beasts.GetNextEvolutionLevel(beast.Stage)
 
 				local card = Instance.new("Frame")
-				card.Size = UDim2.new(1, -12, 0, 94)
+				card.Size = UDim2.new(1, -12, 0, 96)
 				card.BackgroundColor3 = Color3.fromRGB(28, 34, 50)
 				card.Parent = scroll
 				UIHelpers.MakeCorner(card, 8)
@@ -135,8 +141,10 @@ function BookModal.Create(screen: ScreenGui)
 				local moveNames: { string } = {}
 				for _, m in beast.Moves do
 					local def = Moves[m.MoveId]
-					local el = m.OverrideElement or def.Element
-					table.insert(moveNames, string.format("%s[%s T%d]", def.Name, el, m.Tier))
+					table.insert(
+						moveNames,
+						string.format("%s[%s]", def.Name, m.OverrideElement or def.Element)
+					)
 				end
 
 				local title = Instance.new("TextLabel")
@@ -148,12 +156,13 @@ function BookModal.Create(screen: ScreenGui)
 				title.TextSize = 14
 				title.TextXAlignment = Enum.TextXAlignment.Left
 				title.Text = string.format(
-					"%s [%s] — Lv.%d  (Belly %d/%d)",
+					"%s%s [%s] — Lv.%d/100 (Stage %d | Evo Lv.%s)",
+					if species.IsSpecial then "[SPECIAL] " else "",
 					beast.Nickname or species.Name,
 					species.Element,
 					beast.Level,
-					beast.Fullness,
-					beast.MaxFullness
+					beast.Stage,
+					tostring(nextEvo or "MAX")
 				)
 				title.Parent = card
 
@@ -161,9 +170,13 @@ function BookModal.Create(screen: ScreenGui)
 					card,
 					UDim2.new(1, -16, 0, 16),
 					UDim2.fromOffset(8, 30),
-					beast.XP / math.max(1, xpNext),
+					if beast.Level >= Beasts.MAX_BEAST_LEVEL
+						then 1
+						else beast.Fullness / math.max(1, fullNext),
 					Color3.fromRGB(76, 206, 134),
-					string.format("XP: %d / %d", beast.XP, xpNext)
+					if beast.Level >= Beasts.MAX_BEAST_LEVEL
+						then "MAX LEVEL 100"
+						else string.format("Fullness: %d / %d", beast.Fullness, fullNext)
 				)
 
 				local detail = Instance.new("TextLabel")
@@ -176,7 +189,7 @@ function BookModal.Create(screen: ScreenGui)
 				detail.TextWrapped = true
 				detail.TextXAlignment = Enum.TextXAlignment.Left
 				detail.Text = string.format(
-					"HP:%d ATK:%d DEF:%d SPD:%d | Moves: %s",
+					"HP:%.1f ATK:%.1f DEF:%.1f SPD:%.1f | Moves: %s",
 					beast.Stats.HP,
 					beast.Stats.ATK,
 					beast.Stats.DEF,
@@ -196,7 +209,10 @@ function BookModal.Create(screen: ScreenGui)
 				UDim2.fromOffset(0, 0),
 				totalCount / 100,
 				Color3.fromRGB(235, 148, 48),
-				string.format("Food Bag Items: %d / 100", totalCount)
+				string.format(
+					"Food Bag Items: %d  (Sell duplicates or Cook 5x -> Next Rarity!)",
+					totalCount
+				)
 			)
 
 			local any = false
@@ -207,32 +223,74 @@ function BookModal.Create(screen: ScreenGui)
 					any = true
 					local rc = Foods.RarityColors[food.Rarity] or { 120, 120, 120 }
 					local card = Instance.new("Frame")
-					card.Size = UDim2.new(1, -12, 0, 48)
+					card.Size = UDim2.new(1, -12, 0, 56)
 					card.BackgroundColor3 = Color3.fromRGB(
-						math.floor(rc[1] * 0.35),
-						math.floor(rc[2] * 0.35),
-						math.floor(rc[3] * 0.35)
+						math.floor(rc[1] * 0.34),
+						math.floor(rc[2] * 0.34),
+						math.floor(rc[3] * 0.34)
 					)
 					card.Parent = scroll
 					UIHelpers.MakeCorner(card, 8)
 
 					local lbl = Instance.new("TextLabel")
-					lbl.Size = UDim2.new(1, -16, 1, 0)
+					lbl.Size = UDim2.new(1, -196, 1, 0)
 					lbl.Position = UDim2.fromOffset(8, 0)
 					lbl.BackgroundTransparency = 1
 					lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
 					lbl.Font = Enum.Font.GothamBold
-					lbl.TextSize = 13
+					lbl.TextSize = 12
 					lbl.TextWrapped = true
 					lbl.TextXAlignment = Enum.TextXAlignment.Left
 					lbl.Text = string.format(
-						"[%s] %s  x%d   —   %s",
+						"[%s] %s x%d — %s",
 						food.Rarity,
 						food.Name,
 						count,
 						food.Description
 					)
 					lbl.Parent = card
+
+					-- Sell 1 button
+					local sellBtn = UIHelpers.MakeButton({
+						Name = "Sell_" .. foodId,
+						Text = string.format("Sell +%dC", food.SellPrice),
+						Size = UDim2.fromOffset(82, 34),
+						Position = UDim2.new(1, -182, 0.5, -17),
+						Color = Color3.fromRGB(214, 142, 42),
+						TextSize = 11,
+						Parent = card,
+					})
+					sellBtn.MouseButton1Click:Connect(function()
+						local res = Remotes.GetFunction(Remotes.Functions.SellFood)
+							:InvokeServer(foodId, 1)
+						if res and res.Message then
+							showToast(res.Message)
+						end
+					end)
+
+					-- Cook 5x -> Next Rarity button
+					local nextRarity = Foods.NextRarity[food.Rarity]
+					if nextRarity then
+						local canCook = count >= Foods.COOK_COMBINE_COUNT
+						local cookBtn = UIHelpers.MakeButton({
+							Name = "Cook_" .. foodId,
+							Text = "Cook 5x",
+							Size = UDim2.fromOffset(86, 34),
+							Position = UDim2.new(1, -92, 0.5, -17),
+							Color = if canCook
+								then Color3.fromRGB(142, 76, 224)
+								else Color3.fromRGB(56, 60, 74),
+							TextSize = 11,
+							Parent = card,
+						})
+						cookBtn.MouseButton1Click:Connect(function()
+							local res = Remotes.GetFunction(Remotes.Functions.CookCombineFood)
+								:InvokeServer(foodId)
+							if res and res.Message then
+								showToast(res.Message)
+							end
+						end)
+					end
 				end
 			end
 			if not any then
@@ -256,7 +314,11 @@ function BookModal.Create(screen: ScreenGui)
 				UDim2.fromOffset(0, 0),
 				disc / math.max(1, #Beasts.SpeciesOrder),
 				Color3.fromRGB(76, 206, 134),
-				string.format("Beastiary Discovered: %d / %d", disc, #Beasts.SpeciesOrder)
+				string.format(
+					"Beastiary Discovered: %d / %d (3 Starters + 5 Special + Wild)",
+					disc,
+					#Beasts.SpeciesOrder
+				)
 			)
 
 			for _, speciesId in Beasts.SpeciesOrder do
@@ -282,12 +344,13 @@ function BookModal.Create(screen: ScreenGui)
 				lbl.TextSize = 13
 				lbl.TextWrapped = true
 				lbl.TextXAlignment = Enum.TextXAlignment.Left
+				local specialTag = if species.IsSpecial then "[SPECIAL] " else ""
 				if discovered then
 					lbl.Text = string.format(
-						"[DISCOVERED] %s (%s | Stage %d) — Base HP:%d ATK:%d DEF:%d SPD:%d",
+						"[DISCOVERED] %s%s (%s) — Base HP:%d ATK:%d DEF:%d SPD:%d",
+						specialTag,
 						species.Name,
 						species.Element,
-						species.Stage,
 						species.BaseStats.HP,
 						species.BaseStats.ATK,
 						species.BaseStats.DEF,
@@ -295,9 +358,9 @@ function BookModal.Create(screen: ScreenGui)
 					)
 				else
 					lbl.Text = string.format(
-						"[LOCKED] ??? (%s | Stage %d) — Defeat or acquire this beast to discover!",
-						species.Element,
-						species.Stage
+						"[LOCKED] %s??? (%s) — Hatch Eggs, Defeat PvE, or Roll Event Dispenser!",
+						specialTag,
+						species.Element
 					)
 				end
 				lbl.Parent = card
@@ -346,15 +409,15 @@ function BookModal.Create(screen: ScreenGui)
 				lbl.TextXAlignment = Enum.TextXAlignment.Left
 				if discovered then
 					lbl.Text = string.format(
-						"[%s] %s (+%d XP) — %s",
+						"[%s] %s (+%d Fullness) — %s",
 						food.Rarity,
 						food.Name,
-						food.XPGain,
+						food.FullnessGain,
 						food.Description
 					)
 				else
 					lbl.Text = string.format(
-						"[%s] ??? — Roll RNG Food to discover this recipe!",
+						"[%s] ??? — Roll RNG Food or Cook 5x to discover!",
 						food.Rarity
 					)
 				end

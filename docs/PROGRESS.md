@@ -1,7 +1,7 @@
 # Progress Tracker — Feed the Beast
 
-**Project Phase:** Phase 1 — Vertical Slice Complete! (Ready for Phase 2: Evolution / PvP / Trading)  
-**Overall Completion:** 40% (Phase 1 Vertical Slice Complete — 3D Arena Battles, Visual Mutations & Modular UI Live)  
+**Project Phase:** Phase 1.5 — v2.0 Core Alignment Complete! (Ready for Phase 2: Evolution / Eggs / Live PvP / Trading / Raids)  
+**Overall Completion:** 50% (PRD v2.0 Locked & Implemented — Team-Turn 5E 3v3, Fullness-XP, 0.1–3.0 Foods, Spammable Feeding, Starter Picker & Live ProfileStore!)  
 **Last Updated:** 2026-11-28  
 
 ---
@@ -46,6 +46,13 @@
 ---
 
 ## Session History Log
+
+### 2026-11-28 — Session 5: PRD v2.0 Lock & Core Rework Complete (`v0.2`)
+- Locked all 30 project lead answers in `DESIGN_QUESTIONS.md` & `PRD.md` v2.0.
+- Removed legacy `Workspace.BattleArena` in Studio for 3v3 & Raid Arena rework; added clean temporary 3v3 client arena stage.
+- Rewrote `BattleCore`, `AutoAI`, `BattleService`, and `BattleHUD` for **Team-Turn 3v3 with Shared 5 Energy**, 1 move per beast per turn, **End Turn**, and **30s turn skip timer**.
+- Reworked `Foods.luau`, `Beasts.luau`, `FoodRNGService`, and `FeedingService`: fine `0.1–3.0` stat scaling, Common–Rare stats only, Epic–Leg moves, Mythic–Secret ultimates, dedicated **Fun Cosmetic Foods**, **500-roll Mythic pity**, **Sell + Cook 5x** duplicate food sinks, **Fullness = Lv.1–100 progression** (evolutions at `20/45/80/100`), **Player Level** (Trading unlocks Lv.50), and **1-Starter Picker + PvE unlock progression**.
+- Upgraded `ClickFeedModal` to bottom-docked **spammable feeding** (3D beast framed on top, Baby hand-feed vs Adult throw-food animations) and `PlotService` to 8-player open-field plots with roaming non-penned beasts.
 
 ### 2026-11-28 — Session 4: Option A Complete — 3D Arena Battles, Visual Mutations & Modular UI (`v0.1`)
 - Built shared `BeastModelBuilder.luau` with stylized 3D beasts + all 10 visual food mutations (`FlameCollar`, `IceSpikes`, `StaticAura`, `ToxicDrip`, `MetallicSheen`, `GoldenSparkle`, `CrimsonEyes`, `VoidRing`, `GlitchAura`, `CosmicCrown`).

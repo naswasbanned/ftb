@@ -11,10 +11,12 @@ type BattleFighter = Types.BattleFighter
 type BattleState = Types.BattleState
 type BattleAction = Types.BattleAction
 type TurnEvent = Types.TurnEvent
-type TurnOrderEntry = Types.TurnOrderEntry
 type StatusType = Types.StatusType
 
 local BattleCore = {}
+
+BattleCore.DEFAULT_SHARED_ENERGY = 5
+BattleCore.DEFAULT_TURN_SECONDS = 30
 
 local function cloneMoves(moves: { Types.MoveInstance }): { Types.MoveInstance }
 	local out: { Types.MoveInstance } = {}
@@ -43,36 +45,22 @@ function BattleCore.CreateFighter(
 		Side = side,
 		Name = beast.Nickname or species.Name,
 		SpeciesId = beast.SpeciesId,
+		Stage = beast.Stage,
 		Level = beast.Level,
 		Element = species.Element,
-		MaxHP = beast.Stats.HP,
-		HP = beast.Stats.HP,
+		MaxHP = math.floor(beast.Stats.HP + 0.5),
+		HP = math.floor(beast.Stats.HP + 0.5),
 		ATK = beast.Stats.ATK,
 		DEF = beast.Stats.DEF,
 		SPD = beast.Stats.SPD,
 		CRIT = beast.Stats.CRIT,
-		Energy = 2,
-		MaxEnergy = 5,
+		HasActedThisTurn = false,
 		Moves = cloneMoves(beast.Moves),
 		Traits = table.clone(beast.Traits),
-		Mutations = table.clone(beast.Mutations),
+		Cosmetics = table.clone(beast.Cosmetics),
 		Statuses = {},
 		StunImmuneTurns = 0,
 	}
-end
-
-local function getEffectiveSpeed(fighter: BattleFighter): number
-	local spd = fighter.SPD
-	for _, st in fighter.Statuses do
-		if st.Type == "Frostbite" then
-			spd *= 0.75
-		end
-	end
-	return spd
-end
-
-local function getTeam(state: BattleState, side: "Player" | "Enemy"): { BattleFighter }
-	return if side == "Player" then state.PlayerTeam else state.EnemyTeam
 end
 
 local function hasAlive(team: { BattleFighter }): boolean
@@ -93,41 +81,13 @@ local function firstAliveIndex(team: { BattleFighter }): number?
 	return nil
 end
 
-local function buildRoundQueue(state: BattleState): { TurnOrderEntry }
-	local entries: { { Entry: TurnOrderEntry, Speed: number, Tie: number } } = {}
-
-	for i, f in state.PlayerTeam do
-		if f.HP > 0 then
-			table.insert(entries, {
-				Entry = { Side = "Player", SlotIndex = i },
-				Speed = getEffectiveSpeed(f),
-				Tie = 100 - i, -- Slight player priority on exact speed tie
-			})
+local function isStunned(fighter: BattleFighter): boolean
+	for _, st in fighter.Statuses do
+		if st.Type == "Stun" then
+			return true
 		end
 	end
-
-	for i, f in state.EnemyTeam do
-		if f.HP > 0 then
-			table.insert(entries, {
-				Entry = { Side = "Enemy", SlotIndex = i },
-				Speed = getEffectiveSpeed(f),
-				Tie = 50 - i,
-			})
-		end
-	end
-
-	table.sort(entries, function(a, b)
-		if a.Speed == b.Speed then
-			return a.Tie > b.Tie
-		end
-		return a.Speed > b.Speed
-	end)
-
-	local queue: { TurnOrderEntry } = {}
-	for _, item in entries do
-		table.insert(queue, item.Entry)
-	end
-	return queue
+	return false
 end
 
 local function applyStatus(
@@ -193,63 +153,55 @@ local function dealDamage(target: BattleFighter, amount: number): number
 	return actual
 end
 
-local function isStunned(fighter: BattleFighter): boolean
-	for _, st in fighter.Statuses do
-		if st.Type == "Stun" then
-			return true
+local function tickTeamStatuses(team: { BattleFighter }, events: { TurnEvent })
+	for _, fighter in team do
+		if fighter.HP <= 0 then
+			continue
 		end
-	end
-	return false
-end
-
-local function tickFighterStatuses(fighter: BattleFighter, events: { TurnEvent })
-	if fighter.HP <= 0 then
-		return
-	end
-	if fighter.StunImmuneTurns > 0 then
-		fighter.StunImmuneTurns -= 1
-	end
-
-	for i = #fighter.Statuses, 1, -1 do
-		local st = fighter.Statuses[i]
-		if st.Type == "Burn" then
-			local dmg = math.max(1, math.floor(fighter.MaxHP * 0.08))
-			dealDamage(fighter, dmg)
-			table.insert(events, {
-				ActorSide = fighter.Side,
-				ActorSlot = fighter.SlotIndex,
-				Kind = "StatusTick",
-				Damage = dmg,
-				Message = string.format("%s took %d Burn damage!", fighter.Name, dmg),
-			})
-		elseif st.Type == "Poison" then
-			local dmg = math.max(1, math.floor(fighter.MaxHP * 0.05 * st.Stacks))
-			dealDamage(fighter, dmg)
-			table.insert(events, {
-				ActorSide = fighter.Side,
-				ActorSlot = fighter.SlotIndex,
-				Kind = "StatusTick",
-				Damage = dmg,
-				Message = string.format("%s took %d Poison damage!", fighter.Name, dmg),
-			})
+		if fighter.StunImmuneTurns > 0 then
+			fighter.StunImmuneTurns -= 1
 		end
-
-		st.TurnsLeft -= 1
-		if st.TurnsLeft <= 0 then
-			if st.Type == "Stun" then
-				fighter.StunImmuneTurns = 1
+		for i = #fighter.Statuses, 1, -1 do
+			local st = fighter.Statuses[i]
+			if st.Type == "Burn" then
+				local dmg = math.max(1, math.floor(fighter.MaxHP * 0.08))
+				dealDamage(fighter, dmg)
+				table.insert(events, {
+					ActorSide = fighter.Side,
+					ActorSlot = fighter.SlotIndex,
+					Kind = "StatusTick",
+					Damage = dmg,
+					Message = string.format("%s took %d Burn damage!", fighter.Name, dmg),
+				})
+			elseif st.Type == "Poison" then
+				local dmg = math.max(1, math.floor(fighter.MaxHP * 0.05 * st.Stacks))
+				dealDamage(fighter, dmg)
+				table.insert(events, {
+					ActorSide = fighter.Side,
+					ActorSlot = fighter.SlotIndex,
+					Kind = "StatusTick",
+					Damage = dmg,
+					Message = string.format("%s took %d Poison damage!", fighter.Name, dmg),
+				})
 			end
-			table.remove(fighter.Statuses, i)
-		end
-	end
 
-	if fighter.HP <= 0 then
-		table.insert(events, {
-			ActorSide = fighter.Side,
-			ActorSlot = fighter.SlotIndex,
-			Kind = "KO",
-			Message = string.format("%s was knocked out by status effects!", fighter.Name),
-		})
+			st.TurnsLeft -= 1
+			if st.TurnsLeft <= 0 then
+				if st.Type == "Stun" then
+					fighter.StunImmuneTurns = 1
+				end
+				table.remove(fighter.Statuses, i)
+			end
+		end
+
+		if fighter.HP <= 0 then
+			table.insert(events, {
+				ActorSide = fighter.Side,
+				ActorSlot = fighter.SlotIndex,
+				Kind = "KO",
+				Message = string.format("%s was knocked out by status effects!", fighter.Name),
+			})
+		end
 	end
 end
 
@@ -257,7 +209,6 @@ local function checkWinCondition(state: BattleState, events: { TurnEvent }): boo
 	if not hasAlive(state.EnemyTeam) then
 		state.Finished = true
 		state.Winner = "Player"
-		state.ActiveActor = nil
 		table.insert(events, {
 			ActorSide = "Player",
 			Kind = "KO",
@@ -268,7 +219,6 @@ local function checkWinCondition(state: BattleState, events: { TurnEvent }): boo
 	if not hasAlive(state.PlayerTeam) then
 		state.Finished = true
 		state.Winner = "Enemy"
-		state.ActiveActor = nil
 		table.insert(events, {
 			ActorSide = "Enemy",
 			Kind = "KO",
@@ -279,51 +229,64 @@ local function checkWinCondition(state: BattleState, events: { TurnEvent }): boo
 	return false
 end
 
-local function executeFighterAction(
+local function resetTeamForTurn(team: { BattleFighter })
+	for _, f in team do
+		f.HasActedThisTurn = false
+	end
+end
+
+local function executeMove(
 	state: BattleState,
 	actor: BattleFighter,
-	action: BattleAction,
+	moveSlot: number,
+	targetIdx: number?,
 	rng: () -> number,
 	events: { TurnEvent }
-)
+): (boolean, string?)
 	if actor.HP <= 0 then
-		return
+		return false, "That beast is knocked out!"
 	end
-
+	if actor.HasActedThisTurn then
+		return false, "That beast already acted this turn (1 move per beast per turn)!"
+	end
 	if isStunned(actor) then
+		actor.HasActedThisTurn = true
 		table.insert(events, {
 			ActorSide = actor.Side,
 			ActorSlot = actor.SlotIndex,
 			Kind = "Stunned",
-			Message = string.format("%s is Stunned and misses its turn!", actor.Name),
+			Message = string.format("%s is Stunned and cannot act this turn!", actor.Name),
 		})
-		return
+		return true, nil
 	end
 
-	local opposingSide: "Player" | "Enemy" = if actor.Side == "Player" then "Enemy" else "Player"
-	local opposingTeam = getTeam(state, opposingSide)
-
-	local targetIdx = action.TargetIndex
-	if not targetIdx or not opposingTeam[targetIdx] or opposingTeam[targetIdx].HP <= 0 then
-		targetIdx = firstAliveIndex(opposingTeam)
+	local moveInst = actor.Moves[moveSlot]
+	if not moveInst then
+		return false, "Invalid move slot."
 	end
-	if not targetIdx then
-		return
-	end
-	local defender = opposingTeam[targetIdx]
-
-	local slot = action.Slot or 1
-	local moveInst = actor.Moves[slot] or actor.Moves[1]
 	local moveDef = Moves[moveInst.MoveId]
 	local cost = DamageCalc.GetEffectiveEnergyCost(actor, moveInst)
-
-	if cost > actor.Energy then
-		moveInst = actor.Moves[1]
-		moveDef = Moves[moveInst.MoveId]
-		cost = DamageCalc.GetEffectiveEnergyCost(actor, moveInst)
+	if cost > state.TeamEnergy then
+		return false,
+			string.format("Not enough Shared Energy! Need %d, have %d.", cost, state.TeamEnergy)
 	end
 
-	actor.Energy = math.clamp(actor.Energy - cost + moveDef.EnergyGain, 0, actor.MaxEnergy)
+	local opposingTeam = if actor.Side == "Player" then state.EnemyTeam else state.PlayerTeam
+	local resolvedTarget = targetIdx
+	if
+		not resolvedTarget
+		or not opposingTeam[resolvedTarget]
+		or opposingTeam[resolvedTarget].HP <= 0
+	then
+		resolvedTarget = firstAliveIndex(opposingTeam)
+	end
+	if not resolvedTarget then
+		return false, "No valid target."
+	end
+
+	-- Spend shared team energy & mark this beast as having used its 1 move this turn!
+	state.TeamEnergy -= cost
+	actor.HasActedThisTurn = true
 
 	if moveDef.ShieldPercent and moveDef.ShieldPercent > 0 then
 		local shieldAmt = math.floor(actor.MaxHP * moveDef.ShieldPercent + 0.5)
@@ -334,15 +297,17 @@ local function executeFighterAction(
 			Kind = "Shield",
 			MoveName = moveDef.Name,
 			Message = string.format(
-				"%s used %s (+%d Shield)!",
+				"%s used %s (+%d Shield) [-%dE]",
 				actor.Name,
 				moveDef.Name,
-				shieldAmt
+				shieldAmt,
+				cost
 			),
 		})
-		return
+		return true, nil
 	end
 
+	local defender = opposingTeam[resolvedTarget]
 	local dmg, isCrit, effectiveness =
 		DamageCalc.ComputeDamage(actor, defender, moveInst, rng() * 100)
 	local dealt = dealDamage(defender, dmg)
@@ -363,13 +328,14 @@ local function executeFighterAction(
 		IsCrit = isCrit,
 		Effectiveness = effectiveness,
 		Message = string.format(
-			"%s -> %s with %s for %d dmg!%s%s",
+			"%s -> %s with %s for %d dmg!%s%s [-%dE]",
 			actor.Name,
 			defender.Name,
 			moveDef.Name,
 			dmg,
 			critLabel,
-			effLabel
+			effLabel,
+			cost
 		),
 	})
 
@@ -391,7 +357,7 @@ local function executeFighterAction(
 			Kind = "KO",
 			Message = string.format("%s was knocked out!", defender.Name),
 		})
-		return
+		return true, nil
 	end
 
 	if moveDef.StatusEffect and moveDef.StatusChance then
@@ -405,62 +371,15 @@ local function executeFighterAction(
 			applyStatus(defender, moveInst.BonusStatus, events, nil)
 		end
 	end
-end
 
-local function advanceToNextPlayerPrompt(
-	state: BattleState,
-	rng: () -> number,
-	events: { TurnEvent }
-)
-	local safety = 0
-	while not state.Finished and safety < 60 do
-		safety += 1
-		if state.QueueCursor > #state.TurnQueue then
-			-- End-of-round status ticks
-			for _, f in state.PlayerTeam do
-				tickFighterStatuses(f, events)
-			end
-			for _, f in state.EnemyTeam do
-				tickFighterStatuses(f, events)
-			end
-			if checkWinCondition(state, events) then
-				return
-			end
-			state.Round += 1
-			state.TurnQueue = buildRoundQueue(state)
-			state.QueueCursor = 1
-		end
-
-		local entry = state.TurnQueue[state.QueueCursor]
-		local team = getTeam(state, entry.Side)
-		local fighter = team[entry.SlotIndex]
-
-		if not fighter or fighter.HP <= 0 then
-			state.QueueCursor += 1
-			continue
-		end
-
-		if entry.Side == "Enemy" then
-			local enemyAction = AutoAI.ChooseAction(fighter, state.PlayerTeam)
-			executeFighterAction(state, fighter, enemyAction, rng, events)
-			state.QueueCursor += 1
-			if checkWinCondition(state, events) then
-				return
-			end
-		else
-			-- Ready for Player input on this living beast!
-			state.ActiveActor = entry
-			return
-		end
-	end
+	return true, nil
 end
 
 function BattleCore.CreateBattle(
 	battleId: string,
 	playerBeasts: { BeastInstance },
-	enemyBeasts: { BeastInstance },
-	rngFn: (() -> number)?
-): (BattleState, { TurnEvent })
+	enemyBeasts: { BeastInstance }
+): BattleState
 	local playerTeam: { BattleFighter } = {}
 	for i = 1, math.min(3, #playerBeasts) do
 		table.insert(playerTeam, BattleCore.CreateFighter(playerBeasts[i], "Player", i))
@@ -471,74 +390,137 @@ function BattleCore.CreateBattle(
 		table.insert(enemyTeam, BattleCore.CreateFighter(enemyBeasts[i], "Enemy", i))
 	end
 
-	local state: BattleState = {
+	return {
 		BattleId = battleId,
-		Round = 1,
+		TurnNumber = 1,
+		ActiveSide = "Player",
+		TeamEnergy = BattleCore.DEFAULT_SHARED_ENERGY,
+		MaxTeamEnergy = BattleCore.DEFAULT_SHARED_ENERGY,
+		TurnDurationSeconds = BattleCore.DEFAULT_TURN_SECONDS,
 		Finished = false,
 		Winner = nil,
 		AutoEnabled = false,
 		PlayerTeam = playerTeam,
 		EnemyTeam = enemyTeam,
-		TurnQueue = {},
-		QueueCursor = 1,
-		ActiveActor = nil,
 	}
+end
 
-	state.TurnQueue = buildRoundQueue(state)
-	local initEvents: { TurnEvent } = {}
-	advanceToNextPlayerPrompt(state, rngFn or math.random, initEvents)
-	return state, initEvents
+function BattleCore.ExecuteEnemyTurn(state: BattleState, rngFn: (() -> number)?): { TurnEvent }
+	local events: { TurnEvent } = {}
+	if state.Finished then
+		return events
+	end
+
+	local rng = rngFn or math.random
+	state.ActiveSide = "Enemy"
+	state.TeamEnergy = state.MaxTeamEnergy
+	resetTeamForTurn(state.EnemyTeam)
+
+	local safety = 0
+	while not state.Finished and safety < 6 do
+		safety += 1
+		local aiAction =
+			AutoAI.ChooseNextTeamMove(state.EnemyTeam, state.PlayerTeam, state.TeamEnergy)
+		if not aiAction or not aiAction.ActorSlot or not aiAction.MoveSlot then
+			break
+		end
+		local actor = state.EnemyTeam[aiAction.ActorSlot]
+		if not actor then
+			break
+		end
+		local ok = executeMove(state, actor, aiAction.MoveSlot, aiAction.TargetIndex, rng, events)
+		if not ok then
+			break
+		end
+		if checkWinCondition(state, events) then
+			return events
+		end
+	end
+
+	-- Tick enemy team statuses at end of enemy turn
+	tickTeamStatuses(state.EnemyTeam, events)
+	if checkWinCondition(state, events) then
+		return events
+	end
+
+	-- Hand turn back to Player with fresh 5 Shared Energy!
+	state.TurnNumber += 1
+	state.ActiveSide = "Player"
+	state.TeamEnergy = state.MaxTeamEnergy
+	resetTeamForTurn(state.PlayerTeam)
+	return events
 end
 
 function BattleCore.SubmitPlayerAction(
 	state: BattleState,
 	action: BattleAction,
 	rngFn: (() -> number)?
-): { TurnEvent }
+): (boolean, { TurnEvent }, string?)
 	local events: { TurnEvent } = {}
 	if state.Finished then
-		return events
+		return false, events, "Battle already finished."
 	end
 
 	if action.Type == "Forfeit" then
 		state.Finished = true
 		state.Winner = "Enemy"
-		state.ActiveActor = nil
 		table.insert(events, {
 			ActorSide = "Player",
 			Kind = "Info",
-			Message = "You forfeited the 3v3 battle.",
+			Message = "You forfeited the battle.",
 		})
-		return events
+		return true, events, nil
+	end
+
+	if state.ActiveSide ~= "Player" then
+		return false, events, "Wait for the opponent's turn to finish."
 	end
 
 	local rng = rngFn or math.random
-	local active = state.ActiveActor
-	if not active or active.Side ~= "Player" then
-		advanceToNextPlayerPrompt(state, rng, events)
-		return events
+
+	if action.Type == "EndTurn" then
+		tickTeamStatuses(state.PlayerTeam, events)
+		if checkWinCondition(state, events) then
+			return true, events, nil
+		end
+		local enemyEvents = BattleCore.ExecuteEnemyTurn(state, rng)
+		for _, ev in enemyEvents do
+			table.insert(events, ev)
+		end
+		return true, events, nil
 	end
 
-	local actor = state.PlayerTeam[active.SlotIndex]
-	if actor and actor.HP > 0 then
-		executeFighterAction(state, actor, action, rng, events)
+	-- Execute 1 move for the chosen Player beast using Shared Team Energy!
+	local actorSlot = action.ActorSlot or 1
+	local moveSlot = action.MoveSlot or 1
+	local actor = state.PlayerTeam[actorSlot]
+	if not actor then
+		return false, events, "Choose a valid beast on your team."
 	end
 
-	state.QueueCursor += 1
-	state.ActiveActor = nil
-
-	if not checkWinCondition(state, events) then
-		advanceToNextPlayerPrompt(state, rng, events)
+	local ok, err = executeMove(state, actor, moveSlot, action.TargetIndex, rng, events)
+	if not ok then
+		return false, events, err
 	end
 
-	return events
+	checkWinCondition(state, events)
+	return true, events, nil
 end
 
-function BattleCore.GetActivePlayerFighter(state: BattleState): BattleFighter?
-	if state.ActiveActor and state.ActiveActor.Side == "Player" then
-		return state.PlayerTeam[state.ActiveActor.SlotIndex]
+function BattleCore.CanPlayerStillAct(state: BattleState): boolean
+	if state.Finished or state.ActiveSide ~= "Player" or state.TeamEnergy <= 0 then
+		return false
 	end
-	return nil
+	for _, f in state.PlayerTeam do
+		if f.HP > 0 and not f.HasActedThisTurn then
+			for _, m in f.Moves do
+				if DamageCalc.GetEffectiveEnergyCost(f, m) <= state.TeamEnergy then
+					return true
+				end
+			end
+		end
+	end
+	return false
 end
 
 return BattleCore

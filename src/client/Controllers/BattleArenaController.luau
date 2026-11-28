@@ -35,29 +35,54 @@ local VisualFolder: Folder? = nil
 local FighterVisuals: { [string]: FighterVisual } = {}
 local SpeedMultiplier = 1
 local OnEnemyClickedCallback: ((number) -> ())? = nil
+local OnAllyClickedCallback: ((number) -> ())? = nil
 local SavedCameraType: Enum.CameraType? = nil
+
+local ARENA_CENTER = Vector3.new(0, 3.0, -165)
 
 local function fighterKey(side: "Player" | "Enemy", slot: number): string
 	return string.format("%s_%d", side, slot)
 end
 
-local function getArenaAnchor(): (Vector3, number)
-	local arena = Workspace:FindFirstChild("BattleArena")
-	if arena then
-		local floor = arena:FindFirstChild("ArenaFloor")
-		if floor and floor:IsA("BasePart") then
-			return Vector3.new(floor.Position.X, floor.Position.Y + 1.0, floor.Position.Z),
-				floor.Position.Y + 1.0
-		end
-	end
-	return Vector3.new(0, 3.0, -120), 3.0
+local function buildTemporary3v3Stage(center: Vector3, parent: Folder)
+	-- Clean temporary 3v3 platform while the Artist reworks the permanent 3v3 & Raid Arenas
+	local floor = Instance.new("Part")
+	floor.Name = "Temp3v3Floor"
+	floor.Size = Vector3.new(86, 2, 54)
+	floor.CFrame = CFrame.new(center - Vector3.new(0, 1, 0))
+	floor.Color = Color3.fromRGB(46, 52, 68)
+	floor.Material = Enum.Material.SmoothPlastic
+	floor.Anchored = true
+	floor.Parent = parent
+
+	local blueZone = Instance.new("Part")
+	blueZone.Name = "BlueZone"
+	blueZone.Size = Vector3.new(26, 0.3, 42)
+	blueZone.CFrame = CFrame.new(center + Vector3.new(-24, 0.15, 0))
+	blueZone.Color = Color3.fromRGB(46, 138, 224)
+	blueZone.Material = Enum.Material.Neon
+	blueZone.Transparency = 0.65
+	blueZone.Anchored = true
+	blueZone.CanCollide = false
+	blueZone.Parent = parent
+
+	local redZone = Instance.new("Part")
+	redZone.Name = "RedZone"
+	redZone.Size = Vector3.new(26, 0.3, 42)
+	redZone.CFrame = CFrame.new(center + Vector3.new(24, 0.15, 0))
+	redZone.Color = Color3.fromRGB(224, 64, 76)
+	redZone.Material = Enum.Material.Neon
+	redZone.Transparency = 0.65
+	redZone.Anchored = true
+	redZone.CanCollide = false
+	redZone.Parent = parent
 end
 
 local function getFormationCFrame(center: Vector3, side: "Player" | "Enemy", slot: number): CFrame
 	local zOffsets = { -13, 0, 13 }
-	local xOffset = if side == "Player" then -24 else 24
+	local xOffset = if side == "Player" then -22 else 22
 	if slot == 2 then
-		xOffset = if side == "Player" then -29 else 29
+		xOffset = if side == "Player" then -27 else 27
 	end
 	local pos = Vector3.new(center.X + xOffset, center.Y, center.Z + (zOffsets[slot] or 0))
 	local lookTarget = Vector3.new(center.X - xOffset, center.Y, pos.Z)
@@ -93,19 +118,17 @@ local function spawnFloatingNumber(position: Vector3, text: string, color: Color
 	lbl.Text = text
 	lbl.Parent = bb
 
-	local dur = 0.85 / SpeedMultiplier
-	local riseTween = TweenService:Create(
+	local dur = 0.8 / SpeedMultiplier
+	TweenService:Create(
 		anchor,
 		TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 		{ CFrame = anchor.CFrame * CFrame.new(0, 5.5, 0) }
-	)
-	local fadeTween = TweenService:Create(
+	):Play()
+	TweenService:Create(
 		lbl,
 		TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 		{ TextTransparency = 1, TextStrokeTransparency = 1 }
-	)
-	riseTween:Play()
-	fadeTween:Play()
+	):Play()
 	task.delay(dur + 0.05, function()
 		if anchor.Parent then
 			anchor:Destroy()
@@ -128,7 +151,7 @@ local function spawnHitBurst(position: Vector3, color: Color3)
 	sphere.CanCollide = false
 	sphere.Parent = VisualFolder
 
-	local dur = 0.3 / SpeedMultiplier
+	local dur = 0.28 / SpeedMultiplier
 	TweenService:Create(
 		sphere,
 		TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -152,13 +175,12 @@ local function spawnFighterVisual(
 	local model, body = BeastModelBuilder.Build({
 		SpeciesId = fighter.SpeciesId,
 		Level = fighter.Level,
-		Mutations = fighter.Mutations or {},
+		Mutations = fighter.Cosmetics or {},
 		CFrame = homeCF,
 		Name = string.format("Arena_%s_%d", fighter.Side, fighter.SlotIndex),
 		Parent = parent,
 	})
 
-	-- Ground highlight ring (shows Active Actor or Selected Target)
 	local ring = Instance.new("Part")
 	ring.Name = "HighlightRing"
 	ring.Shape = Enum.PartType.Cylinder
@@ -174,7 +196,6 @@ local function spawnFighterVisual(
 	ring.CanCollide = false
 	ring.Parent = parent
 
-	-- Overhead mini HP billboard
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(156, 40)
 	gui.StudsOffset = Vector3.new(0, 4.4, 0)
@@ -230,19 +251,19 @@ local function spawnFighterVisual(
 	hpLbl.Text = string.format("%d/%d", fighter.HP, fighter.MaxHP)
 	hpLbl.Parent = barBg
 
-	-- Clicking an Enemy 3D beast selects it as your target!
-	if fighter.Side == "Enemy" then
-		for _, desc in model:GetDescendants() do
-			if desc:IsA("BasePart") then
-				local cd = Instance.new("ClickDetector")
-				cd.MaxActivationDistance = 200
-				cd.Parent = desc
-				cd.MouseClick:Connect(function()
-					if OnEnemyClickedCallback then
-						OnEnemyClickedCallback(fighter.SlotIndex)
-					end
-				end)
-			end
+	-- Clickable 3D beasts for selecting both Ally (who attacks) and Enemy (target)!
+	for _, desc in model:GetDescendants() do
+		if desc:IsA("BasePart") then
+			local cd = Instance.new("ClickDetector")
+			cd.MaxActivationDistance = 200
+			cd.Parent = desc
+			cd.MouseClick:Connect(function()
+				if fighter.Side == "Enemy" and OnEnemyClickedCallback then
+					OnEnemyClickedCallback(fighter.SlotIndex)
+				elseif fighter.Side == "Player" and OnAllyClickedCallback then
+					OnAllyClickedCallback(fighter.SlotIndex)
+				end
+			end)
 		end
 	end
 
@@ -257,15 +278,23 @@ local function spawnFighterVisual(
 	}
 end
 
-function BattleArenaController.SetOnEnemyClicked(cb: (number) -> ())
-	OnEnemyClickedCallback = cb
+function BattleArenaController.SetSelectionCallbacks(
+	onAlly: (number) -> (),
+	onEnemy: (number) -> ()
+)
+	OnAllyClickedCallback = onAlly
+	OnEnemyClickedCallback = onEnemy
 end
 
 function BattleArenaController.SetSpeedMultiplier(mult: number)
 	SpeedMultiplier = if mult >= 2 then 2 else 1
 end
 
-function BattleArenaController.StartBattle(state: BattleState, selectedEnemyTarget: number)
+function BattleArenaController.StartBattle(
+	state: BattleState,
+	selectedAlly: number,
+	selectedEnemy: number
+)
 	BattleArenaController.EndBattle()
 
 	ActiveTrove = Trove.new()
@@ -276,38 +305,40 @@ function BattleArenaController.StartBattle(state: BattleState, selectedEnemyTarg
 	ActiveTrove:Add(folder)
 	FighterVisuals = {}
 
-	local center = getArenaAnchor()
+	buildTemporary3v3Stage(ARENA_CENTER, folder)
 
 	for _, fighter in state.PlayerTeam do
 		FighterVisuals[fighterKey("Player", fighter.SlotIndex)] =
-			spawnFighterVisual(fighter, center, folder)
+			spawnFighterVisual(fighter, ARENA_CENTER, folder)
 	end
 	for _, fighter in state.EnemyTeam do
 		FighterVisuals[fighterKey("Enemy", fighter.SlotIndex)] =
-			spawnFighterVisual(fighter, center, folder)
+			spawnFighterVisual(fighter, ARENA_CENTER, folder)
 	end
 
-	-- Switch camera smoothly to cinematic 3v3 Arena vantage point
 	local camera = Workspace.CurrentCamera
 	if camera then
 		SavedCameraType = camera.CameraType
 		camera.CameraType = Enum.CameraType.Scriptable
-		local camCF =
-			CFrame.lookAt(center + Vector3.new(-4, 24, 46), center + Vector3.new(0, 4, -2))
+		local camCF = CFrame.lookAt(
+			ARENA_CENTER + Vector3.new(-3, 24, 44),
+			ARENA_CENTER + Vector3.new(0, 4, -2)
+		)
 		TweenService:Create(
 			camera,
-			TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ CFrame = camCF }
 		):Play()
 	end
 
-	BattleArenaController.SyncState(state, selectedEnemyTarget)
+	BattleArenaController.SyncState(state, selectedAlly, selectedEnemy)
 end
 
-function BattleArenaController.SyncState(state: BattleState, selectedEnemyTarget: number)
-	local activeSide = if state.ActiveActor then state.ActiveActor.Side else nil
-	local activeSlot = if state.ActiveActor then state.ActiveActor.SlotIndex else nil
-
+function BattleArenaController.SyncState(
+	state: BattleState,
+	selectedAlly: number,
+	selectedEnemy: number
+)
 	local function updateTeam(team: { BattleFighter })
 		for _, fighter in team do
 			local vis = FighterVisuals[fighterKey(fighter.Side, fighter.SlotIndex)]
@@ -326,22 +357,25 @@ function BattleArenaController.SyncState(state: BattleState, selectedEnemyTarget
 				)
 				vis.Ring.Transparency = 1
 			elseif fighter.HP > 0 then
-				local isActive = (activeSide == fighter.Side and activeSlot == fighter.SlotIndex)
-				local isTarget = (
-					fighter.Side == "Enemy" and selectedEnemyTarget == fighter.SlotIndex
-				)
-
-				if isActive then
-					vis.Ring.Color = Color3.fromRGB(76, 242, 146)
-					vis.Ring.Transparency = 0.15
-				elseif isTarget then
-					vis.Ring.Color = Color3.fromRGB(255, 64, 76)
-					vis.Ring.Transparency = 0.12
+				if fighter.Side == "Player" then
+					if fighter.HasActedThisTurn then
+						vis.Ring.Color = Color3.fromRGB(110, 118, 134)
+						vis.Ring.Transparency = 0.85
+					elseif selectedAlly == fighter.SlotIndex then
+						vis.Ring.Color = Color3.fromRGB(76, 242, 146)
+						vis.Ring.Transparency = 0.12
+					else
+						vis.Ring.Color = Color3.fromRGB(64, 168, 255)
+						vis.Ring.Transparency = 0.55
+					end
 				else
-					vis.Ring.Color = if fighter.Side == "Player"
-						then Color3.fromRGB(64, 152, 235)
-						else Color3.fromRGB(210, 80, 88)
-					vis.Ring.Transparency = 0.78
+					if selectedEnemy == fighter.SlotIndex then
+						vis.Ring.Color = Color3.fromRGB(255, 64, 76)
+						vis.Ring.Transparency = 0.12
+					else
+						vis.Ring.Color = Color3.fromRGB(210, 80, 88)
+						vis.Ring.Transparency = 0.78
+					end
 				end
 			end
 		end
@@ -354,7 +388,8 @@ end
 function BattleArenaController.PlayEvents(
 	events: { TurnEvent },
 	state: BattleState,
-	selectedEnemyTarget: number
+	selectedAlly: number,
+	selectedEnemy: number
 )
 	task.spawn(function()
 		for _, ev in events do
@@ -370,11 +405,9 @@ function BattleArenaController.PlayEvents(
 				local targetVis = FighterVisuals[fighterKey(targetSide, ev.TargetSlot)]
 
 				if actorVis and targetVis then
-					-- Quick lunge toward target and snap back
 					local dir = (targetVis.HomeCF.Position - actorVis.HomeCF.Position)
 					local lungePos = actorVis.HomeCF.Position + dir * 0.42
-					local lungeCF = CFrame.lookAt(lungePos, targetVis.HomeCF.Position)
-					actorVis.Model:PivotTo(lungeCF)
+					actorVis.Model:PivotTo(CFrame.lookAt(lungePos, targetVis.HomeCF.Position))
 
 					local burstColor = if ev.IsCrit
 						then Color3.fromRGB(255, 224, 62)
@@ -394,7 +427,7 @@ function BattleArenaController.PlayEvents(
 					end
 					spawnFloatingNumber(targetVis.Body.Position, dmgText, burstColor)
 
-					task.wait(0.22 / SpeedMultiplier)
+					task.wait(0.20 / SpeedMultiplier)
 					if actorVis.Model.Parent and not actorVis.KnockedOut then
 						actorVis.Model:PivotTo(actorVis.HomeCF)
 					end
@@ -439,10 +472,10 @@ function BattleArenaController.PlayEvents(
 				end
 			end
 
-			task.wait(0.18 / SpeedMultiplier)
+			task.wait(0.16 / SpeedMultiplier)
 		end
 
-		BattleArenaController.SyncState(state, selectedEnemyTarget)
+		BattleArenaController.SyncState(state, selectedAlly, selectedEnemy)
 	end)
 end
 

@@ -1,13 +1,15 @@
 --!strict
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local Beasts = require(Shared:WaitForChild("Data"):WaitForChild("Beasts") :: ModuleScript)
 local Foods = require(Shared:WaitForChild("Data"):WaitForChild("Foods") :: ModuleScript)
 local Moves = require(Shared:WaitForChild("Data"):WaitForChild("Moves") :: ModuleScript)
-local Elements = require(Shared:WaitForChild("Data"):WaitForChild("Elements") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local UIHelpers = require(script.Parent:WaitForChild("UIHelpers") :: ModuleScript)
 
@@ -15,27 +17,109 @@ type PlayerProfile = Types.PlayerProfile
 
 local ClickFeedModal = {}
 
+local function findPenBeastModel(beastUid: string): Model?
+	local plots = Workspace:FindFirstChild("PlayerPlots")
+	if not plots then
+		return nil
+	end
+	local targetName = "PenBeast_" .. beastUid
+	for _, plot in plots:GetChildren() do
+		local found = plot:FindFirstChild(targetName)
+		if found and found:IsA("Model") then
+			return found
+		end
+	end
+	return nil
+end
+
+-- Spammable 3D Feeding Animation!
+--   Stage 1 (Baby): Smooth Hand-Feed glide into mouth!
+--   Stage 2+ (Adult): Parabolic Food-Throw arc into mouth!
+local function play3DFeedMotion(beastUid: string, foodId: string, beastStage: number)
+	local beastModel = findPenBeastModel(beastUid)
+	if not beastModel or not beastModel.PrimaryPart then
+		return
+	end
+
+	local foodDef = Foods.Catalog[foodId]
+	local foodColor = if foodDef
+		then Color3.fromRGB(foodDef.Color[1], foodDef.Color[2], foodDef.Color[3])
+		else Color3.fromRGB(255, 192, 64)
+
+	local body = beastModel.PrimaryPart
+	local targetPos = (body.CFrame * CFrame.new(0, 1.0, -2.8)).Position
+
+	local prop = Instance.new("Part")
+	prop.Name = "FedFoodProp"
+	prop.Shape = Enum.PartType.Ball
+	prop.Size = Vector3.new(1.1, 1.1, 1.1)
+	prop.Color = foodColor
+	prop.Material = Enum.Material.Neon
+	prop.Anchored = true
+	prop.CanCollide = false
+	prop.Parent = Workspace
+
+	local startPos = if beastStage <= 1
+		-- Baby Hand-Feed: close & gentle right in front of snout
+		then (body.CFrame * CFrame.new(0, 0.8, -6.5)).Position
+		-- Adult Throw-Food: tossed from further away in a high arc
+		else (body.CFrame * CFrame.new(math.random(-3, 3), 2.5, -15)).Position
+
+	prop.Position = startPos
+
+	task.spawn(function()
+		local duration = if beastStage <= 1 then 0.22 else 0.30
+		local arcHeight = if beastStage <= 1 then 0.6 else 5.5
+		local t0 = os.clock()
+		while true do
+			local alpha = math.clamp((os.clock() - t0) / duration, 0, 1)
+			local pos = startPos:Lerp(targetPos, alpha)
+			pos += Vector3.new(0, math.sin(alpha * math.pi) * arcHeight, 0)
+			prop.Position = pos
+			if alpha >= 1 then
+				break
+			end
+			task.wait()
+		end
+
+		-- Chomp burst!
+		TweenService:Create(
+			prop,
+			TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Size = Vector3.new(2.6, 2.6, 2.6), Transparency = 1 }
+		):Play()
+		task.delay(0.18, function()
+			if prop.Parent then
+				prop:Destroy()
+			end
+		end)
+	end)
+end
+
 function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	local activeBeastUid: string? = nil
 	local selectedMoveSlot = 2
+	local savedCameraType: Enum.CameraType? = nil
 
+	-- Bottom-docked overlay so the 3D Beast stays clearly visible in the TOP half!
 	local panel = Instance.new("Frame")
 	panel.Name = "ClickFeedPanel"
-	panel.Size = UDim2.fromOffset(590, 480)
-	panel.Position = UDim2.new(0.5, -295, 0.5, -240)
-	panel.BackgroundColor3 = Color3.fromRGB(22, 26, 38)
+	panel.Size = UDim2.fromOffset(740, 264)
+	panel.Position = UDim2.new(0.5, -370, 1, -276)
+	panel.BackgroundColor3 = Color3.fromRGB(18, 22, 34)
+	panel.BackgroundTransparency = 0.08
 	panel.Visible = false
 	panel.Parent = screen
 	UIHelpers.MakeCorner(panel, 14)
 	UIHelpers.MakeStroke(panel, Color3.fromRGB(76, 206, 134), 2)
 
 	local feedTitle = Instance.new("TextLabel")
-	feedTitle.Size = UDim2.new(1, -60, 0, 30)
-	feedTitle.Position = UDim2.fromOffset(14, 10)
+	feedTitle.Size = UDim2.new(1, -60, 0, 26)
+	feedTitle.Position = UDim2.fromOffset(14, 8)
 	feedTitle.BackgroundTransparency = 1
 	feedTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
 	feedTitle.Font = Enum.Font.GothamBold
-	feedTitle.TextSize = 18
+	feedTitle.TextSize = 16
 	feedTitle.TextXAlignment = Enum.TextXAlignment.Left
 	feedTitle.Text = "Feed Beast"
 	feedTitle.Parent = panel
@@ -43,57 +127,32 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	local closeBtn = UIHelpers.MakeButton({
 		Name = "CloseFeed",
 		Text = "X",
-		Size = UDim2.fromOffset(32, 30),
-		Position = UDim2.new(1, -44, 0, 10),
+		Size = UDim2.fromOffset(30, 28),
+		Position = UDim2.new(1, -40, 0, 8),
 		Color = Color3.fromRGB(165, 56, 56),
 		Parent = panel,
 	})
-	closeBtn.MouseButton1Click:Connect(function()
-		panel.Visible = false
-		activeBeastUid = nil
-	end)
 
 	local feedStatsLabel = Instance.new("TextLabel")
-	feedStatsLabel.Size = UDim2.new(1, -28, 0, 20)
-	feedStatsLabel.Position = UDim2.fromOffset(14, 42)
+	feedStatsLabel.Size = UDim2.new(0.58, -14, 0, 20)
+	feedStatsLabel.Position = UDim2.fromOffset(14, 36)
 	feedStatsLabel.BackgroundTransparency = 1
-	feedStatsLabel.TextColor3 = Color3.fromRGB(215, 228, 248)
+	feedStatsLabel.TextColor3 = Color3.fromRGB(212, 226, 248)
 	feedStatsLabel.Font = Enum.Font.GothamMedium
-	feedStatsLabel.TextSize = 13
+	feedStatsLabel.TextSize = 12
 	feedStatsLabel.TextXAlignment = Enum.TextXAlignment.Left
 	feedStatsLabel.Parent = panel
 
-	local dietLabel = Instance.new("TextLabel")
-	dietLabel.Size = UDim2.new(1, -28, 0, 18)
-	dietLabel.Position = UDim2.fromOffset(14, 62)
-	dietLabel.BackgroundTransparency = 1
-	dietLabel.TextColor3 = Color3.fromRGB(255, 220, 126)
-	dietLabel.Font = Enum.Font.GothamMedium
-	dietLabel.TextSize = 12
-	dietLabel.TextXAlignment = Enum.TextXAlignment.Left
-	dietLabel.Parent = panel
-
 	local feedXPContainer = Instance.new("Frame")
-	feedXPContainer.Size = UDim2.new(1, -28, 0, 20)
-	feedXPContainer.Position = UDim2.fromOffset(14, 84)
+	feedXPContainer.Size = UDim2.new(0.42, -16, 0, 20)
+	feedXPContainer.Position = UDim2.new(0.58, 4, 0, 36)
 	feedXPContainer.BackgroundTransparency = 1
 	feedXPContainer.Parent = panel
 
-	local slotHint = Instance.new("TextLabel")
-	slotHint.Size = UDim2.new(1, -28, 0, 18)
-	slotHint.Position = UDim2.fromOffset(14, 110)
-	slotHint.BackgroundTransparency = 1
-	slotHint.TextColor3 = Color3.fromRGB(185, 200, 225)
-	slotHint.Font = Enum.Font.GothamMedium
-	slotHint.TextSize = 12
-	slotHint.TextXAlignment = Enum.TextXAlignment.Left
-	slotHint.Text =
-		"Target Move Slot (pick a slot for move-changing food, or Lock a move to protect it):"
-	slotHint.Parent = panel
-
+	-- Compact Move Slot Row (Slots 1-4 + Lock toggle)
 	local slotRow = Instance.new("Frame")
-	slotRow.Size = UDim2.new(1, -28, 0, 86)
-	slotRow.Position = UDim2.fromOffset(14, 132)
+	slotRow.Size = UDim2.new(1, -28, 0, 56)
+	slotRow.Position = UDim2.fromOffset(14, 62)
 	slotRow.BackgroundTransparency = 1
 	slotRow.Parent = panel
 
@@ -102,19 +161,64 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	slotLayout.Padding = UDim.new(0, 6)
 	slotLayout.Parent = slotRow
 
+	-- Bottom Horizontal Spammable Food Strip!
 	local foodScroll = Instance.new("ScrollingFrame")
-	foodScroll.Size = UDim2.new(1, -28, 0, 240)
-	foodScroll.Position = UDim2.fromOffset(14, 228)
-	foodScroll.BackgroundColor3 = Color3.fromRGB(14, 18, 28)
+	foodScroll.Size = UDim2.new(1, -28, 0, 128)
+	foodScroll.Position = UDim2.fromOffset(14, 126)
+	foodScroll.BackgroundColor3 = Color3.fromRGB(12, 16, 24)
 	foodScroll.BorderSizePixel = 0
-	foodScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	foodScroll.AutomaticCanvasSize = Enum.AutomaticSize.X
 	foodScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	foodScroll.ScrollingDirection = Enum.ScrollingDirection.X
 	foodScroll.Parent = panel
 	UIHelpers.MakeCorner(foodScroll, 8)
 
 	local foodLayout = Instance.new("UIListLayout")
-	foodLayout.Padding = UDim.new(0, 6)
+	foodLayout.FillDirection = Enum.FillDirection.Horizontal
+	foodLayout.Padding = UDim.new(0, 8)
 	foodLayout.Parent = foodScroll
+
+	local function restoreCamera()
+		local camera = Workspace.CurrentCamera
+		if camera and savedCameraType then
+			camera.CameraType = savedCameraType
+			local char = Players.LocalPlayer.Character
+			if char then
+				local hum = char:FindFirstChildOfClass("Humanoid")
+				if hum then
+					camera.CameraSubject = hum
+				end
+			end
+			savedCameraType = nil
+		end
+	end
+
+	local function focusCameraOnBeast(beastUid: string)
+		local model = findPenBeastModel(beastUid)
+		local camera = Workspace.CurrentCamera
+		if not model or not model.PrimaryPart or not camera then
+			return
+		end
+		if not savedCameraType then
+			savedCameraType = camera.CameraType
+		end
+		camera.CameraType = Enum.CameraType.Scriptable
+		local bodyCF = model.PrimaryPart.CFrame
+		-- Frame the beast cleanly in the upper half above our bottom food dock!
+		local camPos = (bodyCF * CFrame.new(0, 3.2, -13.5)).Position
+		local lookPos = (bodyCF * CFrame.new(0, -1.2, 0)).Position
+		TweenService:Create(
+			camera,
+			TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ CFrame = CFrame.lookAt(camPos, lookPos) }
+		):Play()
+	end
+
+	closeBtn.MouseButton1Click:Connect(function()
+		panel.Visible = false
+		activeBeastUid = nil
+		restoreCamera()
+	end)
 
 	local controller = {}
 
@@ -125,40 +229,31 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		local beast = data.Beasts[activeBeastUid]
 		if not beast then
 			panel.Visible = false
+			restoreCamera()
 			return
 		end
 
 		local species = Beasts.Species[beast.SpeciesId]
-		local xpNext = Beasts.GetXPToNextLevel(beast.Level)
+		local fullNext = Beasts.GetFullnessToNextLevel(beast.Level)
+		local nextEvo = Beasts.GetNextEvolutionLevel(beast.Stage)
+		local feedStyle = if beast.Stage <= 1 then "Hand-Feed (Baby)" else "Throw Food (Adult)"
+
 		feedTitle.Text = string.format(
-			"Feeding: %s [%s] — Lv.%d",
+			"%s [%s] — Lv.%d/100 (Stage %d | %s | Evo Lv.%s)",
 			beast.Nickname or species.Name,
 			species.Element,
-			beast.Level
+			beast.Level,
+			beast.Stage,
+			feedStyle,
+			tostring(nextEvo or "MAX")
 		)
 		feedStatsLabel.Text = string.format(
-			"HP:%d  ATK:%d  DEF:%d  SPD:%d  CRIT:%d%%   |   Belly: %d/%d",
+			"HP:%.1f  ATK:%.1f  DEF:%.1f  SPD:%.1f  CRIT:%.1f%%",
 			beast.Stats.HP,
 			beast.Stats.ATK,
 			beast.Stats.DEF,
 			beast.Stats.SPD,
-			beast.Stats.CRIT,
-			beast.Fullness,
-			beast.MaxFullness
-		)
-
-		local dietParts: { string } = {}
-		for _, elem in Elements.List do
-			local val = beast.DietAffinity[elem] or 0
-			if val > 0 then
-				table.insert(dietParts, string.format("%s:%d", elem, val))
-			end
-		end
-		local mutText = if #beast.Mutations > 0 then table.concat(beast.Mutations, ", ") else "None"
-		dietLabel.Text = string.format(
-			"Diet: %s  |  Mutations: %s",
-			if #dietParts > 0 then table.concat(dietParts, " ") else "Balanced",
-			mutText
+			beast.Stats.CRIT
 		)
 
 		UIHelpers.ClearChildren(feedXPContainer)
@@ -166,9 +261,18 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			feedXPContainer,
 			UDim2.fromScale(1, 1),
 			UDim2.fromOffset(0, 0),
-			beast.XP / math.max(1, xpNext),
+			if beast.Level >= Beasts.MAX_BEAST_LEVEL
+				then 1
+				else beast.Fullness / math.max(1, fullNext),
 			Color3.fromRGB(76, 206, 134),
-			string.format("Level %d Progress: %d / %d XP", beast.Level, beast.XP, xpNext)
+			if beast.Level >= Beasts.MAX_BEAST_LEVEL
+				then "MAX LEVEL 100"
+				else string.format(
+					"Fullness: %d / %d -> Lv.%d",
+					beast.Fullness,
+					fullNext,
+					beast.Level + 1
+				)
 		)
 
 		UIHelpers.ClearChildren(slotRow)
@@ -181,18 +285,17 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 
 			local labelText = if m
 				then string.format(
-					"Slot %d: %s\n[%s | T%d]",
+					"Slot %d: %s [%s]",
 					slot,
 					Moves[m.MoveId].Name,
-					m.OverrideElement or Moves[m.MoveId].Element,
-					m.Tier
+					m.OverrideElement or Moves[m.MoveId].Element
 				)
-				else string.format("Slot %d\n(Empty)", slot)
+				else string.format("Slot %d (Empty)", slot)
 
 			local slotBtn = UIHelpers.MakeButton({
 				Name = "Slot_" .. slot,
 				Text = labelText,
-				Size = UDim2.new(1, 0, 0, 58),
+				Size = UDim2.new(1, 0, 0, 34),
 				Color = if selectedMoveSlot == slot
 					then Color3.fromRGB(64, 152, 240)
 					else Color3.fromRGB(44, 52, 70),
@@ -208,8 +311,8 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				local lockBtn = UIHelpers.MakeButton({
 					Name = "Lock_" .. slot,
 					Text = if m.Locked then "LOCKED" else "Unlocked",
-					Size = UDim2.new(1, 0, 0, 22),
-					Position = UDim2.fromOffset(0, 62),
+					Size = UDim2.new(1, 0, 0, 18),
+					Position = UDim2.fromOffset(0, 37),
 					Color = if m.Locked
 						then Color3.fromRGB(214, 146, 42)
 						else Color3.fromRGB(54, 62, 78),
@@ -234,43 +337,48 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			if food and count > 0 then
 				anyFood = true
 				local rc = Foods.RarityColors[food.Rarity] or { 120, 120, 120 }
-				local rowBtn = UIHelpers.MakeButton({
-					Name = "FeedFood_" .. foodId,
+				local cardBtn = UIHelpers.MakeButton({
+					Name = "FeedCard_" .. foodId,
 					Text = string.format(
-						"[%s] %s x%d (+%d XP) — %s",
+						"[%s] x%d\n%s\n%s",
 						food.Rarity,
-						food.Name,
 						count,
-						food.XPGain,
+						food.Name,
 						food.Description
 					),
-					Size = UDim2.new(1, -12, 0, 44),
+					Size = UDim2.fromOffset(156, 114),
 					Color = Color3.fromRGB(
-						math.floor(rc[1] * 0.42),
-						math.floor(rc[2] * 0.42),
-						math.floor(rc[3] * 0.42)
+						math.floor(rc[1] * 0.40),
+						math.floor(rc[2] * 0.40),
+						math.floor(rc[3] * 0.40)
 					),
-					TextSize = 12,
+					TextSize = 11,
 					Parent = foodScroll,
 				})
-				rowBtn.MouseButton1Click:Connect(function()
-					local res = Remotes.GetFunction(Remotes.Functions.FeedBeast)
-						:InvokeServer(beast.Uid, foodId, selectedMoveSlot)
-					if res and res.Message then
-						showToast(res.Message)
-					end
+				UIHelpers.MakeStroke(cardBtn, Color3.fromRGB(rc[1], rc[2], rc[3]), 1.5)
+
+				-- Spammable feeding! Fires animation immediately & calls server!
+				cardBtn.MouseButton1Click:Connect(function()
+					play3DFeedMotion(beast.Uid, foodId, beast.Stage)
+					task.spawn(function()
+						local res = Remotes.GetFunction(Remotes.Functions.FeedBeast)
+							:InvokeServer(beast.Uid, foodId, selectedMoveSlot)
+						if res and res.Message then
+							showToast(res.Message)
+						end
+					end)
 				end)
 			end
 		end
 
 		if not anyFood then
 			local emptyLbl = Instance.new("TextLabel")
-			emptyLbl.Size = UDim2.new(1, -12, 0, 40)
+			emptyLbl.Size = UDim2.fromOffset(500, 100)
 			emptyLbl.BackgroundTransparency = 1
-			emptyLbl.TextColor3 = Color3.fromRGB(180, 190, 210)
+			emptyLbl.TextColor3 = Color3.fromRGB(185, 198, 220)
 			emptyLbl.Font = Enum.Font.GothamMedium
-			emptyLbl.TextSize = 13
-			emptyLbl.Text = "No food in your bag! Open 'Roll Food' to get more."
+			emptyLbl.TextSize = 14
+			emptyLbl.Text = "Your Food Bag is empty! Click 'Roll Food' to roll more dishes."
 			emptyLbl.Parent = foodScroll
 		end
 	end
@@ -278,6 +386,7 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	function controller.OpenForBeast(beastUid: string, data: PlayerProfile?)
 		activeBeastUid = beastUid
 		panel.Visible = true
+		focusCameraOnBeast(beastUid)
 		controller.Refresh(data)
 	end
 
@@ -285,6 +394,7 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		panel.Visible = visible
 		if not visible then
 			activeBeastUid = nil
+			restoreCamera()
 		end
 	end
 

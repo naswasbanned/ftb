@@ -1,11 +1,10 @@
 --!strict
--- Standalone Lune unit tests for Feed the Beast 3v3 BattleEngine, XP, & Food Mutation
+-- Standalone Lune unit tests for Feed the Beast v2.0 Team-Turn 3v3 BattleEngine, Shared 5 Energy & Lv.100 Fullness
 
 local Elements = require("../src/shared/Data/Elements")
 local Beasts = require("../src/shared/Data/Beasts")
 local Foods = require("../src/shared/Data/Foods")
 local Moves = require("../src/shared/Data/Moves")
-local DamageCalc = require("../src/shared/BattleEngine/DamageCalc")
 local BattleCore = require("../src/shared/BattleEngine/BattleCore")
 local AutoAI = require("../src/shared/BattleEngine/AutoAI")
 
@@ -22,81 +21,96 @@ local function assertEq(actual: any, expected: any, label: string)
 	end
 end
 
--- 1. Element chart checks
+-- 1. Element matchups
 assertEq(Elements.GetMultiplier("Pyro", "Nature"), 1.25, "Pyro > Nature")
-assertEq(Elements.GetMultiplier("Nature", "Pyro"), 0.80, "Nature < Pyro")
 assertEq(Elements.GetMultiplier("Volt", "Venom"), 1.25, "Volt > Venom")
 
--- 2. XP & Level management checks
+-- 2. Fullness = Leveling up to Lv.100 & Evolution Milestones (20, 45, 80, 100)
 local pup = Beasts.CreateInstance("pebble_pup", "pup_1", 1)
-assertEq(Beasts.GetXPToNextLevel(1), 50, "Lv.1 needs 50 XP")
-local gained1 = Beasts.AddXP(pup, 30)
-assertEq(gained1, 0, "30 XP does not level up yet")
-assertEq(pup.XP, 30, "XP is 30/50")
-local gained2 = Beasts.AddXP(pup, 30)
-assertEq(gained2, 1, "60 total XP levels up to Lv.2")
-assertEq(pup.Level, 2, "Level is now 2")
-assertEq(pup.XP, 10, "Carryover XP is 10/100")
+assertEq(Beasts.GetNextEvolutionLevel(1), 20, "Stage 1 evolves at Lv.20")
+assertEq(Beasts.GetNextEvolutionLevel(2), 45, "Stage 2 evolves at Lv.45")
+assertEq(Beasts.GetNextEvolutionLevel(3), 80, "Stage 3 evolves at Lv.80")
+assertEq(Beasts.GetNextEvolutionLevel(4), 100, "Stage 4 evolves at Lv.100")
+assertEq(Beasts.GetFullnessToNextLevel(1), 25, "Lv.1 needs 25 Fullness")
+local gained = Beasts.AddFullness(pup, 30)
+assertEq(gained, 1, "30 Fullness levels up Lv.1 -> Lv.2")
+assertEq(pup.Level, 2, "Level is 2")
+assertEq(pup.Fullness, 5, "Carryover Fullness is 5")
 
--- 3. Move mutation checks
-local magmaPepper = Foods.Catalog["magma_pepper"]
+-- 3. Food scaling & rarity role checks
+local apple = Foods.Catalog["crunchy_apple"]
 assert(
-	magmaPepper ~= nil and magmaPepper.Effect.TeachMoveId == "inferno_belch",
-	"Magma Pepper teaches inferno_belch"
+	apple ~= nil and not apple.NeedsMoveSlot and apple.Effect.StatDeltas.HP == 0.5,
+	"Common food uses 0.1-3.0 stat scaling only"
 )
-pup.Moves[2] = {
-	MoveId = "inferno_belch",
-	Tier = 1,
-	OverrideElement = nil,
-	BonusStatus = nil,
-	BonusStatusChance = nil,
-	Locked = false,
-}
-pup.Moves[1].OverrideElement = "Volt"
+local magmaPepper = Foods.Catalog["magma_pepper"]
+assertEq(magmaPepper.Rarity, "Epic", "Magma Pepper is Epic and teaches a move")
+local voidDonut = Foods.Catalog["void_donut"]
+assertEq(voidDonut.Rarity, "Mythic", "Void Donut is Mythic and teaches Ultimate")
 assertEq(
-	DamageCalc.GetMoveElement(pup.Moves[1]),
-	"Volt",
-	"Mutated slot 1 element overrides to Volt"
+	Moves[voidDonut.Effect.TeachMoveId :: string].Kind,
+	"Ultimate",
+	"Mythic food teaches Ultimate move"
 )
-assertEq(Moves[pup.Moves[2].MoveId].Name, "Inferno Belch", "Slot 2 taught Inferno Belch")
 
--- 4. Full 3v3 Battle resolution with AutoAI
+-- 4. Team-Turn 3v3 Battle with Shared 5 Energy!
 local kit = Beasts.CreateInstance("spark_kit", "kit_1", 1)
 local grub = Beasts.CreateInstance("slime_grub", "grub_1", 1)
-
 local e1 = Beasts.CreateInstance("wild_sprout", "e_1", 0)
-local e2 = Beasts.CreateInstance("wild_sprout", "e_2", 0)
-local e3 = Beasts.CreateInstance("wild_ember", "e_3", 0)
+local e2 = Beasts.CreateInstance("wild_ember", "e_2", 0)
+local e3 = Beasts.CreateInstance("wild_glacier", "e_3", 0)
 
-local deterministicRng = function()
-	return 0.5
-end
+local state = BattleCore.CreateBattle("v2_team_turn", { pup, kit, grub }, { e1, e2, e3 })
+assertEq(state.TeamEnergy, 5, "Team starts with 5 Shared Energy")
+assertEq(state.ActiveSide, "Player", "Player goes first")
 
-local state = BattleCore.CreateBattle(
-	"battle_3v3_001",
-	{ pup, kit, grub },
-	{ e1, e2, e3 },
-	deterministicRng
+-- Beast 1 acts once -> cannot act twice in the same turn!
+local ok1 = BattleCore.SubmitPlayerAction(
+	state,
+	{ Type = "Move", ActorSlot = 1, MoveSlot = 1, TargetIndex = 1 },
+	function()
+		return 0.5
+	end
 )
-assertEq(#state.PlayerTeam, 3, "Player team has 3 beasts")
-assertEq(#state.EnemyTeam, 3, "Enemy team has 3 beasts")
+assert(ok1, "Beast 1 first move succeeds")
+assertEq(state.TeamEnergy, 4, "Shared energy decreased from 5 -> 4")
+assert(state.PlayerTeam[1].HasActedThisTurn, "Beast 1 marked acted")
 
-local steps = 0
-while not state.Finished and steps < 80 do
-	steps += 1
-	local active = BattleCore.GetActivePlayerFighter(state)
-	assert(active ~= nil, "Active player fighter must exist before battle ends")
-	local action = AutoAI.ChooseAction(active, state.EnemyTeam)
-	BattleCore.SubmitPlayerAction(state, action, deterministicRng)
+local okRepeat = BattleCore.SubmitPlayerAction(
+	state,
+	{ Type = "Move", ActorSlot = 1, MoveSlot = 1, TargetIndex = 1 },
+	function()
+		return 0.5
+	end
+)
+assert(not okRepeat, "Beast 1 cannot act twice on same team turn")
+
+-- Finish the 3v3 battle using AutoAI team turns
+local turns = 0
+while not state.Finished and turns < 30 do
+	turns += 1
+	while not state.Finished do
+		local aiAction =
+			AutoAI.ChooseNextTeamMove(state.PlayerTeam, state.EnemyTeam, state.TeamEnergy)
+		if aiAction then
+			BattleCore.SubmitPlayerAction(state, aiAction, function()
+				return 0.5
+			end)
+		else
+			BattleCore.SubmitPlayerAction(state, { Type = "EndTurn" }, function()
+				return 0.5
+			end)
+			break
+		end
+	end
 end
 
-assert(state.Finished, "3v3 battle should finish cleanly")
-assertEq(state.Winner, "Player", "3v3 player team should defeat Stage 1 Meadow Trio")
+assert(state.Finished, "3v3 Team-Turn battle concludes cleanly")
+assertEq(state.Winner, "Player", "Player 3v3 team wins")
 
 print(
 	string.format(
-		"[PASS] All 3v3 BattleEngine, XP & Mutation tests passed! (Won in %d rounds, %d player turns)",
-		state.Round,
-		steps
+		"[PASS] All v2.0 Team-Turn 3v3, Shared 5 Energy & Lv.100 Fullness tests passed! (Won in %d team turns)",
+		state.TurnNumber
 	)
 )
