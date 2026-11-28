@@ -1,4 +1,8 @@
 --!strict
+-- Cartoon Medieval 3v3 Colosseum Arena Controller (per design.md §6.5 & §8)
+-- Uses articulated BeastModelBuilder rigs + BeastAnimator (Attack/Hurt/Faint/Happy),
+-- 70ms hit-stop, subtle camera shake, gold Highlight pulse on active/target fighter,
+-- and FredokaOne outlined floating damage numbers!
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,12 +11,15 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
+local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Elements = require(Shared:WaitForChild("Data"):WaitForChild("Elements") :: ModuleScript)
 local BeastModelBuilder =
 	require(Shared:WaitForChild("Visuals"):WaitForChild("BeastModelBuilder") :: ModuleScript)
 
 local Packages = ReplicatedStorage:WaitForChild("Packages")
 local Trove = require(Packages:WaitForChild("Trove") :: ModuleScript)
+
+local BeastAnimator = require(script.Parent:WaitForChild("BeastAnimator") :: ModuleScript)
 
 type BattleState = Types.BattleState
 type BattleFighter = Types.BattleFighter
@@ -26,6 +33,7 @@ type FighterVisual = {
 	HomeCF: CFrame,
 	Ring: Part,
 	HPBarFill: Frame,
+	HPBarGhost: Frame,
 	HPLabel: TextLabel,
 	KnockedOut: boolean,
 }
@@ -37,6 +45,7 @@ local SpeedMultiplier = 1
 local OnEnemyClickedCallback: ((number) -> ())? = nil
 local OnAllyClickedCallback: ((number) -> ())? = nil
 local SavedCameraType: Enum.CameraType? = nil
+local BaseBattleCameraCF: CFrame? = nil
 
 local FALLBACK_CENTER = Vector3.new(0, 2.55, 0)
 
@@ -44,7 +53,6 @@ local function fighterKey(side: "Player" | "Enemy", slot: number): string
 	return string.format("%s_%d", side, slot)
 end
 
--- Reads permanent Studio Edit-mode anchors from Workspace.Arenas.Arena3v3!
 local function getStaticArena3v3(): Model?
 	local arenas = Workspace:FindFirstChild("Arenas")
 	if arenas then
@@ -69,7 +77,6 @@ local function getFormationCFrame(
 		end
 	end
 
-	-- Fallback formation if static anchor is missing
 	local zOffsets = { -14, 0, 14 }
 	local xOffset = if side == "Player" then -22 else 22
 	if slot == 2 then
@@ -97,7 +104,31 @@ local function getBattleCameraCFrame(arenaModel: Model?): CFrame
 	)
 end
 
-local function spawnFloatingNumber(position: Vector3, text: string, color: Color3)
+-- Subtle camera hit-shake (design.md §8: 0.15s small shake)
+local function playCameraShake(intensity: number)
+	local camera = Workspace.CurrentCamera
+	local baseCF = BaseBattleCameraCF
+	if not camera or not baseCF then
+		return
+	end
+	task.spawn(function()
+		local t0 = os.clock()
+		local dur = 0.15
+		while os.clock() - t0 < dur and VisualFolder do
+			local decay = 1 - ((os.clock() - t0) / dur)
+			local rx = (math.random() - 0.5) * 2 * intensity * decay
+			local ry = (math.random() - 0.5) * 2 * intensity * decay
+			camera.CFrame = baseCF * CFrame.new(rx, ry, 0)
+			task.wait()
+		end
+		if VisualFolder and BaseBattleCameraCF then
+			camera.CFrame = BaseBattleCameraCF
+		end
+	end)
+end
+
+-- Cartoon Medieval Floating Damage Number (FredokaOne + thick Outline stroke — design.md §8)
+local function spawnFloatingNumber(position: Vector3, text: string, color: Color3, isBig: boolean?)
 	if not VisualFolder then
 		return
 	end
@@ -107,11 +138,11 @@ local function spawnFloatingNumber(position: Vector3, text: string, color: Color
 	anchor.Transparency = 1
 	anchor.Anchored = true
 	anchor.CanCollide = false
-	anchor.CFrame = CFrame.new(position + Vector3.new(0, 4.5, 0))
+	anchor.CFrame = CFrame.new(position + Vector3.new(0, 4.4, 0))
 	anchor.Parent = VisualFolder
 
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(170, 42)
+	bb.Size = if isBig then UDim2.fromOffset(220, 56) else UDim2.fromOffset(175, 44)
 	bb.AlwaysOnTop = true
 	bb.Parent = anchor
 
@@ -119,23 +150,32 @@ local function spawnFloatingNumber(position: Vector3, text: string, color: Color
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundTransparency = 1
 	lbl.TextColor3 = color
-	lbl.TextStrokeTransparency = 0.2
-	lbl.TextStrokeColor3 = Color3.fromRGB(10, 12, 18)
-	lbl.Font = Enum.Font.GothamBlack
+	lbl.Font = Theme.Font.Body
 	lbl.TextScaled = true
 	lbl.Text = text
 	lbl.Parent = bb
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Theme.Color.Outline
+	stroke.Thickness = if isBig then 3.2 else 2.4
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	stroke.Parent = lbl
 
 	local dur = 0.8 / SpeedMultiplier
 	TweenService:Create(
 		anchor,
 		TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ CFrame = anchor.CFrame * CFrame.new(0, 5.5, 0) }
+		{ CFrame = anchor.CFrame * CFrame.new(0, 4.8, 0) }
 	):Play()
 	TweenService:Create(
 		lbl,
 		TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{ TextTransparency = 1, TextStrokeTransparency = 1 }
+		{ TextTransparency = 1 }
+	):Play()
+	TweenService:Create(
+		stroke,
+		TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{ Transparency = 1 }
 	):Play()
 	task.delay(dur + 0.05, function()
 		if anchor.Parent then
@@ -144,6 +184,7 @@ local function spawnFloatingNumber(position: Vector3, text: string, color: Color
 	end)
 end
 
+-- Stylized Cartoon Starburst Hit VFX (design.md §8)
 local function spawnHitBurst(position: Vector3, color: Color3)
 	if not VisualFolder then
 		return
@@ -154,17 +195,41 @@ local function spawnHitBurst(position: Vector3, color: Color3)
 	sphere.CFrame = CFrame.new(position)
 	sphere.Color = color
 	sphere.Material = Enum.Material.Neon
-	sphere.Transparency = 0.2
+	sphere.Transparency = 0.18
 	sphere.Anchored = true
 	sphere.CanCollide = false
 	sphere.Parent = VisualFolder
 
-	local dur = 0.28 / SpeedMultiplier
+	local dur = 0.26 / SpeedMultiplier
 	TweenService:Create(
 		sphere,
 		TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = Vector3.new(8.5, 8.5, 8.5), Transparency = 1 }
+		{ Size = Vector3.new(8.2, 8.2, 8.2), Transparency = 1 }
 	):Play()
+
+	for _ = 1, 5 do
+		local spark = Instance.new("Part")
+		spark.Size = Vector3.new(0.75, 0.75, 0.75)
+		spark.Color = Theme.Color.Gold
+		spark.Material = Enum.Material.Neon
+		spark.Anchored = true
+		spark.CanCollide = false
+		spark.CFrame = CFrame.new(position)
+			* CFrame.Angles(math.random(), math.random(), math.random())
+		spark.Parent = VisualFolder
+		local dir = Vector3.new(math.random(-10, 10), math.random(2, 12), math.random(-10, 10)).Unit
+			* 5.5
+		TweenService:Create(
+			spark,
+			TweenInfo.new(dur * 1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = position + dir, Size = Vector3.new(0.1, 0.1, 0.1), Transparency = 1 }
+		):Play()
+		task.delay(dur * 1.3, function()
+			if spark.Parent then
+				spark:Destroy()
+			end
+		end)
+	end
 
 	task.delay(dur + 0.05, function()
 		if sphere.Parent then
@@ -183,10 +248,14 @@ local function spawnFighterVisual(
 	local model, body = BeastModelBuilder.Build({
 		SpeciesId = fighter.SpeciesId,
 		Level = fighter.Level,
+		Stage = fighter.Stage,
 		Mutations = fighter.Cosmetics or {},
 		CFrame = homeCF,
 		Name = string.format("Arena_%s_%d", fighter.Side, fighter.SlotIndex),
 		Parent = parent,
+		IsBattle = true,
+		IsEnemy = fighter.Side == "Enemy",
+		IsRoaming = false,
 	})
 
 	local ring = Instance.new("Part")
@@ -195,67 +264,86 @@ local function spawnFighterVisual(
 	ring.Size = Vector3.new(0.25, 8.2, 8.2)
 	ring.CFrame = CFrame.new(homeCF.Position + Vector3.new(0, 0.15, 0))
 		* CFrame.Angles(0, 0, math.rad(90))
-	ring.Color = if fighter.Side == "Player"
-		then Color3.fromRGB(64, 178, 255)
-		else Color3.fromRGB(235, 76, 84)
+	ring.Color = if fighter.Side == "Player" then Theme.Color.Gold else Theme.Color.Ribbon
 	ring.Material = Enum.Material.Neon
 	ring.Transparency = 0.72
 	ring.Anchored = true
 	ring.CanCollide = false
 	ring.Parent = parent
 
+	-- Cartoon Medieval Overhead Mini Stat Bar (design.md §6.5)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(156, 40)
-	gui.StudsOffset = Vector3.new(0, 4.4, 0)
+	gui.Size = UDim2.fromScale(5.6, 1.55)
+	gui.StudsOffset = Vector3.new(0, 4.6, 0)
 	gui.AlwaysOnTop = true
 	gui.Parent = body
 
 	local card = Instance.new("Frame")
 	card.Size = UDim2.fromScale(1, 1)
-	card.BackgroundColor3 = Color3.fromRGB(16, 20, 30)
-	card.BackgroundTransparency = 0.2
+	card.BackgroundColor3 = Theme.Color.WoodDark
+	card.BackgroundTransparency = 0.08
 	card.Parent = gui
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 6)
+	corner.CornerRadius = UDim.new(0.2, 0)
 	corner.Parent = card
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Theme.Color.Outline
+	stroke.Thickness = 2.2
+	stroke.Parent = card
 
 	local nameLbl = Instance.new("TextLabel")
-	nameLbl.Size = UDim2.new(1, -6, 0, 16)
-	nameLbl.Position = UDim2.fromOffset(3, 2)
+	nameLbl.Size = UDim2.fromScale(0.92, 0.42)
+	nameLbl.Position = UDim2.fromScale(0.04, 0.05)
 	nameLbl.BackgroundTransparency = 1
-	nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	nameLbl.Font = Enum.Font.GothamBold
+	nameLbl.TextColor3 = Theme.Color.Cream
+	nameLbl.TextStrokeColor3 = Theme.Color.Outline
+	nameLbl.TextStrokeTransparency = 0.1
+	nameLbl.Font = Theme.Font.Body
 	nameLbl.TextScaled = true
 	nameLbl.Text = string.format("%s Lv.%d", fighter.Name, fighter.Level)
 	nameLbl.Parent = card
 
 	local barBg = Instance.new("Frame")
-	barBg.Size = UDim2.new(1, -12, 0, 14)
-	barBg.Position = UDim2.fromOffset(6, 21)
-	barBg.BackgroundColor3 = Color3.fromRGB(38, 42, 54)
+	barBg.Size = UDim2.fromScale(0.9, 0.38)
+	barBg.Position = UDim2.fromScale(0.05, 0.52)
+	barBg.BackgroundColor3 = Theme.Color.Outline
 	barBg.BorderSizePixel = 0
 	barBg.Parent = card
 	local bc = Instance.new("UICorner")
-	bc.CornerRadius = UDim.new(0, 4)
+	bc.CornerRadius = UDim.new(0.28, 0)
 	bc.Parent = barBg
+
+	-- Pale ghost damage bar that drains 0.4s later (design.md §5.3 StatBar!)
+	local barGhost = Instance.new("Frame")
+	barGhost.Size = UDim2.fromScale(1, 1)
+	barGhost.BackgroundColor3 = Theme.Color.Cream
+	barGhost.BackgroundTransparency = 0.3
+	barGhost.BorderSizePixel = 0
+	barGhost.Parent = barBg
+	local gc = Instance.new("UICorner")
+	gc.CornerRadius = UDim.new(0.28, 0)
+	gc.Parent = barGhost
 
 	local barFill = Instance.new("Frame")
 	barFill.Size = UDim2.fromScale(1, 1)
 	barFill.BackgroundColor3 = if fighter.Side == "Player"
-		then Color3.fromRGB(72, 208, 126)
-		else Color3.fromRGB(235, 76, 84)
+		then Theme.Color.Health
+		else Theme.Color.Danger
 	barFill.BorderSizePixel = 0
 	barFill.Parent = barBg
 	local fc = Instance.new("UICorner")
-	fc.CornerRadius = UDim.new(0, 4)
+	fc.CornerRadius = UDim.new(0.28, 0)
 	fc.Parent = barFill
 
 	local hpLbl = Instance.new("TextLabel")
-	hpLbl.Size = UDim2.fromScale(1, 1)
+	hpLbl.Size = UDim2.fromScale(0.94, 0.9)
+	hpLbl.Position = UDim2.fromScale(0.03, 0.05)
 	hpLbl.BackgroundTransparency = 1
-	hpLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	hpLbl.Font = Enum.Font.GothamBold
-	hpLbl.TextSize = 11
+	hpLbl.TextColor3 = Theme.Color.Cream
+	hpLbl.TextStrokeColor3 = Theme.Color.Outline
+	hpLbl.TextStrokeTransparency = 0.1
+	hpLbl.Font = Theme.Font.Body
+	hpLbl.TextScaled = true
 	hpLbl.Text = string.format("%d/%d", fighter.HP, fighter.MaxHP)
 	hpLbl.Parent = barBg
 
@@ -280,6 +368,7 @@ local function spawnFighterVisual(
 		HomeCF = homeCF,
 		Ring = ring,
 		HPBarFill = barFill,
+		HPBarGhost = barGhost,
 		HPLabel = hpLbl,
 		KnockedOut = false,
 	}
@@ -327,10 +416,12 @@ function BattleArenaController.StartBattle(
 	if camera then
 		SavedCameraType = camera.CameraType
 		camera.CameraType = Enum.CameraType.Scriptable
+		local targetCF = getBattleCameraCFrame(arenaModel)
+		BaseBattleCameraCF = targetCF
 		TweenService:Create(
 			camera,
 			TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ CFrame = getBattleCameraCFrame(arenaModel) }
+			{ CFrame = targetCF }
 		):Play()
 	end
 
@@ -350,34 +441,66 @@ function BattleArenaController.SyncState(
 			end
 
 			local ratio = math.clamp(fighter.HP / math.max(1, fighter.MaxHP), 0, 1)
-			vis.HPBarFill.Size = UDim2.fromScale(ratio, 1)
+			TweenService:Create(
+				vis.HPBarFill,
+				TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ Size = UDim2.fromScale(ratio, 1) }
+			):Play()
+			task.delay(0.35, function()
+				if vis.HPBarGhost.Parent then
+					TweenService:Create(
+						vis.HPBarGhost,
+						TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+						{ Size = UDim2.fromScale(ratio, 1) }
+					):Play()
+				end
+			end)
 			vis.HPLabel.Text = string.format("%d/%d", fighter.HP, fighter.MaxHP)
+
+			local hl = vis.Model:FindFirstChild("CartoonOutline")
 
 			if fighter.HP <= 0 and not vis.KnockedOut then
 				vis.KnockedOut = true
-				vis.Model:PivotTo(
-					vis.HomeCF * CFrame.new(0, -0.8, 0) * CFrame.Angles(0, 0, math.rad(82))
-				)
+				BeastAnimator.PlayAction(vis.Model, "Faint")
 				vis.Ring.Transparency = 1
+				if hl and hl:IsA("Highlight") then
+					hl.OutlineColor = Theme.Color.Outline
+				end
 			elseif fighter.HP > 0 then
 				if fighter.Side == "Player" then
 					if fighter.HasActedThisTurn then
-						vis.Ring.Color = Color3.fromRGB(110, 118, 134)
+						vis.Ring.Color = Theme.Color.MetalDark
 						vis.Ring.Transparency = 0.85
+						if hl and hl:IsA("Highlight") then
+							hl.OutlineColor = Theme.Color.Outline
+						end
 					elseif selectedAlly == fighter.SlotIndex then
-						vis.Ring.Color = Color3.fromRGB(76, 242, 146)
-						vis.Ring.Transparency = 0.12
+						-- Selected fighter gets a Gold Highlight outline + glowing ring (design.md §6.5)!
+						vis.Ring.Color = Theme.Color.Gold
+						vis.Ring.Transparency = 0.14
+						if hl and hl:IsA("Highlight") then
+							hl.OutlineColor = Theme.Color.Gold
+						end
 					else
-						vis.Ring.Color = Color3.fromRGB(64, 168, 255)
-						vis.Ring.Transparency = 0.55
+						vis.Ring.Color = Theme.Color.Energy
+						vis.Ring.Transparency = 0.58
+						if hl and hl:IsA("Highlight") then
+							hl.OutlineColor = Theme.Color.Outline
+						end
 					end
 				else
 					if selectedEnemy == fighter.SlotIndex then
-						vis.Ring.Color = Color3.fromRGB(255, 64, 76)
-						vis.Ring.Transparency = 0.12
+						vis.Ring.Color = Theme.Color.Ribbon
+						vis.Ring.Transparency = 0.14
+						if hl and hl:IsA("Highlight") then
+							hl.OutlineColor = Theme.Color.Gold
+						end
 					else
-						vis.Ring.Color = Color3.fromRGB(210, 80, 88)
+						vis.Ring.Color = Theme.Color.RibbonDark
 						vis.Ring.Transparency = 0.78
+						if hl and hl:IsA("Highlight") then
+							hl.OutlineColor = Theme.Color.Outline
+						end
 					end
 				end
 			end
@@ -386,6 +509,20 @@ function BattleArenaController.SyncState(
 
 	updateTeam(state.PlayerTeam)
 	updateTeam(state.EnemyTeam)
+end
+
+-- Staggered team celebration on Victory (design.md §6.5: 0.15s per beast!)
+function BattleArenaController.CelebrateVictory()
+	for slot = 1, 3 do
+		local vis = FighterVisuals[fighterKey("Player", slot)]
+		if vis and not vis.KnockedOut then
+			task.delay((slot - 1) * 0.15, function()
+				if vis.Model.Parent then
+					BeastAnimator.PlayAction(vis.Model, "Happy")
+				end
+			end)
+		end
+	end
 end
 
 function BattleArenaController.PlayEvents(
@@ -408,18 +545,27 @@ function BattleArenaController.PlayEvents(
 				local targetVis = FighterVisuals[fighterKey(targetSide, ev.TargetSlot)]
 
 				if actorVis and targetVis then
+					BeastAnimator.PlayAction(actorVis.Model, "Attack")
 					local dir = (targetVis.HomeCF.Position - actorVis.HomeCF.Position)
-					local lungePos = actorVis.HomeCF.Position + dir * 0.42
+					local lungePos = actorVis.HomeCF.Position + dir * 0.36
 					actorVis.Model:PivotTo(CFrame.lookAt(lungePos, targetVis.HomeCF.Position))
 
+					-- Hit-stop (70ms) + screen shake + white flash hurt animation!
+					task.wait(0.07 / SpeedMultiplier)
+					BeastAnimator.PlayAction(targetVis.Model, "Hurt")
+					playCameraShake(if ev.IsCrit then 0.55 else 0.28)
+
+					local isBig = ev.IsCrit == true
+						or (ev.Effectiveness ~= nil and ev.Effectiveness > 1)
+					local numColor = if ev.IsCrit
+						then Theme.Color.Gold
+						elseif ev.Effectiveness and ev.Effectiveness > 1 then Theme.Color.Danger
+						else Theme.Color.Cream
 					local burstColor = if ev.IsCrit
-						then Color3.fromRGB(255, 224, 62)
-						elseif ev.Effectiveness and ev.Effectiveness > 1 then Color3.fromRGB(
-							255,
-							118,
-							42
-						)
-						else Color3.fromRGB(112, 208, 255)
+						then Theme.Color.Gold
+						elseif ev.Effectiveness and ev.Effectiveness > 1 then Theme.Color.Danger
+						else Theme.Color.Energy
+
 					spawnHitBurst(targetVis.Body.Position, burstColor)
 
 					local dmgText = string.format("-%d", ev.Damage or 0)
@@ -428,9 +574,9 @@ function BattleArenaController.PlayEvents(
 					elseif ev.Effectiveness and ev.Effectiveness > 1 then
 						dmgText ..= " SUPER!"
 					end
-					spawnFloatingNumber(targetVis.Body.Position, dmgText, burstColor)
+					spawnFloatingNumber(targetVis.Body.Position, dmgText, numColor, isBig)
 
-					task.wait(0.20 / SpeedMultiplier)
+					task.wait(0.22 / SpeedMultiplier)
 					if actorVis.Model.Parent and not actorVis.KnockedOut then
 						actorVis.Model:PivotTo(actorVis.HomeCF)
 					end
@@ -438,29 +584,29 @@ function BattleArenaController.PlayEvents(
 			elseif ev.Kind == "Shield" and ev.ActorSlot then
 				local actorVis = FighterVisuals[fighterKey(ev.ActorSide, ev.ActorSlot)]
 				if actorVis then
-					spawnHitBurst(actorVis.Body.Position, Color3.fromRGB(102, 224, 255))
+					spawnHitBurst(actorVis.Body.Position, Theme.Color.Shield)
 					spawnFloatingNumber(
 						actorVis.Body.Position,
 						"+SHIELD",
-						Color3.fromRGB(102, 224, 255)
+						Theme.Color.Shield,
+						false
 					)
 				end
 			elseif ev.Kind == "Heal" and ev.ActorSlot then
 				local actorVis = FighterVisuals[fighterKey(ev.ActorSide, ev.ActorSlot)]
 				if actorVis then
-					spawnFloatingNumber(
-						actorVis.Body.Position,
-						"+HEAL",
-						Color3.fromRGB(84, 242, 134)
-					)
+					BeastAnimator.PlayAction(actorVis.Model, "Happy")
+					spawnFloatingNumber(actorVis.Body.Position, "+HEAL", Theme.Color.Success, false)
 				end
 			elseif ev.Kind == "StatusTick" and ev.ActorSlot then
 				local actorVis = FighterVisuals[fighterKey(ev.ActorSide, ev.ActorSlot)]
 				if actorVis then
+					BeastAnimator.PlayAction(actorVis.Model, "Hurt")
 					spawnFloatingNumber(
 						actorVis.Body.Position,
 						string.format("-%d DoT", ev.Damage or 0),
-						Color3.fromRGB(255, 128, 72)
+						Theme.Color.Danger,
+						false
 					)
 				end
 			elseif ev.Kind == "StatusApplied" and ev.ActorSlot then
@@ -470,7 +616,8 @@ function BattleArenaController.PlayEvents(
 					spawnFloatingNumber(
 						actorVis.Body.Position,
 						"STATUS!",
-						Color3.fromRGB(col[1], col[2], col[3])
+						Color3.fromRGB(col[1], col[2], col[3]),
+						false
 					)
 				end
 			end
@@ -489,6 +636,7 @@ function BattleArenaController.EndBattle()
 	end
 	VisualFolder = nil
 	FighterVisuals = {}
+	BaseBattleCameraCF = nil
 
 	local camera = Workspace.CurrentCamera
 	if camera and SavedCameraType then

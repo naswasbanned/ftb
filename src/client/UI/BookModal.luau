@@ -1,9 +1,12 @@
 --!strict
+-- Cartoon Medieval Beast Book & Inventory Modal (per design.md §2.1 & §5)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
+local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
+local Motion = require(Shared:WaitForChild("Motion") :: ModuleScript)
 local Beasts = require(Shared:WaitForChild("Data"):WaitForChild("Beasts") :: ModuleScript)
 local Foods = require(Shared:WaitForChild("Data"):WaitForChild("Foods") :: ModuleScript)
 local Moves = require(Shared:WaitForChild("Data"):WaitForChild("Moves") :: ModuleScript)
@@ -21,75 +24,64 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 
 	local panel = UIHelpers.MakePanel({
 		Name = "BookPanel",
-		Size = UDim2.fromScale(0.68, 0.78),
+		Size = UDim2.fromScale(0.70, 0.78),
 		Position = UDim2.fromScale(0.5, 0.5),
-		AccentColor = UIHelpers.Theme.Sky,
-		MinSize = Vector2.new(520, 410),
-		MaxSize = Vector2.new(680, 500),
+		MinSize = Vector2.new(540, 430),
+		MaxSize = Vector2.new(710, 525),
+		Title = "BEAST BOOK & BAG",
 		Parent = screen,
 	})
 
-	local header = Instance.new("TextLabel")
-	header.Size = UDim2.new(1, -68, 0, 30)
-	header.Position = UDim2.fromOffset(18, 12)
-	header.BackgroundTransparency = 1
-	header.TextColor3 = UIHelpers.Theme.TextMain
-	header.Font = Enum.Font.GothamBlack
-	header.TextSize = 20
-	header.TextXAlignment = Enum.TextXAlignment.Left
-	header.Text = "BEAST BOOK & INVENTORY"
-	header.Parent = panel
+	local controller = {}
 
-	local closeBtn = UIHelpers.MakeButton({
-		Name = "CloseBook",
-		Text = "X",
-		Size = UDim2.fromOffset(34, 34),
-		Position = UDim2.new(1, -46, 0, 12),
-		Color = UIHelpers.Theme.Crimson,
-		TextSize = 15,
-		Parent = panel,
-	})
+	UIHelpers.MakeCloseButton(panel, function()
+		controller.SetVisible(false)
+	end)
 
 	local tip = Instance.new("TextLabel")
-	tip.Size = UDim2.new(1, -36, 0, 16)
-	tip.Position = UDim2.fromOffset(18, 42)
+	tip.Size = UDim2.new(1, -44, 0, 18)
+	tip.Position = UDim2.fromOffset(22, 30)
 	tip.BackgroundTransparency = 1
-	tip.TextColor3 = UIHelpers.Theme.Gold
-	tip.Font = Enum.Font.GothamMedium
-	tip.TextSize = 11
-	tip.TextXAlignment = Enum.TextXAlignment.Left
-	tip.Text =
-		"Click penned beasts on your plot to feed  •  Sell or Cook 5x duplicates in Food Bag"
+	tip.TextColor3 = Theme.Color.TextDark
+	tip.Font = Theme.Font.Body
+	tip.TextSize = 12
+	tip.Text = "Manage Pens, Evolve Beasts, or Sell / Cook 5x duplicate foods!"
+	tip.ZIndex = 3
 	tip.Parent = panel
 
 	local tabRow = Instance.new("Frame")
-	tabRow.Size = UDim2.new(1, -36, 0, 38)
-	tabRow.Position = UDim2.fromOffset(18, 64)
+	tabRow.Size = UDim2.new(1, -44, 0, 36)
+	tabRow.Position = UDim2.fromOffset(22, 54)
 	tabRow.BackgroundTransparency = 1
+	tabRow.ZIndex = 3
 	tabRow.Parent = panel
 
 	local tabLayout = Instance.new("UIListLayout")
 	tabLayout.FillDirection = Enum.FillDirection.Horizontal
+	tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	tabLayout.Padding = UDim.new(0, 8)
 	tabLayout.Parent = tabRow
 
 	local progressContainer = Instance.new("Frame")
-	progressContainer.Size = UDim2.new(1, -36, 0, 20)
-	progressContainer.Position = UDim2.fromOffset(18, 110)
+	progressContainer.Size = UDim2.new(1, -44, 0, 22)
+	progressContainer.Position = UDim2.fromOffset(22, 96)
 	progressContainer.BackgroundTransparency = 1
+	progressContainer.ZIndex = 3
 	progressContainer.Parent = panel
 
 	local scroll = Instance.new("ScrollingFrame")
-	scroll.Size = UDim2.new(1, -36, 1, -150)
-	scroll.Position = UDim2.fromOffset(18, 136)
-	scroll.BackgroundColor3 = UIHelpers.Theme.BgDeep
+	scroll.Size = UDim2.new(1, -44, 1, -148)
+	scroll.Position = UDim2.fromOffset(22, 124)
+	scroll.BackgroundColor3 = Theme.Color.WoodPanelInset
 	scroll.BorderSizePixel = 0
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-	scroll.ScrollBarThickness = 5
+	scroll.ScrollBarThickness = 6
+	scroll.ScrollBarImageColor3 = Theme.Color.Gold
+	scroll.ZIndex = 3
 	scroll.Parent = panel
-	UIHelpers.MakeCorner(scroll, 10)
-	UIHelpers.MakeStroke(scroll, UIHelpers.Theme.BorderSubtle, 1, 0.45)
+	UIHelpers.MakeCorner(scroll, 11)
+	UIHelpers.MakeStroke(scroll, Theme.Color.Outline, 2.2)
 
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 8)
@@ -99,33 +91,12 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	pad.Parent = scroll
 
 	local scrollLayout = Instance.new("UIListLayout")
+	scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	scrollLayout.Padding = UDim.new(0, 8)
 	scrollLayout.Parent = scroll
 
 	local tabButtons: { [string]: TextButton } = {}
 	local cachedData: PlayerProfile? = nil
-	local controller = {}
-
-	local function makeStyledCard(height: number, stripeColor: Color3): Frame
-		local card = Instance.new("Frame")
-		card.Size = UDim2.new(1, -4, 0, height)
-		card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		card.BorderSizePixel = 0
-		card.Parent = scroll
-		UIHelpers.MakeCorner(card, 10)
-		UIHelpers.MakeGradient(card, Color3.fromRGB(30, 38, 58), Color3.fromRGB(20, 25, 40), 90)
-		UIHelpers.MakeStroke(card, stripeColor, 1.2, 0.45)
-
-		local stripe = Instance.new("Frame")
-		stripe.Size = UDim2.new(0, 5, 1, -12)
-		stripe.Position = UDim2.fromOffset(6, 6)
-		stripe.BackgroundColor3 = stripeColor
-		stripe.BorderSizePixel = 0
-		stripe.Parent = card
-		UIHelpers.MakeCorner(stripe, 3)
-
-		return card
-	end
 
 	function controller.Refresh(data: PlayerProfile?)
 		cachedData = data or cachedData
@@ -135,27 +106,35 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		end
 
 		for id, btn in tabButtons do
-			local stroke = btn:FindFirstChildOfClass("UIStroke")
 			local active = (activeTab == id)
-			local col = if active then UIHelpers.Theme.Sky else Color3.fromRGB(46, 54, 76)
+			local col = if active then Theme.Color.Gold else Theme.Color.WoodDark
 			btn.BackgroundColor3 = col
 			btn:SetAttribute("BaseColor", col)
-			if stroke then
-				stroke.Color = if active
-					then UIHelpers.Lighten(col, 0.28)
-					else Color3.fromRGB(72, 84, 114)
+			btn.TextColor3 = if active then Theme.Color.TextDark else Theme.Color.Cream
+			for _, child in btn:GetChildren() do
+				if
+					child:IsA("UIStroke")
+					and child.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual
+				then
+					child.Enabled = not active
+				end
 			end
 		end
 
 		UIHelpers.ClearChildren(progressContainer)
 		UIHelpers.ClearChildren(scroll)
 
+		local order = 0
+		local function nextOrder(): number
+			order += 1
+			return order
+		end
+
 		if activeTab == "MyBeasts" then
 			local owned = UIHelpers.GetSortedOwnedBeasts(profile)
 			local catalysts = profile.EvolutionCatalysts or 0
 			local coinPensBought = profile.CoinPensBought or 0
 
-			-- Map beastUid -> PenIndex for fast lookup
 			local penByUid: { [string]: number } = {}
 			for penIdx, uid in profile.ActivePenUids do
 				if penIdx <= profile.UnlockedPens then
@@ -168,7 +147,7 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				UDim2.fromScale(1, 1),
 				UDim2.fromOffset(0, 0),
 				#owned / 30,
-				UIHelpers.Theme.Sky,
+				Theme.Color.Energy,
 				string.format(
 					"Owned Beasts: %d / 30   •   Feeding Pens: %d / 9   •   Catalysts: %d",
 					#owned,
@@ -177,23 +156,26 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				)
 			)
 
-			-- Plot Pen Upgrade & Evolution Catalyst Summary Strip
-			local penCard = makeStyledCard(54, UIHelpers.Theme.Gold)
+			local penCard = UIHelpers.MakeWoodCard(scroll, 58, Theme.Color.Gold, false)
+			penCard.LayoutOrder = nextOrder()
+
 			local penInfo = Instance.new("TextLabel")
-			penInfo.Size = UDim2.new(1, -210, 1, -8)
-			penInfo.Position = UDim2.fromOffset(18, 4)
+			penInfo.Size = UDim2.new(1, -214, 1, -8)
+			penInfo.Position = UDim2.fromOffset(20, 4)
 			penInfo.BackgroundTransparency = 1
-			penInfo.TextColor3 = UIHelpers.Theme.TextMain
-			penInfo.Font = Enum.Font.GothamBold
-			penInfo.TextSize = 11
+			penInfo.TextColor3 = Theme.Color.Cream
+			penInfo.Font = Theme.Font.Body
+			penInfo.TextSize = 12
 			penInfo.TextWrapped = true
 			penInfo.TextXAlignment = Enum.TextXAlignment.Left
 			penInfo.Text = string.format(
-				"Feeding Pens: %d / 9  (Pens 1–3 Free • 4–5 Coins • 6–9 Robux)\nEvolution Catalysts: %d  (Defeat Stage 3 PvE Boss for Special Beast Evolutions!)",
+				"Feeding Pens: %d / 9 (1–3 Free • 4–5 Coins • 6–9 Robux)\nEvolution Catalysts: %d (Beat Stage 3 PvE Boss!)",
 				profile.UnlockedPens,
 				catalysts
 			)
+			penInfo.ZIndex = 4
 			penInfo.Parent = penCard
+			UIHelpers.OutlineText(penInfo, 1.4)
 
 			if coinPensBought < ShopCatalog.MAX_COIN_PENS then
 				local nextPenNum = profile.UnlockedPens + 1
@@ -202,32 +184,34 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				local unlockBtn = UIHelpers.MakeButton({
 					Name = "UnlockCoinPenBtn",
 					Text = string.format("Unlock Pen #%d (%dC)", nextPenNum, cost),
-					Size = UDim2.fromOffset(178, 36),
-					Position = UDim2.new(1, -188, 0.5, -18),
-					Color = if canAfford
-						then UIHelpers.Theme.Emerald
-						else Color3.fromRGB(54, 62, 82),
-					TextSize = 11,
-					CornerRadius = 9,
+					Size = UDim2.fromOffset(182, 38),
+					Position = UDim2.new(1, -192, 0.5, -19),
+					Color = if canAfford then Theme.Color.Leaf else Theme.Color.MetalDark,
+					TextSize = 12,
 					Parent = penCard,
 				})
 				unlockBtn.MouseButton1Click:Connect(function()
 					local res = Remotes.GetFunction(Remotes.Functions.BuyCoinPen):InvokeServer()
+					if res and not res.Ok then
+						Motion.ShakeHorizontal(unlockBtn)
+					end
 					if res and res.Message then
 						showToast(res.Message)
 					end
 				end)
 			else
 				local maxCoinLbl = Instance.new("TextLabel")
-				maxCoinLbl.Size = UDim2.fromOffset(178, 32)
-				maxCoinLbl.Position = UDim2.new(1, -188, 0.5, -16)
-				maxCoinLbl.BackgroundColor3 = Color3.fromRGB(40, 48, 70)
-				maxCoinLbl.TextColor3 = UIHelpers.Theme.Gold
-				maxCoinLbl.Font = Enum.Font.GothamBold
-				maxCoinLbl.TextSize = 11
+				maxCoinLbl.Size = UDim2.fromOffset(182, 34)
+				maxCoinLbl.Position = UDim2.new(1, -192, 0.5, -17)
+				maxCoinLbl.BackgroundColor3 = Theme.Color.BgDeep
+				maxCoinLbl.TextColor3 = Theme.Color.Gold
+				maxCoinLbl.Font = Theme.Font.Body
+				maxCoinLbl.TextSize = 12
 				maxCoinLbl.Text = "Pens 6–9: Robux Shop"
+				maxCoinLbl.ZIndex = 4
 				maxCoinLbl.Parent = penCard
 				UIHelpers.MakeCorner(maxCoinLbl, 8)
+				UIHelpers.MakeStroke(maxCoinLbl, Theme.Color.Outline, 2)
 			end
 
 			for _, beast in owned do
@@ -237,12 +221,15 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				local evoCheck = Beasts.CheckEvolution(beast, catalysts)
 				local penSlot = penByUid[beast.Uid]
 
-				local card = makeStyledCard(
-					118,
+				local card = UIHelpers.MakeWoodCard(
+					scroll,
+					122,
 					if evoCheck.CanEvolve
-						then UIHelpers.Theme.Gold
-						else Color3.fromRGB(ec[1], ec[2], ec[3])
+						then Theme.Color.Gold
+						else Color3.fromRGB(ec[1], ec[2], ec[3]),
+					species.IsSpecial
 				)
+				card.LayoutOrder = nextOrder()
 
 				local moveNames: { string } = {}
 				for _, m in beast.Moves do
@@ -254,12 +241,12 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				end
 
 				local title = Instance.new("TextLabel")
-				title.Size = UDim2.new(1, -116, 0, 22)
-				title.Position = UDim2.fromOffset(18, 6)
+				title.Size = UDim2.new(1, -120, 0, 22)
+				title.Position = UDim2.fromOffset(22, 6)
 				title.BackgroundTransparency = 1
-				title.TextColor3 = UIHelpers.Theme.TextMain
-				title.Font = Enum.Font.GothamBlack
-				title.TextSize = 14
+				title.TextColor3 = Theme.Color.Cream
+				title.Font = Theme.Font.Body
+				title.TextSize = 15
 				title.TextXAlignment = Enum.TextXAlignment.Left
 				title.Text = string.format(
 					"%s%s  [%s]  —  Lv.%d/100  (Stage %d)",
@@ -269,31 +256,31 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					beast.Level,
 					beast.Stage
 				)
+				title.ZIndex = 4
 				title.Parent = card
+				UIHelpers.OutlineText(title, 1.6)
 
 				local penTag = Instance.new("TextLabel")
-				penTag.Size = UDim2.fromOffset(88, 20)
-				penTag.Position = UDim2.new(1, -98, 0, 7)
-				penTag.BackgroundColor3 = if penSlot
-					then Color3.fromRGB(32, 96, 66)
-					else Color3.fromRGB(42, 50, 72)
-				penTag.TextColor3 = if penSlot
-					then UIHelpers.Theme.Emerald
-					else UIHelpers.Theme.TextMuted
-				penTag.Font = Enum.Font.GothamBold
-				penTag.TextSize = 10
+				penTag.Size = UDim2.fromOffset(92, 22)
+				penTag.Position = UDim2.new(1, -102, 0, 6)
+				penTag.BackgroundColor3 = if penSlot then Theme.Color.Leaf else Theme.Color.BgDeep
+				penTag.TextColor3 = Theme.Color.Cream
+				penTag.Font = Theme.Font.Body
+				penTag.TextSize = 11
 				penTag.Text = if penSlot then string.format("Pen #%d", penSlot) else "Open Field"
+				penTag.ZIndex = 4
 				penTag.Parent = card
-				UIHelpers.MakeCorner(penTag, 7)
+				UIHelpers.MakeCorner(penTag, 8)
+				UIHelpers.MakeStroke(penTag, Theme.Color.Outline, 1.8)
 
 				UIHelpers.MakeProgressBar(
 					card,
-					UDim2.new(1, -28, 0, 17),
-					UDim2.fromOffset(18, 31),
+					UDim2.new(1, -32, 0, 19),
+					UDim2.fromOffset(22, 31),
 					if beast.Level >= Beasts.MAX_BEAST_LEVEL
 						then 1
 						else beast.Fullness / math.max(1, fullNext),
-					UIHelpers.Theme.Emerald,
+					Theme.Color.Gold,
 					if beast.Level >= Beasts.MAX_BEAST_LEVEL
 						then "MAX LEVEL 100"
 						else string.format("Fullness: %d / %d", beast.Fullness, fullNext)
@@ -305,11 +292,11 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					else ""
 
 				local detail = Instance.new("TextLabel")
-				detail.Size = UDim2.new(1, -28, 0, 26)
-				detail.Position = UDim2.fromOffset(18, 52)
+				detail.Size = UDim2.new(1, -32, 0, 26)
+				detail.Position = UDim2.fromOffset(22, 54)
 				detail.BackgroundTransparency = 1
-				detail.TextColor3 = UIHelpers.Theme.TextMuted
-				detail.Font = Enum.Font.GothamMedium
+				detail.TextColor3 = Theme.Color.WoodLight
+				detail.Font = Theme.Font.Body
 				detail.TextSize = 11
 				detail.TextWrapped = true
 				detail.TextXAlignment = Enum.TextXAlignment.Left
@@ -322,13 +309,14 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					dietHint,
 					table.concat(moveNames, ", ")
 				)
+				detail.ZIndex = 4
 				detail.Parent = card
 
-				-- Action Row: Put in Pen / To Field + Evolve!
 				local actionRow = Instance.new("Frame")
-				actionRow.Size = UDim2.new(1, -28, 0, 28)
-				actionRow.Position = UDim2.fromOffset(18, 82)
+				actionRow.Size = UDim2.new(1, -32, 0, 30)
+				actionRow.Position = UDim2.fromOffset(22, 84)
 				actionRow.BackgroundTransparency = 1
+				actionRow.ZIndex = 4
 				actionRow.Parent = card
 
 				local actionLayout = Instance.new("UIListLayout")
@@ -339,10 +327,10 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				local penToggleBtn = UIHelpers.MakeButton({
 					Name = "PenToggle_" .. beast.Uid,
 					Text = if penSlot then "Move to Field" else "Put in Pen",
-					Size = UDim2.fromOffset(114, 28),
-					Color = if penSlot then Color3.fromRGB(68, 76, 102) else UIHelpers.Theme.Sky,
-					TextSize = 11,
-					CornerRadius = 7,
+					Size = UDim2.fromOffset(118, 30),
+					Color = if penSlot then Theme.Color.WoodMid else Theme.Color.Energy,
+					TextSize = 12,
+					CornerRadius = 8,
 					Parent = actionRow,
 				})
 				penToggleBtn.MouseButton1Click:Connect(function()
@@ -365,12 +353,12 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 						Text = string.format(
 							"★ EVOLVE -> %s%s",
 							targetSp.Name,
-							if evoCheck.RequiresCatalyst then " (1 Catalyst)" else ""
+							if evoCheck.RequiresCatalyst then " (1 Cat)" else ""
 						),
-						Size = UDim2.fromOffset(250, 28),
-						Color = UIHelpers.Theme.Emerald,
-						TextSize = 11,
-						CornerRadius = 7,
+						Size = UDim2.fromOffset(254, 30),
+						Color = Theme.Color.Leaf,
+						TextSize = 12,
+						CornerRadius = 8,
 						Parent = actionRow,
 					})
 					evolveBtn.MouseButton1Click:Connect(function()
@@ -382,35 +370,39 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					end)
 				elseif targetSp then
 					local statusLbl = Instance.new("TextLabel")
-					statusLbl.Size = UDim2.fromOffset(260, 28)
-					statusLbl.BackgroundColor3 = Color3.fromRGB(34, 40, 58)
+					statusLbl.Size = UDim2.fromOffset(264, 30)
+					statusLbl.BackgroundColor3 = Theme.Color.BgDeep
 					statusLbl.TextColor3 = if evoCheck.RequiresCatalyst
 							and beast.Level >= (evoCheck.RequiredLevel or 20)
-						then UIHelpers.Theme.Amber
-						else UIHelpers.Theme.TextMuted
-					statusLbl.Font = Enum.Font.GothamBold
+						then Theme.Color.Gold
+						else Theme.Color.Cream
+					statusLbl.Font = Theme.Font.Body
 					statusLbl.TextSize = 11
 					statusLbl.Text = if evoCheck.RequiresCatalyst
 							and beast.Level >= (evoCheck.RequiredLevel or 20)
 						then "Need 1 Catalyst (Stage 3 PvE Boss!)"
 						else string.format(
-							"Next Evo @ Lv.%d -> %s%s",
+							"Evo @ Lv.%d -> %s%s",
 							evoCheck.RequiredLevel or 20,
 							targetSp.Name,
-							if evoCheck.RequiresCatalyst then " (+Catalyst)" else ""
+							if evoCheck.RequiresCatalyst then " (+Cat)" else ""
 						)
+					statusLbl.ZIndex = 4
 					statusLbl.Parent = actionRow
-					UIHelpers.MakeCorner(statusLbl, 7)
+					UIHelpers.MakeCorner(statusLbl, 8)
+					UIHelpers.MakeStroke(statusLbl, Theme.Color.Outline, 1.8)
 				else
 					local apexLbl = Instance.new("TextLabel")
-					apexLbl.Size = UDim2.fromOffset(180, 28)
-					apexLbl.BackgroundColor3 = Color3.fromRGB(58, 48, 22)
-					apexLbl.TextColor3 = UIHelpers.Theme.Gold
-					apexLbl.Font = Enum.Font.GothamBlack
-					apexLbl.TextSize = 11
-					apexLbl.Text = "★ STAGE 5 APEX (MAX)"
+					apexLbl.Size = UDim2.fromOffset(190, 30)
+					apexLbl.BackgroundColor3 = Theme.Color.Gold
+					apexLbl.TextColor3 = Theme.Color.TextDark
+					apexLbl.Font = Theme.Font.Body
+					apexLbl.TextSize = 12
+					apexLbl.Text = "★ STAGE 5 TITAN (MAX)"
+					apexLbl.ZIndex = 4
 					apexLbl.Parent = actionRow
-					UIHelpers.MakeCorner(apexLbl, 7)
+					UIHelpers.MakeCorner(apexLbl, 8)
+					UIHelpers.MakeStroke(apexLbl, Theme.Color.Outline, 1.8)
 				end
 			end
 		elseif activeTab == "FoodBag" then
@@ -423,7 +415,7 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				UDim2.fromScale(1, 1),
 				UDim2.fromOffset(0, 0),
 				totalCount / 100,
-				UIHelpers.Theme.Amber,
+				Theme.Color.GoldShadow,
 				string.format(
 					"Food Bag: %d items  •  Sell extras or Cook 5x -> Next Rarity!",
 					totalCount
@@ -436,15 +428,16 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				local food = Foods.Catalog[foodId]
 				if food and count > 0 then
 					any = true
-					local rc = Foods.RarityColors[food.Rarity] or { 120, 120, 120 }
-					local card = makeStyledCard(58, Color3.fromRGB(rc[1], rc[2], rc[3]))
+					local rCol = Theme.Rarity[food.Rarity] or Theme.Color.Cream
+					local card = UIHelpers.MakeWoodCard(scroll, 62, rCol, true)
+					card.LayoutOrder = nextOrder()
 
 					local lbl = Instance.new("TextLabel")
-					lbl.Size = UDim2.new(1, -206, 1, -8)
-					lbl.Position = UDim2.fromOffset(18, 4)
+					lbl.Size = UDim2.new(1, -214, 1, -8)
+					lbl.Position = UDim2.fromOffset(22, 4)
 					lbl.BackgroundTransparency = 1
-					lbl.TextColor3 = UIHelpers.Theme.TextMain
-					lbl.Font = Enum.Font.GothamBold
+					lbl.TextColor3 = Theme.Color.Cream
+					lbl.Font = Theme.Font.Body
 					lbl.TextSize = 12
 					lbl.TextWrapped = true
 					lbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -455,15 +448,16 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 						count,
 						food.Description
 					)
+					lbl.ZIndex = 4
 					lbl.Parent = card
 
 					local sellBtn = UIHelpers.MakeButton({
 						Name = "Sell_" .. foodId,
 						Text = string.format("Sell +%dC", food.SellPrice),
-						Size = UDim2.fromOffset(82, 34),
-						Position = UDim2.new(1, -182, 0.5, -17),
-						Color = UIHelpers.Theme.Amber,
-						TextSize = 11,
+						Size = UDim2.fromOffset(84, 36),
+						Position = UDim2.new(1, -186, 0.5, -18),
+						Color = Theme.Color.Gold,
+						TextSize = 12,
 						CornerRadius = 8,
 						Parent = card,
 					})
@@ -481,18 +475,19 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 						local cookBtn = UIHelpers.MakeButton({
 							Name = "Cook_" .. foodId,
 							Text = "Cook 5x",
-							Size = UDim2.fromOffset(84, 34),
-							Position = UDim2.new(1, -92, 0.5, -17),
-							Color = if canCook
-								then UIHelpers.Theme.Violet
-								else Color3.fromRGB(52, 58, 74),
-							TextSize = 11,
+							Size = UDim2.fromOffset(86, 36),
+							Position = UDim2.new(1, -94, 0.5, -18),
+							Color = if canCook then Theme.Rarity.Epic else Theme.Color.MetalDark,
+							TextSize = 12,
 							CornerRadius = 8,
 							Parent = card,
 						})
 						cookBtn.MouseButton1Click:Connect(function()
 							local res = Remotes.GetFunction(Remotes.Functions.CookCombineFood)
 								:InvokeServer(foodId)
+							if res and not res.Ok then
+								Motion.ShakeHorizontal(cookBtn)
+							end
 							if res and res.Message then
 								showToast(res.Message)
 							end
@@ -502,12 +497,13 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			end
 			if not any then
 				local empty = Instance.new("TextLabel")
-				empty.Size = UDim2.new(1, -12, 0, 48)
+				empty.Size = UDim2.new(1, -12, 0, 52)
 				empty.BackgroundTransparency = 1
-				empty.TextColor3 = UIHelpers.Theme.TextMuted
-				empty.Font = Enum.Font.GothamMedium
-				empty.TextSize = 13
-				empty.Text = "Your Food Bag is empty. Spin 'Roll Food' to collect dishes!"
+				empty.TextColor3 = Theme.Color.Cream
+				empty.Font = Theme.Font.Body
+				empty.TextSize = 14
+				empty.Text = "Your Food Bag is empty! Open 'Roll Food' to collect dishes!"
+				empty.ZIndex = 4
 				empty.Parent = scroll
 			end
 		elseif activeTab == "Beastiary" then
@@ -520,40 +516,37 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				UDim2.fromScale(1, 1),
 				UDim2.fromOffset(0, 0),
 				disc / math.max(1, #Beasts.SpeciesOrder),
-				UIHelpers.Theme.Emerald,
-				string.format(
-					"Beastiary: %d / %d Discovered (3 Starters + 5 Special + Wild)",
-					disc,
-					#Beasts.SpeciesOrder
-				)
+				Theme.Color.Leaf,
+				string.format("Beastiary: %d / %d Discovered", disc, #Beasts.SpeciesOrder)
 			)
 
 			for _, speciesId in Beasts.SpeciesOrder do
 				local species = Beasts.Species[speciesId]
 				local discovered = profile.Beastiary[speciesId] == true
 				local ec = Elements.Colors[species.Element] or { 120, 120, 120 }
-				local card = makeStyledCard(
+				local card = UIHelpers.MakeWoodCard(
+					scroll,
 					56,
 					if discovered
 						then Color3.fromRGB(ec[1], ec[2], ec[3])
-						else Color3.fromRGB(58, 64, 80)
+						else Theme.Color.MetalDark,
+					discovered and species.IsSpecial
 				)
+				card.LayoutOrder = nextOrder()
 
 				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.new(1, -24, 1, 0)
-				lbl.Position = UDim2.fromOffset(18, 0)
+				lbl.Size = UDim2.new(1, -28, 1, 0)
+				lbl.Position = UDim2.fromOffset(22, 0)
 				lbl.BackgroundTransparency = 1
-				lbl.TextColor3 = if discovered
-					then UIHelpers.Theme.TextMain
-					else Color3.fromRGB(130, 138, 158)
-				lbl.Font = Enum.Font.GothamBold
-				lbl.TextSize = 12
+				lbl.TextColor3 = if discovered then Theme.Color.Cream else Theme.Color.Metal
+				lbl.Font = Theme.Font.Body
+				lbl.TextSize = 13
 				lbl.TextWrapped = true
 				lbl.TextXAlignment = Enum.TextXAlignment.Left
 				local specialTag = if species.IsSpecial then "★ SPECIAL " else ""
 				if discovered then
 					lbl.Text = string.format(
-						"%s%s  [%s]  —  Base HP:%d  ATK:%d  DEF:%d  SPD:%d",
+						"%s%s  [%s]  —  HP:%d  ATK:%d  DEF:%d  SPD:%d",
 						specialTag,
 						species.Name,
 						species.Element,
@@ -564,11 +557,12 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					)
 				else
 					lbl.Text = string.format(
-						"LOCKED  •  %s???  [%s]  —  Acquire via PvE, Eggs, or Event Dispenser",
+						"LOCKED  •  %s???  [%s]  —  Find via PvE, Eggs, or Event Shrine",
 						specialTag,
 						species.Element
 					)
 				end
+				lbl.ZIndex = 4
 				lbl.Parent = card
 			end
 		elseif activeTab == "Cookbook" then
@@ -581,29 +575,28 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				UDim2.fromScale(1, 1),
 				UDim2.fromOffset(0, 0),
 				disc / math.max(1, #Foods.OrderedIds),
-				UIHelpers.Theme.Violet,
+				Theme.Rarity.Epic,
 				string.format("Cookbook: %d / %d Recipes Discovered", disc, #Foods.OrderedIds)
 			)
 
 			for _, foodId in Foods.OrderedIds do
 				local food = Foods.Catalog[foodId]
 				local discovered = profile.Cookbook[foodId] == true
-				local rc = Foods.RarityColors[food.Rarity] or { 120, 120, 120 }
-				local card = makeStyledCard(
-					50,
-					if discovered
-						then Color3.fromRGB(rc[1], rc[2], rc[3])
-						else Color3.fromRGB(58, 64, 80)
+				local rCol = Theme.Rarity[food.Rarity] or Theme.Color.Cream
+				local card = UIHelpers.MakeWoodCard(
+					scroll,
+					52,
+					if discovered then rCol else Theme.Color.MetalDark,
+					discovered
 				)
+				card.LayoutOrder = nextOrder()
 
 				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.new(1, -24, 1, 0)
-				lbl.Position = UDim2.fromOffset(18, 0)
+				lbl.Size = UDim2.new(1, -28, 1, 0)
+				lbl.Position = UDim2.fromOffset(22, 0)
 				lbl.BackgroundTransparency = 1
-				lbl.TextColor3 = if discovered
-					then UIHelpers.Theme.TextMain
-					else Color3.fromRGB(130, 138, 158)
-				lbl.Font = Enum.Font.GothamBold
+				lbl.TextColor3 = if discovered then Theme.Color.Cream else Theme.Color.Metal
+				lbl.Font = Theme.Font.Body
 				lbl.TextSize = 12
 				lbl.TextWrapped = true
 				lbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -616,11 +609,10 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 						food.Description
 					)
 				else
-					lbl.Text = string.format(
-						"[%s] ??? — Roll RNG Food or Cook 5x to unlock!",
-						food.Rarity
-					)
+					lbl.Text =
+						string.format("[%s] ??? — Roll Food or Cook 5x to unlock!", food.Rarity)
 				end
+				lbl.ZIndex = 4
 				lbl.Parent = card
 			end
 		end
@@ -632,16 +624,17 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		{ Id = "Beastiary", Label = "Beastiary" },
 		{ Id = "Cookbook", Label = "Cookbook" },
 	}
-	for _, td in tabDefs do
+	for idx, td in tabDefs do
 		local tBtn = UIHelpers.MakeButton({
 			Name = "Tab_" .. td.Id,
 			Text = td.Label,
 			Size = UDim2.new(0.25, -6, 1, 0),
-			Color = Color3.fromRGB(46, 54, 76),
+			Color = Theme.Color.WoodDark,
 			TextSize = 13,
 			CornerRadius = 9,
 			Parent = tabRow,
 		})
+		tBtn.LayoutOrder = idx
 		tabButtons[td.Id] = tBtn
 		tBtn.MouseButton1Click:Connect(function()
 			activeTab = td.Id
@@ -660,10 +653,6 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	function controller.IsVisible(): boolean
 		return panel.Visible
 	end
-
-	closeBtn.MouseButton1Click:Connect(function()
-		controller.SetVisible(false)
-	end)
 
 	return controller
 end

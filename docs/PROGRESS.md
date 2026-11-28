@@ -51,6 +51,13 @@
 
 ## Session History Log
 
+### 2026-11-28 — Session 10: Cartoon Medieval UI Overhaul & Articulated 3D Beasts (`v2.4`)
+- Consumed `design.md` (saved to `docs/DESIGN_SPEC.md`) as the single visual source of truth.
+- Built foundation modules: `Theme.luau` (exact Cartoon Medieval & Creature palette + `LuckiestGuy`/`FredokaOne`), `Assets.luau` (Phase A procedural / Phase B art-swap registry), `Motion.luau` (named tween presets, count-up, shake, reduced-motion), `BeastConfig.luau` (1.0x–5.0x tier growth & archetype mapping), and `LightingService.luau` (warm cartoon-medieval lighting + ColorCorrection/Bloom/SunRays/Atmosphere).
+- Overhauled `BeastModelBuilder.luau` with 8 distinct Cartoon Medieval Motor6D-rigged archetypes (`BoarHound`, `StormLynx`, `SlimeCap`, `WingedDrake`, `StagGuardian`, `Cockatrice`, `CoiledWyrm`, `RoseThorn`), `Highlight` dark cartoon outlines, expressive cartoon eyes & brows, non-uniform ellipsoid shapes, and 5-tier evolution gear (collar → pauldrons → war cape → Titan crown & ground ring).
+- Built `BeastAnimator.luau` (60 FPS procedural Idle, Eat/Chomp, Happy, Attack, Hurt flash, Faint, Evolve) wired across Plot pens, Roaming field, `ClickFeedModal`, and `BattleArenaController` (with 70ms hit-stop, camera shake, starburst hit VFX, and `FredokaOne` outlined damage numbers).
+- Overhauled `UIHelpers.luau` and all UI screens (`MainUI`, `ShopModal` with striped shop awning, `FoodRollModal`, `BookModal`, `ClickFeedModal`, `TeamSelectModal`, `BattleHUD`, plus Victory/Defeat dropping ribbon & popping stars) with responsive edge-to-edge viewport scaling and minimal HUD (no Run button).
+
 ### 2026-11-28 — Session 9: Phase 2 Steps 1 & 2 — Evolution, Plot Pens, Eggs, Treatments & Event Dispenser (`v2.3`)
 - Added **Sprint/Run** (`MovementController.luau`: Shift / Gamepad L3 / HUD toggle pill, FOV kick).
 - **Step 1 (Evolution & Pens):** Built full 5-stage evolution chains (`Lv. 20 / 45 / 80 / 100`) in `Beasts.luau` with Diet Affinity branching for all 3 Starters and Catalyst-gated evolutions for all 5 Special Beasts; built `EvolutionService.luau`; added `AssignPen`, `RemoveFromPen`, and `BuyCoinPen` (`300C` / `600C`) in `PlotService.luau` with dynamic 3D fenced pen visuals and gold `★ READY TO EVOLVE!` highlights; wired `EVOLVE` and pen toggle controls into `BookModal.luau` & `ClickFeedModal.luau`.

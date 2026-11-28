@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
+local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Beasts = require(Shared:WaitForChild("Data"):WaitForChild("Beasts") :: ModuleScript)
 local ShopCatalog = require(Shared:WaitForChild("Data"):WaitForChild("ShopCatalog") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
@@ -215,10 +216,15 @@ local function spawnPlotBeast(
 	local beastModel, body = BeastModelBuilder.Build({
 		SpeciesId = beast.SpeciesId,
 		Level = beast.Level,
+		Stage = beast.Stage,
 		Mutations = beast.Cosmetics,
 		CFrame = groundCF,
 		Name = "PenBeast_" .. beast.Uid,
 		Parent = parent,
+		IsBattle = false,
+		IsEnemy = false,
+		IsRoaming = not inFeedingPen,
+		BeastUid = beast.Uid,
 	})
 
 	beastModel:SetAttribute("BeastUid", beast.Uid)
@@ -255,28 +261,28 @@ local function spawnPlotBeast(
 
 	local card = Instance.new("Frame")
 	card.Size = UDim2.fromScale(1, 1)
-	card.BackgroundColor3 = Color3.fromRGB(16, 20, 32)
-	card.BackgroundTransparency = 0.15
+	card.BackgroundColor3 = Theme.Color.WoodDark
+	card.BackgroundTransparency = 0.08
 	card.Parent = gui
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.14, 0)
+	corner.CornerRadius = UDim.new(0.16, 0)
 	corner.Parent = card
 
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = if evoCheck.CanEvolve
-		then Color3.fromRGB(255, 214, 72)
-		else Color3.fromRGB(76, 206, 134)
-	stroke.Thickness = if evoCheck.CanEvolve then 2.2 else 1.5
-	stroke.Transparency = 0.25
+	stroke.Color = if evoCheck.CanEvolve then Theme.Color.Gold else Theme.Color.Outline
+	stroke.Thickness = if evoCheck.CanEvolve then 2.6 else 2.2
+	stroke.Transparency = 0
 	stroke.Parent = card
 
 	local title = Instance.new("TextLabel")
 	title.Size = UDim2.fromScale(0.92, 0.30)
 	title.Position = UDim2.fromScale(0.04, 0.05)
 	title.BackgroundTransparency = 1
-	title.TextColor3 = Color3.fromRGB(255, 255, 255)
-	title.Font = Enum.Font.GothamBlack
+	title.TextColor3 = Theme.Color.Cream
+	title.TextStrokeColor3 = Theme.Color.Outline
+	title.TextStrokeTransparency = 0.1
+	title.Font = Theme.Font.Body
 	title.TextScaled = true
 	title.Text =
 		string.format("%s [%s] Lv.%d", beast.Nickname or species.Name, species.Element, beast.Level)
@@ -285,7 +291,7 @@ local function spawnPlotBeast(
 	local barBg = Instance.new("Frame")
 	barBg.Size = UDim2.fromScale(0.88, 0.26)
 	barBg.Position = UDim2.fromScale(0.06, 0.39)
-	barBg.BackgroundColor3 = Color3.fromRGB(36, 42, 58)
+	barBg.BackgroundColor3 = Theme.Color.Outline
 	barBg.BorderSizePixel = 0
 	barBg.Parent = card
 
@@ -295,7 +301,7 @@ local function spawnPlotBeast(
 
 	local barFill = Instance.new("Frame")
 	barFill.Size = UDim2.fromScale(ratio, 1)
-	barFill.BackgroundColor3 = Color3.fromRGB(72, 208, 130)
+	barFill.BackgroundColor3 = Theme.Color.Gold
 	barFill.BorderSizePixel = 0
 	barFill.Parent = barBg
 
@@ -307,8 +313,10 @@ local function spawnPlotBeast(
 	xpText.Size = UDim2.fromScale(0.94, 0.90)
 	xpText.Position = UDim2.fromScale(0.03, 0.05)
 	xpText.BackgroundTransparency = 1
-	xpText.TextColor3 = Color3.fromRGB(255, 255, 255)
-	xpText.Font = Enum.Font.GothamBold
+	xpText.TextColor3 = Theme.Color.Cream
+	xpText.TextStrokeColor3 = Theme.Color.Outline
+	xpText.TextStrokeTransparency = 0.1
+	xpText.Font = Theme.Font.Body
 	xpText.TextScaled = true
 	xpText.Text = if beast.Level >= Beasts.MAX_BEAST_LEVEL
 		then "MAX LV.100"
@@ -319,10 +327,10 @@ local function spawnPlotBeast(
 	hint.Size = UDim2.fromScale(0.92, 0.24)
 	hint.Position = UDim2.fromScale(0.04, 0.70)
 	hint.BackgroundTransparency = 1
-	hint.TextColor3 = if evoCheck.CanEvolve
-		then Color3.fromRGB(118, 255, 168)
-		else Color3.fromRGB(255, 224, 118)
-	hint.Font = Enum.Font.GothamBold
+	hint.TextColor3 = if evoCheck.CanEvolve then Theme.Color.Success else Theme.Color.Gold
+	hint.TextStrokeColor3 = Theme.Color.Outline
+	hint.TextStrokeTransparency = 0.1
+	hint.Font = Theme.Font.Body
 	hint.TextScaled = true
 	hint.Text = if evoCheck.CanEvolve
 		then "★ READY TO EVOLVE!"

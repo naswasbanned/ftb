@@ -1,30 +1,58 @@
 --!strict
+-- Cartoon Medieval UI Component Factory (per design.md §2.1, §3, §4, §5 & §9)
+-- Single factory for Panel, TitlePlaque, CloseButton, PillButton, CurrencyPill, StatBar, Ribbon, ShopAwning & Toast.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
+local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
+local Motion = require(Shared:WaitForChild("Motion") :: ModuleScript)
 
 type PlayerProfile = Types.PlayerProfile
 type BeastInstance = Types.BeastInstance
 
 local UIHelpers = {}
 
+-- Expose Cartoon Medieval palette cleanly (all colors sourced from Theme.luau!)
 UIHelpers.Theme = {
-	BgDeep = Color3.fromRGB(14, 18, 29),
-	BgCard = Color3.fromRGB(22, 28, 44),
-	BgCardLight = Color3.fromRGB(32, 40, 62),
-	BorderSubtle = Color3.fromRGB(64, 78, 112),
-	Gold = Color3.fromRGB(246, 194, 68),
-	Emerald = Color3.fromRGB(62, 206, 128),
-	Sky = Color3.fromRGB(64, 174, 255),
-	Crimson = Color3.fromRGB(228, 68, 82),
-	Amber = Color3.fromRGB(242, 142, 44),
-	Violet = Color3.fromRGB(168, 88, 252),
-	TextMain = Color3.fromRGB(246, 250, 255),
-	TextMuted = Color3.fromRGB(172, 188, 218),
+	BgDeep = Theme.Color.BgDeep,
+	WoodLight = Theme.Color.WoodLight,
+	WoodMid = Theme.Color.WoodMid,
+	WoodDark = Theme.Color.WoodDark,
+	WoodPanelInset = Theme.Color.WoodPanelInset,
+	Outline = Theme.Color.Outline,
+	Gold = Theme.Color.Gold,
+	GoldShadow = Theme.Color.GoldShadow,
+	Ribbon = Theme.Color.Ribbon,
+	RibbonDark = Theme.Color.RibbonDark,
+	Leaf = Theme.Color.Leaf,
+	LeafDark = Theme.Color.LeafDark,
+	Metal = Theme.Color.Metal,
+	MetalDark = Theme.Color.MetalDark,
+	Cream = Theme.Color.Cream,
+	TextDark = Theme.Color.TextDark,
+	Health = Theme.Color.Health,
+	Energy = Theme.Color.Energy,
+	Shield = Theme.Color.Shield,
+	Danger = Theme.Color.Danger,
+	Success = Theme.Color.Success,
+	-- Friendly aliases so existing screen code stays clean and Theme-driven
+	Emerald = Theme.Color.Leaf,
+	Sky = Theme.Color.Energy,
+	Crimson = Theme.Color.Ribbon,
+	Amber = Theme.Color.GoldShadow,
+	Violet = Theme.Rarity.Epic,
+	TextMain = Theme.Color.Cream,
+	TextMuted = Theme.Color.WoodLight,
+	BorderSubtle = Theme.Color.WoodMid,
+	BgCard = Theme.Color.WoodDark,
+	BgCardLight = Theme.Color.WoodMid,
 }
+
+UIHelpers.Rarity = Theme.Rarity
+UIHelpers.Font = Theme.Font
 
 function UIHelpers.MakeCorner(parent: Instance, radius: number): UICorner
 	local c = Instance.new("UICorner")
@@ -35,17 +63,36 @@ end
 
 function UIHelpers.MakeStroke(
 	parent: Instance,
-	color: Color3,
-	thickness: number,
+	color: Color3?,
+	thickness: number?,
 	transparency: number?
 ): UIStroke
 	local s = Instance.new("UIStroke")
-	s.Color = color
-	s.Thickness = thickness
+	s.Color = color or Theme.Color.Outline
+	s.Thickness = thickness or Theme.Stroke.Panel
 	s.Transparency = transparency or 0
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = parent
 	return s
+end
+
+function UIHelpers.OutlineText(label: TextLabel | TextButton, thickness: number?): UIStroke
+	local s = Instance.new("UIStroke")
+	s.Color = Theme.Color.Outline
+	s.Thickness = thickness or Theme.Stroke.Label
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	s.Parent = label
+	return s
+end
+
+function UIHelpers.ApplyGoldTitle(label: TextLabel)
+	label.Font = Theme.Font.Title
+	label.TextColor3 = Color3.new(1, 1, 1)
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new(Theme.Color.Gold, Theme.Color.GoldShadow)
+	grad.Rotation = 90
+	grad.Parent = label
+	UIHelpers.OutlineText(label, Theme.Stroke.Title)
 end
 
 function UIHelpers.MakeGradient(
@@ -77,6 +124,273 @@ function UIHelpers.Darken(color: Color3, amount: number): Color3
 	)
 end
 
+-- Responsive Viewport UIScale wrapper (design.md §5.1 — mobile, tablet & desktop parity)
+-- Keeps the root container pinned 100% edge-to-edge while scaling px elements proportionally!
+function UIHelpers.CreateResponsiveRoot(screen: ScreenGui): Frame
+	local root = Instance.new("Frame")
+	root.Name = "ResponsiveRoot"
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.Position = UDim2.fromScale(0.5, 0.5)
+	root.Size = UDim2.fromScale(1, 1)
+	root.BackgroundTransparency = 1
+	root.Parent = screen
+
+	local scale = Instance.new("UIScale")
+	scale.Name = "ResponsiveScale"
+	scale.Scale = 1
+	scale.Parent = root
+
+	local function refresh()
+		local cam = Workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		local vp = cam.ViewportSize
+		if vp.X <= 0 or vp.Y <= 0 then
+			return
+		end
+		local s = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.62, 1.15)
+		scale.Scale = s
+		root.Size = UDim2.fromScale(1 / s, 1 / s)
+	end
+
+	local cam = Workspace.CurrentCamera
+	if cam then
+		cam:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)
+	end
+	refresh()
+	return root
+end
+
+-- Decorative Metal Corner Bracket + Rivet (design.md §2.1 & §5.3)
+local function addCornerMetalAndLeaf(panel: Frame, isLeft: boolean, isTop: boolean)
+	local ax = if isLeft then 0 else 1
+	local ay = if isTop then 0 else 1
+	local xOff = if isLeft then -3 else 3
+	local yOff = if isTop then -3 else 3
+
+	local bracket = Instance.new("Frame")
+	bracket.Name = "MetalBracket"
+	bracket.AnchorPoint = Vector2.new(ax, ay)
+	bracket.Size = UDim2.fromOffset(22, 22)
+	bracket.Position = UDim2.new(ax, xOff, ay, yOff)
+	bracket.BackgroundColor3 = Theme.Color.Metal
+	bracket.BorderSizePixel = 0
+	bracket.ZIndex = 4
+	bracket.Parent = panel
+	UIHelpers.MakeCorner(bracket, 6)
+	UIHelpers.MakeStroke(bracket, Theme.Color.Outline, 2)
+
+	local rivet = Instance.new("Frame")
+	rivet.AnchorPoint = Vector2.new(0.5, 0.5)
+	rivet.Size = UDim2.fromOffset(8, 8)
+	rivet.Position = UDim2.fromScale(0.5, 0.5)
+	rivet.BackgroundColor3 = Theme.Color.MetalDark
+	rivet.BorderSizePixel = 0
+	rivet.ZIndex = 5
+	rivet.Parent = bracket
+	UIHelpers.MakeCorner(rivet, 4)
+
+	-- Cartoon Leaf Sprig tucked beside the corner bracket!
+	local leafA = Instance.new("Frame")
+	leafA.Name = "LeafSprigA"
+	leafA.AnchorPoint = Vector2.new(0.5, 0.5)
+	leafA.Size = UDim2.fromOffset(18, 9)
+	leafA.Position = UDim2.new(ax, if isLeft then 18 else -18, ay, if isTop then -4 else 4)
+	leafA.Rotation = if isLeft == isTop then -24 else 24
+	leafA.BackgroundColor3 = Theme.Color.Leaf
+	leafA.BorderSizePixel = 0
+	leafA.ZIndex = 3
+	leafA.Parent = panel
+	UIHelpers.MakeCorner(leafA, 6)
+	UIHelpers.MakeStroke(leafA, Theme.Color.Outline, 1.8)
+
+	local leafB = Instance.new("Frame")
+	leafB.Name = "LeafSprigB"
+	leafB.AnchorPoint = Vector2.new(0.5, 0.5)
+	leafB.Size = UDim2.fromOffset(14, 8)
+	leafB.Position = UDim2.new(ax, if isLeft then -4 else 4, ay, if isTop then 18 else -18)
+	leafB.Rotation = if isLeft == isTop then 68 else -68
+	leafB.BackgroundColor3 = Theme.Color.LeafDark
+	leafB.BorderSizePixel = 0
+	leafB.ZIndex = 3
+	leafB.Parent = panel
+	UIHelpers.MakeCorner(leafB, 5)
+	UIHelpers.MakeStroke(leafB, Theme.Color.Outline, 1.6)
+end
+
+-- Cartoon Medieval Red-and-White Striped Shop Awning (design.md §2.1 & §5.3)
+local function addShopAwning(panel: Frame)
+	local awning = Instance.new("Frame")
+	awning.Name = "ShopAwning"
+	awning.Size = UDim2.new(1, 14, 0, 32)
+	awning.AnchorPoint = Vector2.new(0.5, 0)
+	awning.Position = UDim2.new(0.5, 0, 0, -14)
+	awning.BackgroundTransparency = 1
+	awning.ZIndex = 6
+	awning.Parent = panel
+
+	local stripes = 8
+	for i = 0, stripes - 1 do
+		local stripe = Instance.new("Frame")
+		stripe.Size = UDim2.new(1 / stripes, 2, 1, 0)
+		stripe.Position = UDim2.fromScale(i / stripes, 0)
+		stripe.BackgroundColor3 = if i % 2 == 0 then Theme.Color.Ribbon else Theme.Color.Cream
+		stripe.BorderSizePixel = 0
+		stripe.ZIndex = 6
+		stripe.Parent = awning
+		UIHelpers.MakeCorner(stripe, 10)
+		UIHelpers.MakeStroke(stripe, Theme.Color.Outline, 2.2)
+
+		local shadow = Instance.new("Frame")
+		shadow.Size = UDim2.new(1, 0, 0, 6)
+		shadow.Position = UDim2.new(0, 0, 1, -6)
+		shadow.BackgroundColor3 = if i % 2 == 0
+			then Theme.Color.RibbonDark
+			else Theme.Color.WoodLight
+		shadow.BorderSizePixel = 0
+		shadow.ZIndex = 6
+		shadow.Parent = stripe
+		UIHelpers.MakeCorner(shadow, 6)
+	end
+end
+
+-- Reusable Medieval Title Plaque straddling the top edge of a Panel!
+function UIHelpers.AddTitlePlaque(panel: Frame, titleText: string, yOffset: number?): Frame
+	local plaque = Instance.new("Frame")
+	plaque.Name = "TitlePlaque"
+	plaque.AnchorPoint = Vector2.new(0.5, 0.5)
+	plaque.Size = UDim2.fromOffset(330, 44)
+	plaque.Position = UDim2.new(0.5, 0, 0, yOffset or 2)
+	plaque.BackgroundColor3 = Theme.Color.WoodMid
+	plaque.BorderSizePixel = 0
+	plaque.ZIndex = 8
+	plaque.Parent = panel
+	UIHelpers.MakeCorner(plaque, 12)
+	UIHelpers.MakeGradient(plaque, Theme.Color.WoodMid, Theme.Color.WoodDark, 90)
+	UIHelpers.MakeStroke(plaque, Theme.Color.Outline, 3)
+
+	-- Metal clasps on left & right of plaque
+	for _, xAnchor in { 0, 1 } do
+		local clasp = Instance.new("Frame")
+		clasp.AnchorPoint = Vector2.new(xAnchor, 0.5)
+		clasp.Size = UDim2.fromOffset(12, 26)
+		clasp.Position = UDim2.new(xAnchor, if xAnchor == 0 then -3 else 3, 0.5, 0)
+		clasp.BackgroundColor3 = Theme.Color.Metal
+		clasp.BorderSizePixel = 0
+		clasp.ZIndex = 9
+		clasp.Parent = plaque
+		UIHelpers.MakeCorner(clasp, 4)
+		UIHelpers.MakeStroke(clasp, Theme.Color.Outline, 2)
+	end
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Name = "PlaqueText"
+	lbl.Size = UDim2.new(1, -24, 1, -4)
+	lbl.Position = UDim2.fromOffset(12, 2)
+	lbl.BackgroundTransparency = 1
+	lbl.TextScaled = true
+	lbl.Text = string.upper(titleText)
+	lbl.ZIndex = 10
+	lbl.Parent = plaque
+	UIHelpers.ApplyGoldTitle(lbl)
+
+	local tc = Instance.new("UITextSizeConstraint")
+	tc.MinTextSize = 14
+	tc.MaxTextSize = 24
+	tc.Parent = lbl
+
+	return plaque
+end
+
+-- Round Red Medieval Close Button pinned top-right (design.md §5.3)
+function UIHelpers.MakeCloseButton(parent: Instance, onClick: () -> ()): TextButton
+	local btn = Instance.new("TextButton")
+	btn.Name = "CloseButton"
+	btn.AnchorPoint = Vector2.new(0.5, 0.5)
+	btn.Size = UDim2.fromOffset(40, 40)
+	btn.Position = UDim2.new(1, -6, 0, 6)
+	btn.BackgroundColor3 = Theme.Color.Ribbon
+	btn:SetAttribute("BaseColor", Theme.Color.Ribbon)
+	btn.TextColor3 = Theme.Color.Cream
+	btn.Font = Theme.Font.Title
+	btn.TextSize = 22
+	btn.Text = "X"
+	btn.AutoButtonColor = false
+	btn.ZIndex = 12
+	btn.Parent = parent
+	UIHelpers.MakeCorner(btn, 20)
+	UIHelpers.MakeStroke(btn, Theme.Color.Outline, 2.8)
+	UIHelpers.OutlineText(btn, 2)
+	UIHelpers.AttachButtonJuice(btn, Theme.Color.Ribbon)
+
+	btn.MouseButton1Click:Connect(onClick)
+	return btn
+end
+
+-- Reusable Cartoon Medieval Ribbon Banner (design.md §2.1 & §5.3)
+function UIHelpers.MakeRibbon(
+	parent: Instance,
+	text: string,
+	size: UDim2,
+	position: UDim2,
+	color: Color3?
+): Frame
+	local mainCol = color or Theme.Color.Ribbon
+	local darkCol = UIHelpers.Darken(mainCol, 0.18)
+
+	local wrap = Instance.new("Frame")
+	wrap.Name = "MedievalRibbon"
+	wrap.AnchorPoint = Vector2.new(0.5, 0.5)
+	wrap.Size = size
+	wrap.Position = position
+	wrap.BackgroundTransparency = 1
+	wrap.ZIndex = 12
+	wrap.Parent = parent
+
+	-- Left & right folded notch tails behind main banner
+	for _, side in { -1, 1 } do
+		local tail = Instance.new("Frame")
+		tail.AnchorPoint = Vector2.new(if side < 0 then 1 else 0, 0.5)
+		tail.Size = UDim2.new(0, 24, 0.78, 0)
+		tail.Position = UDim2.new(if side < 0 then 0 else 1, side * -6, 0.58, 0)
+		tail.BackgroundColor3 = darkCol
+		tail.BorderSizePixel = 0
+		tail.ZIndex = 11
+		tail.Parent = wrap
+		UIHelpers.MakeCorner(tail, 6)
+		UIHelpers.MakeStroke(tail, Theme.Color.Outline, 2.4)
+	end
+
+	local body = Instance.new("Frame")
+	body.Size = UDim2.fromScale(1, 1)
+	body.BackgroundColor3 = mainCol
+	body.BorderSizePixel = 0
+	body.ZIndex = 12
+	body.Parent = wrap
+	UIHelpers.MakeCorner(body, 10)
+	UIHelpers.MakeStroke(body, Theme.Color.Outline, 2.8)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Name = "RibbonText"
+	lbl.Size = UDim2.new(1, -16, 1, -4)
+	lbl.Position = UDim2.fromOffset(8, 2)
+	lbl.BackgroundTransparency = 1
+	lbl.TextScaled = true
+	lbl.Text = text
+	lbl.ZIndex = 13
+	lbl.Parent = body
+	UIHelpers.ApplyGoldTitle(lbl)
+
+	local tc = Instance.new("UITextSizeConstraint")
+	tc.MinTextSize = 14
+	tc.MaxTextSize = 28
+	tc.Parent = lbl
+
+	return wrap
+end
+
+-- Cartoon Medieval Wooden Plank Panel (design.md §2.1 & §5.3)
 function UIHelpers.MakePanel(props: {
 	Name: string,
 	Size: UDim2,
@@ -86,20 +400,24 @@ function UIHelpers.MakePanel(props: {
 	Parent: Instance,
 	MinSize: Vector2?,
 	MaxSize: Vector2?,
+	Title: string?,
+	HasShopAwning: boolean?,
+	Compact: boolean?,
 }): Frame
+	-- Outer wood frame
 	local frame = Instance.new("Frame")
 	frame.Name = props.Name
 	frame.AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5)
 	frame.Size = props.Size
 	frame.Position = props.Position
-	frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	frame.BackgroundColor3 = Theme.Color.WoodMid
 	frame.BorderSizePixel = 0
 	frame.Visible = false
 	frame.Parent = props.Parent
 
-	UIHelpers.MakeCorner(frame, 16)
-	UIHelpers.MakeGradient(frame, Color3.fromRGB(28, 35, 56), Color3.fromRGB(15, 19, 31), 90)
-	UIHelpers.MakeStroke(frame, props.AccentColor or UIHelpers.Theme.BorderSubtle, 2)
+	UIHelpers.MakeCorner(frame, Theme.Radius.Medium)
+	UIHelpers.MakeGradient(frame, Theme.Color.WoodMid, Theme.Color.WoodDark, 90)
+	UIHelpers.MakeStroke(frame, Theme.Color.Outline, Theme.Stroke.Panel)
 
 	if props.MinSize or props.MaxSize then
 		local constraint = Instance.new("UISizeConstraint")
@@ -112,16 +430,63 @@ function UIHelpers.MakePanel(props: {
 		constraint.Parent = frame
 	end
 
-	-- Top accent sheen line
-	local accentBar = Instance.new("Frame")
-	accentBar.Name = "TopAccent"
-	accentBar.Size = UDim2.new(0.45, 0, 0, 3)
-	accentBar.AnchorPoint = Vector2.new(0.5, 0)
-	accentBar.Position = UDim2.fromScale(0.5, 0)
-	accentBar.BackgroundColor3 = props.AccentColor or UIHelpers.Theme.Sky
-	accentBar.BorderSizePixel = 0
-	accentBar.Parent = frame
-	UIHelpers.MakeCorner(accentBar, 2)
+	-- Inner warm parchment-wood face!
+	local innerFace = Instance.new("Frame")
+	innerFace.Name = "ParchmentFace"
+	innerFace.Size = UDim2.new(1, -14, 1, -14)
+	innerFace.Position = UDim2.fromOffset(7, 7)
+	innerFace.BackgroundColor3 = Theme.Color.WoodLight
+	innerFace.BorderSizePixel = 0
+	innerFace.ZIndex = 1
+	innerFace.Parent = frame
+	UIHelpers.MakeCorner(innerFace, 10)
+	UIHelpers.MakeGradient(
+		innerFace,
+		UIHelpers.Lighten(Theme.Color.WoodLight, 0.04),
+		Theme.Color.WoodLight,
+		90
+	)
+	UIHelpers.MakeStroke(innerFace, Theme.Color.WoodDark, 2, 0.25)
+
+	if not props.Compact then
+		-- 4 Metal Corner Brackets + Rivets + Leaf Sprigs!
+		addCornerMetalAndLeaf(frame, true, true)
+		addCornerMetalAndLeaf(frame, false, true)
+		addCornerMetalAndLeaf(frame, true, false)
+		addCornerMetalAndLeaf(frame, false, false)
+
+		-- Bottom Heart/Notch Red Ribbon accent!
+		local bottomRibbon = Instance.new("Frame")
+		bottomRibbon.Name = "BottomHeartRibbon"
+		bottomRibbon.AnchorPoint = Vector2.new(0.5, 0.5)
+		bottomRibbon.Size = UDim2.fromOffset(72, 16)
+		bottomRibbon.Position = UDim2.new(0.5, 0, 1, 2)
+		bottomRibbon.BackgroundColor3 = Theme.Color.Ribbon
+		bottomRibbon.BorderSizePixel = 0
+		bottomRibbon.ZIndex = 5
+		bottomRibbon.Parent = frame
+		UIHelpers.MakeCorner(bottomRibbon, 8)
+		UIHelpers.MakeStroke(bottomRibbon, Theme.Color.Outline, 2.2)
+
+		local gem = Instance.new("Frame")
+		gem.AnchorPoint = Vector2.new(0.5, 0.5)
+		gem.Size = UDim2.fromOffset(10, 10)
+		gem.Position = UDim2.fromScale(0.5, 0.5)
+		gem.Rotation = 45
+		gem.BackgroundColor3 = Theme.Color.Gold
+		gem.BorderSizePixel = 0
+		gem.ZIndex = 6
+		gem.Parent = bottomRibbon
+		UIHelpers.MakeStroke(gem, Theme.Color.Outline, 1.5)
+	end
+
+	if props.HasShopAwning then
+		addShopAwning(frame)
+	end
+
+	if props.Title then
+		UIHelpers.AddTitlePlaque(frame, props.Title, if props.HasShopAwning then 20 else 2)
+	end
 
 	local scale = Instance.new("UIScale")
 	scale.Name = "AnimScale"
@@ -135,12 +500,8 @@ function UIHelpers.AnimateOpen(frame: Frame)
 	frame.Visible = true
 	local scale = frame:FindFirstChild("AnimScale")
 	if scale and scale:IsA("UIScale") then
-		scale.Scale = 0.88
-		TweenService:Create(
-			scale,
-			TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-			{ Scale = 1 }
-		):Play()
+		scale.Scale = 0.82
+		Motion.Tween(scale, Motion.Preset.PanelOpen, { Scale = 1 })
 	end
 end
 
@@ -150,14 +511,9 @@ function UIHelpers.AnimateClose(frame: Frame)
 	end
 	local scale = frame:FindFirstChild("AnimScale")
 	if scale and scale:IsA("UIScale") then
-		local tw = TweenService:Create(
-			scale,
-			TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Scale = 0.92 }
-		)
-		tw:Play()
+		local tw = Motion.Tween(scale, Motion.Preset.PanelClose, { Scale = 0.9 })
 		tw.Completed:Once(function()
-			if scale.Scale < 0.96 then
+			if scale.Scale < 0.95 then
 				frame.Visible = false
 				scale.Scale = 1
 			end
@@ -169,54 +525,59 @@ end
 
 function UIHelpers.AttachButtonJuice(btn: GuiButton, baseColor: Color3?)
 	local origColor = baseColor or btn.BackgroundColor3
-	local hoverColor = UIHelpers.Lighten(origColor, 0.08)
-	local pressColor = UIHelpers.Darken(origColor, 0.08)
-	local tweenInfo = TweenInfo.new(0.10, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 	btn.MouseEnter:Connect(function()
 		local currentBase = btn:GetAttribute("BaseColor")
-		local target = if typeof(currentBase) == "Color3"
-			then UIHelpers.Lighten(currentBase, 0.08)
-			else hoverColor
-		TweenService:Create(btn, tweenInfo, { BackgroundColor3 = target }):Play()
+		local base = if typeof(currentBase) == "Color3" then currentBase else origColor
+		Motion.Tween(
+			btn,
+			Motion.Preset.ButtonHover,
+			{ BackgroundColor3 = UIHelpers.Lighten(base, 0.08) }
+		)
 	end)
 	btn.MouseLeave:Connect(function()
 		local currentBase = btn:GetAttribute("BaseColor")
-		local target = if typeof(currentBase) == "Color3" then currentBase else origColor
-		TweenService:Create(btn, tweenInfo, { BackgroundColor3 = target }):Play()
+		local base = if typeof(currentBase) == "Color3" then currentBase else origColor
+		Motion.Tween(btn, Motion.Preset.ButtonHover, { BackgroundColor3 = base })
 	end)
 	btn.MouseButton1Down:Connect(function()
 		local currentBase = btn:GetAttribute("BaseColor")
-		local target = if typeof(currentBase) == "Color3"
-			then UIHelpers.Darken(currentBase, 0.08)
-			else pressColor
-		TweenService
-			:Create(btn, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				BackgroundColor3 = target,
-			})
-			:Play()
+		local base = if typeof(currentBase) == "Color3" then currentBase else origColor
+		Motion.Tween(
+			btn,
+			Motion.Preset.ButtonPress,
+			{ BackgroundColor3 = UIHelpers.Darken(base, 0.10) }
+		)
 	end)
 	btn.MouseButton1Up:Connect(function()
 		local currentBase = btn:GetAttribute("BaseColor")
-		local target = if typeof(currentBase) == "Color3"
-			then UIHelpers.Lighten(currentBase, 0.08)
-			else hoverColor
-		TweenService:Create(btn, tweenInfo, { BackgroundColor3 = target }):Play()
+		local base = if typeof(currentBase) == "Color3" then currentBase else origColor
+		Motion.Tween(
+			btn,
+			Motion.Preset.ButtonRelease,
+			{ BackgroundColor3 = UIHelpers.Lighten(base, 0.06) }
+		)
 	end)
 end
 
+-- Cartoon Medieval Pill Button (NEVER puts UIGradient directly on TextButton so text stays 100% crisp!)
 function UIHelpers.MakeButton(props: {
 	Name: string,
 	Text: string,
 	Size: UDim2,
 	Position: UDim2?,
 	AnchorPoint: Vector2?,
-	Color: Color3,
+	Color: Color3?,
+	TextColor: Color3?,
 	TextSize: number?,
 	CornerRadius: number?,
 	NoJuice: boolean?,
+	ZIndex: number?,
 	Parent: Instance,
 }): TextButton
+	local fillCol = props.Color or Theme.Color.Cream
+	local isLightBg = (fillCol.R * 0.299 + fillCol.G * 0.587 + fillCol.B * 0.114) > 0.72
+
 	local btn = Instance.new("TextButton")
 	btn.Name = props.Name
 	btn.Text = props.Text
@@ -227,37 +588,45 @@ function UIHelpers.MakeButton(props: {
 	if props.AnchorPoint then
 		btn.AnchorPoint = props.AnchorPoint
 	end
-	btn.BackgroundColor3 = props.Color
-	btn:SetAttribute("BaseColor", props.Color)
+	btn.BackgroundColor3 = fillCol
+	btn:SetAttribute("BaseColor", fillCol)
 	btn.BorderSizePixel = 0
-	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	btn.TextStrokeColor3 = Color3.fromRGB(10, 14, 22)
-	btn.TextStrokeTransparency = 0.55
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = props.TextSize or 14
+	btn.TextColor3 = props.TextColor
+		or (if isLightBg then Theme.Color.TextDark else Theme.Color.Cream)
+	btn.Font = Theme.Font.Body
+	btn.TextSize = props.TextSize or 15
 	btn.TextWrapped = true
 	btn.AutoButtonColor = false
 	btn.ClipsDescendants = true
+	btn.ZIndex = props.ZIndex or 4
 	btn.Parent = props.Parent
 
-	UIHelpers.MakeCorner(btn, props.CornerRadius or 10)
-	UIHelpers.MakeStroke(btn, UIHelpers.Lighten(props.Color, 0.24), 1.6, 0.15)
+	UIHelpers.MakeCorner(btn, props.CornerRadius or 11)
+	UIHelpers.MakeStroke(btn, Theme.Color.Outline, 2.4)
 
+	if not isLightBg then
+		UIHelpers.OutlineText(btn, 1.6)
+	end
+
+	-- Soft top cartoon highlight band (flat cel highlight per design.md §2.1)
 	local sheen = Instance.new("Frame")
-	sheen.Name = "GlossSheen"
-	sheen.Size = UDim2.fromScale(1, 0.44)
-	sheen.Position = UDim2.fromScale(0, 0)
-	sheen.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	sheen.BackgroundTransparency = 0.90
+	sheen.Name = "CelHighlight"
+	sheen.Size = UDim2.new(1, -8, 0.36, 0)
+	sheen.Position = UDim2.fromOffset(4, 3)
+	sheen.BackgroundColor3 = Color3.new(1, 1, 1)
+	sheen.BackgroundTransparency = 0.84
 	sheen.BorderSizePixel = 0
+	sheen.ZIndex = btn.ZIndex
 	sheen.Parent = btn
+	UIHelpers.MakeCorner(sheen, 7)
 
 	if not props.NoJuice then
-		UIHelpers.AttachButtonJuice(btn)
+		UIHelpers.AttachButtonJuice(btn, fillCol)
 	end
 	return btn
 end
 
+-- Cartoon Medieval Wood-Framed Stat/Progress Bar (design.md §5.3)
 function UIHelpers.MakeProgressBar(
 	parent: Instance,
 	size: UDim2,
@@ -269,78 +638,156 @@ function UIHelpers.MakeProgressBar(
 	local bg = Instance.new("Frame")
 	bg.Size = size
 	bg.Position = position
-	bg.BackgroundColor3 = Color3.fromRGB(26, 32, 48)
+	bg.BackgroundColor3 = Theme.Color.WoodDark
 	bg.BorderSizePixel = 0
+	bg.ZIndex = 3
 	bg.Parent = parent
-	UIHelpers.MakeCorner(bg, 6)
-	UIHelpers.MakeStroke(bg, Color3.fromRGB(52, 64, 92), 1, 0.35)
+	UIHelpers.MakeCorner(bg, 8)
+	UIHelpers.MakeStroke(bg, Theme.Color.Outline, 2)
 
 	local clamped = math.clamp(ratio, 0, 1)
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(clamped, 1)
-	fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	fill.BackgroundColor3 = Color3.new(1, 1, 1)
 	fill.BorderSizePixel = 0
+	fill.ZIndex = 4
 	fill.Parent = bg
-	UIHelpers.MakeCorner(fill, 6)
+	UIHelpers.MakeCorner(fill, 7)
 	UIHelpers.MakeGradient(
 		fill,
-		UIHelpers.Lighten(fillColor, 0.12),
-		UIHelpers.Darken(fillColor, 0.1),
+		UIHelpers.Lighten(fillColor, 0.14),
+		UIHelpers.Darken(fillColor, 0.08),
 		90
 	)
+
+	-- Top glossy cel strip on fill
+	if clamped > 0.04 then
+		local gloss = Instance.new("Frame")
+		gloss.Size = UDim2.new(1, -6, 0.35, 0)
+		gloss.Position = UDim2.fromOffset(3, 2)
+		gloss.BackgroundColor3 = Color3.new(1, 1, 1)
+		gloss.BackgroundTransparency = 0.72
+		gloss.BorderSizePixel = 0
+		gloss.ZIndex = 5
+		gloss.Parent = fill
+		UIHelpers.MakeCorner(gloss, 4)
+	end
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundTransparency = 1
-	lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	lbl.TextStrokeTransparency = 0.55
-	lbl.Font = Enum.Font.GothamBold
-	lbl.TextSize = 11
+	lbl.TextColor3 = Theme.Color.Cream
+	lbl.Font = Theme.Font.Body
+	lbl.TextSize = 12
 	lbl.Text = labelText
+	lbl.ZIndex = 6
 	lbl.Parent = bg
+	if labelText ~= "" then
+		UIHelpers.OutlineText(lbl, 1.6)
+	end
 
 	return bg
 end
 
+-- Cartoon Medieval Currency Pill (Round emblem overlapping left of WoodDark pill — design.md §2.1 & §5.3)
 function UIHelpers.MakeBadgeChip(
 	parent: Instance,
 	name: string,
 	size: UDim2,
 	accent: Color3,
-	text: string
+	text: string,
+	glyph: string?
 ): (Frame, TextLabel)
 	local chip = Instance.new("Frame")
 	chip.Name = name
 	chip.Size = size
-	chip.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	chip.BackgroundColor3 = Theme.Color.WoodDark
 	chip.BorderSizePixel = 0
 	chip.Parent = parent
-	UIHelpers.MakeCorner(chip, 10)
-	UIHelpers.MakeGradient(chip, Color3.fromRGB(28, 35, 54), Color3.fromRGB(16, 21, 34), 90)
-	UIHelpers.MakeStroke(chip, accent, 1.5, 0.25)
+	UIHelpers.MakeCorner(chip, 14)
+	UIHelpers.MakeGradient(chip, Theme.Color.WoodDark, Theme.Color.WoodPanelInset, 90)
+	UIHelpers.MakeStroke(chip, Theme.Color.Outline, 2.6)
 
-	local dot = Instance.new("Frame")
-	dot.Size = UDim2.fromOffset(8, 8)
-	dot.AnchorPoint = Vector2.new(0, 0.5)
-	dot.Position = UDim2.new(0, 10, 0.5, 0)
-	dot.BackgroundColor3 = accent
-	dot.BorderSizePixel = 0
-	dot.Parent = chip
-	UIHelpers.MakeCorner(dot, 4)
+	local badge = Instance.new("Frame")
+	badge.Name = "Emblem"
+	badge.AnchorPoint = Vector2.new(0, 0.5)
+	badge.Size = UDim2.fromOffset(30, 30)
+	badge.Position = UDim2.new(0, 4, 0.5, 0)
+	badge.BackgroundColor3 = accent
+	badge.BorderSizePixel = 0
+	badge.ZIndex = 3
+	badge.Parent = chip
+	UIHelpers.MakeCorner(badge, 15)
+	UIHelpers.MakeStroke(badge, Theme.Color.Outline, 2.2)
+
+	local glyphLbl = Instance.new("TextLabel")
+	glyphLbl.Size = UDim2.fromScale(1, 1)
+	glyphLbl.BackgroundTransparency = 1
+	glyphLbl.TextColor3 = Theme.Color.Cream
+	glyphLbl.Font = Theme.Font.Title
+	glyphLbl.TextSize = 14
+	glyphLbl.Text = glyph or "★"
+	glyphLbl.ZIndex = 4
+	glyphLbl.Parent = badge
+	UIHelpers.OutlineText(glyphLbl, 1.5)
 
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(1, -26, 1, 0)
-	lbl.Position = UDim2.fromOffset(22, 0)
+	lbl.Size = UDim2.new(1, -44, 1, 0)
+	lbl.Position = UDim2.fromOffset(40, 0)
 	lbl.BackgroundTransparency = 1
-	lbl.TextColor3 = UIHelpers.Theme.TextMain
-	lbl.Font = Enum.Font.GothamBold
-	lbl.TextSize = 13
+	lbl.TextColor3 = Theme.Color.Cream
+	lbl.Font = Theme.Font.Body
+	lbl.TextSize = 14
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Text = text
+	lbl.ZIndex = 3
 	lbl.Parent = chip
+	UIHelpers.OutlineText(lbl, 1.6)
 
 	return chip, lbl
+end
+
+-- Wooden Item/Beast Plaque Card with Rarity Border & Corner Gem (design.md §3.2 & §5.3)
+function UIHelpers.MakeWoodCard(
+	parent: Instance,
+	height: number,
+	accentColor: Color3,
+	showRarityGem: boolean?
+): Frame
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -4, 0, height)
+	card.BackgroundColor3 = Theme.Color.WoodDark
+	card.BorderSizePixel = 0
+	card.ZIndex = 3
+	card.Parent = parent
+	UIHelpers.MakeCorner(card, 11)
+	UIHelpers.MakeGradient(card, Theme.Color.WoodDark, Theme.Color.WoodPanelInset, 90)
+	UIHelpers.MakeStroke(card, Theme.Color.Outline, 2.2)
+
+	local stripe = Instance.new("Frame")
+	stripe.Size = UDim2.new(0, 7, 1, -12)
+	stripe.Position = UDim2.fromOffset(6, 6)
+	stripe.BackgroundColor3 = accentColor
+	stripe.BorderSizePixel = 0
+	stripe.ZIndex = 4
+	stripe.Parent = card
+	UIHelpers.MakeCorner(stripe, 4)
+	UIHelpers.MakeStroke(stripe, Theme.Color.Outline, 1.4)
+
+	if showRarityGem then
+		local gem = Instance.new("Frame")
+		gem.Size = UDim2.fromOffset(10, 10)
+		gem.Position = UDim2.fromOffset(5, 5)
+		gem.Rotation = 45
+		gem.BackgroundColor3 = accentColor
+		gem.BorderSizePixel = 0
+		gem.ZIndex = 5
+		gem.Parent = card
+		UIHelpers.MakeStroke(gem, Theme.Color.Outline, 1.4)
+	end
+
+	return card
 end
 
 function UIHelpers.ClearChildren(container: Instance)

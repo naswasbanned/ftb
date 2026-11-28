@@ -1,10 +1,12 @@
 --!strict
+-- Cartoon Medieval Mystery Food Dispenser Modal (per design.md §2.1 & §5)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
+local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
+local Motion = require(Shared:WaitForChild("Motion") :: ModuleScript)
 local Foods = require(Shared:WaitForChild("Data"):WaitForChild("Foods") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local UIHelpers = require(script.Parent:WaitForChild("UIHelpers") :: ModuleScript)
@@ -18,165 +20,153 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 
 	local panel = UIHelpers.MakePanel({
 		Name = "FoodRollModal",
-		Size = UDim2.fromScale(0.56, 0.78),
+		Size = UDim2.fromScale(0.58, 0.78),
 		Position = UDim2.fromScale(0.5, 0.5),
-		AccentColor = UIHelpers.Theme.Amber,
-		MinSize = Vector2.new(440, 400),
-		MaxSize = Vector2.new(540, 470),
+		MinSize = Vector2.new(480, 420),
+		MaxSize = Vector2.new(580, 495),
+		Title = "FOOD DISPENSER",
 		Parent = screen,
 	})
 
-	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, -68, 0, 30)
-	title.Position = UDim2.fromOffset(18, 12)
-	title.BackgroundTransparency = 1
-	title.TextColor3 = UIHelpers.Theme.TextMain
-	title.Font = Enum.Font.GothamBlack
-	title.TextSize = 20
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Text = "MYSTERY FOOD DISPENSER"
-	title.Parent = panel
+	local controller = {}
+
+	UIHelpers.MakeCloseButton(panel, function()
+		controller.SetVisible(false)
+	end)
 
 	local subtitle = Instance.new("TextLabel")
-	subtitle.Size = UDim2.new(1, -68, 0, 16)
-	subtitle.Position = UDim2.fromOffset(18, 40)
+	subtitle.Size = UDim2.new(1, -44, 0, 20)
+	subtitle.Position = UDim2.fromOffset(22, 30)
 	subtitle.BackgroundTransparency = 1
-	subtitle.TextColor3 = UIHelpers.Theme.TextMuted
-	subtitle.Font = Enum.Font.GothamMedium
-	subtitle.TextSize = 11
-	subtitle.TextXAlignment = Enum.TextXAlignment.Left
-	subtitle.Text = "Common-Rare: Stats  |  Epic-Leg: Moves  |  Mythic-Secret: Ultimates"
+	subtitle.TextColor3 = Theme.Color.TextDark
+	subtitle.Font = Theme.Font.Body
+	subtitle.TextSize = 13
+	subtitle.Text = "Common-Rare: Stats  •  Epic-Leg: Moves  •  Mythic-Secret: Ultimates"
+	subtitle.ZIndex = 3
 	subtitle.Parent = panel
 
-	local closeBtn = UIHelpers.MakeButton({
-		Name = "CloseRoll",
-		Text = "X",
-		Size = UDim2.fromOffset(34, 34),
-		Position = UDim2.new(1, -46, 0, 12),
-		Color = UIHelpers.Theme.Crimson,
-		TextSize = 15,
-		Parent = panel,
-	})
-
-	-- Hero Reveal Stage with Spin Animation!
+	-- Hero Wooden Reveal Stage with Spin Animation!
 	local revealCard = Instance.new("Frame")
-	revealCard.Size = UDim2.new(1, -36, 0, 136)
-	revealCard.Position = UDim2.fromOffset(18, 64)
-	revealCard.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	revealCard.Size = UDim2.new(1, -44, 0, 134)
+	revealCard.Position = UDim2.fromOffset(22, 56)
+	revealCard.BackgroundColor3 = Theme.Color.WoodDark
 	revealCard.BorderSizePixel = 0
+	revealCard.ZIndex = 3
 	revealCard.Parent = panel
-	UIHelpers.MakeCorner(revealCard, 14)
-	UIHelpers.MakeGradient(revealCard, Color3.fromRGB(24, 30, 48), Color3.fromRGB(13, 17, 28), 90)
-	local revealStroke = UIHelpers.MakeStroke(revealCard, UIHelpers.Theme.BorderSubtle, 2.2)
+	UIHelpers.MakeCorner(revealCard, 13)
+	UIHelpers.MakeGradient(revealCard, Theme.Color.WoodDark, Theme.Color.BgDeep, 90)
+	local revealStroke = UIHelpers.MakeStroke(revealCard, Theme.Color.Outline, 2.8)
 
 	local revealScale = Instance.new("UIScale")
 	revealScale.Scale = 1
 	revealScale.Parent = revealCard
 
-	-- Rarity Pill Badge
 	local rarityPill = Instance.new("TextLabel")
-	rarityPill.Size = UDim2.fromOffset(160, 24)
+	rarityPill.Size = UDim2.fromOffset(175, 24)
 	rarityPill.AnchorPoint = Vector2.new(0.5, 0)
 	rarityPill.Position = UDim2.new(0.5, 0, 0, 12)
-	rarityPill.BackgroundColor3 = Color3.fromRGB(40, 48, 70)
-	rarityPill.TextColor3 = UIHelpers.Theme.TextMuted
-	rarityPill.Font = Enum.Font.GothamBlack
-	rarityPill.TextSize = 11
+	rarityPill.BackgroundColor3 = Theme.Color.Ribbon
+	rarityPill.TextColor3 = Theme.Color.Cream
+	rarityPill.Font = Theme.Font.Body
+	rarityPill.TextSize = 12
 	rarityPill.Text = "READY TO ROLL"
+	rarityPill.ZIndex = 4
 	rarityPill.Parent = revealCard
-	UIHelpers.MakeCorner(rarityPill, 12)
+	UIHelpers.MakeCorner(rarityPill, 11)
+	UIHelpers.MakeStroke(rarityPill, Theme.Color.Outline, 2)
+	UIHelpers.OutlineText(rarityPill, 1.4)
 
 	local revealName = Instance.new("TextLabel")
-	revealName.Size = UDim2.new(1, -24, 0, 36)
-	revealName.Position = UDim2.fromOffset(12, 42)
+	revealName.Size = UDim2.new(1, -24, 0, 38)
+	revealName.Position = UDim2.fromOffset(12, 40)
 	revealName.BackgroundTransparency = 1
-	revealName.TextColor3 = Color3.fromRGB(255, 255, 255)
-	revealName.Font = Enum.Font.GothamBlack
-	revealName.TextSize = 24
+	revealName.TextSize = 26
 	revealName.Text = "Mystery Dish"
+	revealName.ZIndex = 4
 	revealName.Parent = revealCard
+	UIHelpers.ApplyGoldTitle(revealName)
 
 	local revealDesc = Instance.new("TextLabel")
 	revealDesc.Size = UDim2.new(1, -28, 0, 44)
 	revealDesc.Position = UDim2.fromOffset(14, 82)
 	revealDesc.BackgroundTransparency = 1
-	revealDesc.TextColor3 = UIHelpers.Theme.TextMuted
-	revealDesc.Font = Enum.Font.GothamMedium
-	revealDesc.TextSize = 12
+	revealDesc.TextColor3 = Theme.Color.Cream
+	revealDesc.Font = Theme.Font.Body
+	revealDesc.TextSize = 13
 	revealDesc.TextWrapped = true
 	revealDesc.Text =
-		"Spin the dispenser to roll wild stat boosters, rare moves, and fun cosmetic dishes!"
+		"Spin the dispenser to roll stat boosters, elemental moves, and fun cosmetic dishes!"
+	revealDesc.ZIndex = 4
 	revealDesc.Parent = revealCard
+	UIHelpers.OutlineText(revealDesc, 1.4)
 
-	-- 3 Pity Progress Bars (Rare 10 / Epic 50 / Mythic 500)
 	local pityBox = Instance.new("Frame")
-	pityBox.Size = UDim2.new(1, -36, 0, 50)
-	pityBox.Position = UDim2.fromOffset(18, 210)
+	pityBox.Size = UDim2.new(1, -44, 0, 52)
+	pityBox.Position = UDim2.fromOffset(22, 198)
 	pityBox.BackgroundTransparency = 1
+	pityBox.ZIndex = 3
 	pityBox.Parent = panel
 
-	-- Big Tactile Roll Action Button
 	local rollActionBtn = UIHelpers.MakeButton({
 		Name = "DoRollBtn",
-		Text = "SPIN DISPENSER",
-		Size = UDim2.new(1, -36, 0, 50),
-		Position = UDim2.fromOffset(18, 266),
-		Color = UIHelpers.Theme.Emerald,
-		TextSize = 17,
+		Text = "SPIN DISPENSER!",
+		Size = UDim2.new(1, -44, 0, 50),
+		Position = UDim2.fromOffset(22, 256),
+		Color = Theme.Color.Leaf,
+		TextSize = 18,
 		CornerRadius = 12,
 		Parent = panel,
 	})
 
-	-- Transparent Odds Strip
 	local oddsFrame = Instance.new("Frame")
-	oddsFrame.Size = UDim2.new(1, -36, 1, -340)
-	oddsFrame.Position = UDim2.fromOffset(18, 326)
-	oddsFrame.BackgroundColor3 = UIHelpers.Theme.BgDeep
+	oddsFrame.Size = UDim2.new(1, -44, 1, -334)
+	oddsFrame.Position = UDim2.fromOffset(22, 314)
+	oddsFrame.BackgroundColor3 = Theme.Color.WoodPanelInset
 	oddsFrame.BorderSizePixel = 0
+	oddsFrame.ZIndex = 3
 	oddsFrame.Parent = panel
-	UIHelpers.MakeCorner(oddsFrame, 10)
-	UIHelpers.MakeStroke(oddsFrame, UIHelpers.Theme.BorderSubtle, 1, 0.45)
+	UIHelpers.MakeCorner(oddsFrame, 11)
+	UIHelpers.MakeStroke(oddsFrame, Theme.Color.Outline, 2.2)
 
 	local oddsHeader = Instance.new("TextLabel")
-	oddsHeader.Size = UDim2.new(1, -16, 0, 20)
+	oddsHeader.Size = UDim2.new(1, -18, 0, 20)
 	oddsHeader.Position = UDim2.fromOffset(10, 6)
 	oddsHeader.BackgroundTransparency = 1
-	oddsHeader.TextColor3 = UIHelpers.Theme.TextMuted
-	oddsHeader.Font = Enum.Font.GothamBold
-	oddsHeader.TextSize = 11
+	oddsHeader.TextColor3 = Theme.Color.Gold
+	oddsHeader.Font = Theme.Font.Body
+	oddsHeader.TextSize = 12
 	oddsHeader.TextXAlignment = Enum.TextXAlignment.Left
-	oddsHeader.Text = "TRANSPARENT ODDS  (Guaranteed Rare @10  •  Epic @50  •  Mythic @500)"
+	oddsHeader.Text = "TRANSPARENT ODDS  (Rare @10  •  Epic @50  •  Mythic @500)"
+	oddsHeader.ZIndex = 4
 	oddsHeader.Parent = oddsFrame
+	UIHelpers.OutlineText(oddsHeader, 1.4)
 
 	local oddsGrid = Instance.new("Frame")
 	oddsGrid.Size = UDim2.new(1, -16, 1, -30)
-	oddsGrid.Position = UDim2.fromOffset(8, 26)
+	oddsGrid.Position = UDim2.fromOffset(8, 28)
 	oddsGrid.BackgroundTransparency = 1
+	oddsGrid.ZIndex = 4
 	oddsGrid.Parent = oddsFrame
 
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(116, 36)
+	grid.CellSize = UDim2.fromOffset(118, 38)
 	grid.CellPadding = UDim2.fromOffset(6, 6)
 	grid.Parent = oddsGrid
 
 	for _, entry in Foods.RarityWeights do
-		local rc = Foods.RarityColors[entry.Rarity] or { 180, 180, 180 }
+		local rCol = Theme.Rarity[entry.Rarity] or Theme.Color.Cream
 		local pill = Instance.new("TextLabel")
-		pill.BackgroundColor3 = Color3.fromRGB(
-			math.floor(rc[1] * 0.24),
-			math.floor(rc[2] * 0.24),
-			math.floor(rc[3] * 0.24)
-		)
-		pill.TextColor3 = Color3.fromRGB(rc[1], rc[2], rc[3])
-		pill.Font = Enum.Font.GothamBold
-		pill.TextSize = 11
+		pill.BackgroundColor3 = Theme.Color.WoodDark
+		pill.TextColor3 = rCol
+		pill.Font = Theme.Font.Body
+		pill.TextSize = 12
 		pill.Text = string.format("%s\n%.2f%%", entry.Rarity, entry.Weight)
+		pill.ZIndex = 4
 		pill.Parent = oddsGrid
-		UIHelpers.MakeCorner(pill, 7)
-		UIHelpers.MakeStroke(pill, Color3.fromRGB(rc[1], rc[2], rc[3]), 1, 0.55)
+		UIHelpers.MakeCorner(pill, 8)
+		UIHelpers.MakeStroke(pill, rCol, 1.8)
+		UIHelpers.OutlineText(pill, 1.4)
 	end
-
-	local controller = {}
 
 	function controller.Refresh(data: PlayerProfile?)
 		if not data then
@@ -185,49 +175,54 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		UIHelpers.ClearChildren(pityBox)
 		UIHelpers.MakeProgressBar(
 			pityBox,
-			UDim2.new(0.32, 0, 0, 20),
+			UDim2.new(0.32, 0, 0, 22),
 			UDim2.fromOffset(0, 0),
 			data.PityCounters.Rare / 10,
-			UIHelpers.Theme.Sky,
+			Theme.Rarity.Rare,
 			string.format("Rare: %d / 10", data.PityCounters.Rare)
 		)
 		UIHelpers.MakeProgressBar(
 			pityBox,
-			UDim2.new(0.32, 0, 0, 20),
+			UDim2.new(0.32, 0, 0, 22),
 			UDim2.fromScale(0.34, 0),
 			data.PityCounters.Epic / 50,
-			UIHelpers.Theme.Violet,
+			Theme.Rarity.Epic,
 			string.format("Epic: %d / 50", data.PityCounters.Epic)
 		)
 		UIHelpers.MakeProgressBar(
 			pityBox,
-			UDim2.new(0.32, 0, 0, 20),
+			UDim2.new(0.32, 0, 0, 22),
 			UDim2.fromScale(0.68, 0),
 			(data.PityCounters.Mythic or 0) / 500,
-			Color3.fromRGB(255, 74, 126),
+			Theme.Rarity.Mythic,
 			string.format("Mythic: %d / 500", data.PityCounters.Mythic or 0)
 		)
 
 		local infoLbl = Instance.new("TextLabel")
-		infoLbl.Size = UDim2.new(1, 0, 0, 18)
-		infoLbl.Position = UDim2.fromOffset(0, 26)
+		infoLbl.Size = UDim2.new(1, 0, 0, 20)
+		infoLbl.Position = UDim2.fromOffset(0, 28)
 		infoLbl.BackgroundTransparency = 1
-		infoLbl.TextColor3 = UIHelpers.Theme.TextMuted
-		infoLbl.Font = Enum.Font.GothamMedium
-		infoLbl.TextSize = 12
+		infoLbl.TextColor3 = Theme.Color.TextDark
+		infoLbl.Font = Theme.Font.Body
+		infoLbl.TextSize = 13
 		infoLbl.Text = string.format(
 			"Free Rolls: %d / 10 (+1 every 30s)   •   Balance: %d Coins",
 			data.FreeRolls.Count,
 			data.Coins
 		)
+		infoLbl.ZIndex = 4
 		infoLbl.Parent = pityBox
 
 		if not rolling then
 			if data.FreeRolls.Count > 0 then
 				rollActionBtn.Text =
 					string.format("ROLL FOOD — FREE (%d Left)", data.FreeRolls.Count)
+				rollActionBtn.BackgroundColor3 = Theme.Color.Leaf
+				rollActionBtn:SetAttribute("BaseColor", Theme.Color.Leaf)
 			else
 				rollActionBtn.Text = "ROLL FOOD — 25 Coins"
+				rollActionBtn.BackgroundColor3 = Theme.Color.Gold
+				rollActionBtn:SetAttribute("BaseColor", Theme.Color.Gold)
 			end
 		end
 	end
@@ -244,10 +239,6 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		return panel.Visible
 	end
 
-	closeBtn.MouseButton1Click:Connect(function()
-		controller.SetVisible(false)
-	end)
-
 	rollActionBtn.MouseButton1Click:Connect(function()
 		if rolling then
 			return
@@ -259,41 +250,27 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		if res and res.Ok then
 			local finalFood = Foods.Catalog[res.FoodId]
 			if finalFood then
-				-- Crisp 0.45s slot-spin suspense reel before slam-reveal!
 				task.spawn(function()
 					for step = 1, 6 do
 						local randId = Foods.OrderedIds[math.random(1, #Foods.OrderedIds)]
 						local fake = Foods.Catalog[randId]
-						local frc = Foods.RarityColors[fake.Rarity] or { 200, 200, 200 }
-						local fcol = Color3.fromRGB(frc[1], frc[2], frc[3])
+						local fcol = Theme.Rarity[fake.Rarity] or Theme.Color.Cream
 						revealStroke.Color = fcol
 						rarityPill.Text = string.upper(fake.Rarity)
-						rarityPill.TextColor3 = fcol
 						revealName.Text = fake.Name
 						revealDesc.Text = "..."
 						task.wait(0.045 + step * 0.012)
 					end
 
-					-- Slam-reveal the real rolled food!
-					local rc = Foods.RarityColors[finalFood.Rarity] or { 255, 255, 255 }
-					local col = Color3.fromRGB(rc[1], rc[2], rc[3])
+					local col = Theme.Rarity[finalFood.Rarity] or Theme.Color.Gold
 					revealStroke.Color = col
-					rarityPill.BackgroundColor3 = Color3.fromRGB(
-						math.floor(rc[1] * 0.30),
-						math.floor(rc[2] * 0.30),
-						math.floor(rc[3] * 0.30)
-					)
-					rarityPill.TextColor3 = col
+					rarityPill.BackgroundColor3 = col
 					rarityPill.Text = string.upper(finalFood.Rarity) .. " FOOD"
 					revealName.Text = finalFood.Name
 					revealDesc.Text = finalFood.Description
 
-					revealScale.Scale = 1.09
-					TweenService:Create(
-						revealScale,
-						TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-						{ Scale = 1 }
-					):Play()
+					revealScale.Scale = 1.1
+					Motion.Tween(revealScale, Motion.Preset.StarPop, { Scale = 1 })
 
 					showToast(string.format("Rolled [%s] %s!", finalFood.Rarity, finalFood.Name))
 					rolling = false
@@ -301,6 +278,7 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				return
 			end
 		elseif res and res.Error then
+			Motion.ShakeHorizontal(rollActionBtn)
 			showToast(res.Error)
 		end
 		rolling = false

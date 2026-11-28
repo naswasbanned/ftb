@@ -1,10 +1,12 @@
 --!strict
+-- Cartoon Medieval Awning Shop Modal (per design.md §2.1 & §5.3–5.4)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
+local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
+local Motion = require(Shared:WaitForChild("Motion") :: ModuleScript)
 local Beasts = require(Shared:WaitForChild("Data"):WaitForChild("Beasts") :: ModuleScript)
 local Elements = require(Shared:WaitForChild("Data"):WaitForChild("Elements") :: ModuleScript)
 local ShopCatalog = require(Shared:WaitForChild("Data"):WaitForChild("ShopCatalog") :: ModuleScript)
@@ -41,62 +43,37 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 
 	local panel = UIHelpers.MakePanel({
 		Name = "ShopModalPanel",
-		Size = UDim2.fromScale(0.68, 0.80),
-		Position = UDim2.fromScale(0.5, 0.5),
-		AccentColor = UIHelpers.Theme.Violet,
-		MinSize = Vector2.new(520, 420),
-		MaxSize = Vector2.new(680, 515),
+		Size = UDim2.fromScale(0.68, 0.74),
+		Position = UDim2.fromScale(0.5, 0.48),
+		MinSize = Vector2.new(540, 420),
+		MaxSize = Vector2.new(700, 510),
+		Title = "BEAST MARKET & EGGS",
+		HasShopAwning = true,
 		Parent = screen,
 	})
 
-	local header = Instance.new("TextLabel")
-	header.Size = UDim2.new(1, -180, 0, 30)
-	header.Position = UDim2.fromOffset(18, 12)
-	header.BackgroundTransparency = 1
-	header.TextColor3 = UIHelpers.Theme.TextMain
-	header.Font = Enum.Font.GothamBlack
-	header.TextSize = 20
-	header.TextXAlignment = Enum.TextXAlignment.Left
-	header.Text = "SKY-ISLAND SHOP & EGGS"
-	header.Parent = panel
+	local controller = {}
 
-	local balanceLbl = Instance.new("TextLabel")
-	balanceLbl.Size = UDim2.fromOffset(170, 22)
-	balanceLbl.Position = UDim2.new(1, -224, 0, 18)
-	balanceLbl.BackgroundTransparency = 1
-	balanceLbl.TextColor3 = UIHelpers.Theme.Gold
-	balanceLbl.Font = Enum.Font.GothamBold
-	balanceLbl.TextSize = 12
-	balanceLbl.TextXAlignment = Enum.TextXAlignment.Right
-	balanceLbl.Text = "0 Coins  •  0 Catalysts"
-	balanceLbl.Parent = panel
+	UIHelpers.MakeCloseButton(panel, function()
+		controller.SetVisible(false)
+	end)
 
-	local closeBtn = UIHelpers.MakeButton({
-		Name = "CloseShop",
-		Text = "X",
-		Size = UDim2.fromOffset(34, 34),
-		Position = UDim2.new(1, -46, 0, 12),
-		Color = UIHelpers.Theme.Crimson,
-		TextSize = 15,
-		Parent = panel,
-	})
-
-	local subtitle = Instance.new("TextLabel")
-	subtitle.Size = UDim2.new(1, -36, 0, 16)
-	subtitle.Position = UDim2.fromOffset(18, 42)
-	subtitle.BackgroundTransparency = 1
-	subtitle.TextColor3 = UIHelpers.Theme.TextMuted
-	subtitle.Font = Enum.Font.GothamMedium
-	subtitle.TextSize = 11
-	subtitle.TextXAlignment = Enum.TextXAlignment.Left
-	subtitle.Text =
-		"Hatch Biome Eggs on your Plot Nest  •  Boost your 3v3 squad  •  Roll Special Event Beasts"
-	subtitle.Parent = panel
+	local balanceBar = Instance.new("TextLabel")
+	balanceBar.Size = UDim2.new(1, -44, 0, 22)
+	balanceBar.Position = UDim2.fromOffset(22, 46)
+	balanceBar.BackgroundTransparency = 1
+	balanceBar.TextColor3 = Theme.Color.TextDark
+	balanceBar.Font = Theme.Font.Body
+	balanceBar.TextSize = 14
+	balanceBar.Text = "0 Coins  •  0 Catalysts  •  Hatch Biome Eggs & Buff Your 3v3 Squad!"
+	balanceBar.ZIndex = 3
+	balanceBar.Parent = panel
 
 	local tabRow = Instance.new("Frame")
-	tabRow.Size = UDim2.new(1, -36, 0, 38)
-	tabRow.Position = UDim2.fromOffset(18, 64)
+	tabRow.Size = UDim2.new(1, -44, 0, 38)
+	tabRow.Position = UDim2.fromOffset(22, 72)
 	tabRow.BackgroundTransparency = 1
+	tabRow.ZIndex = 3
 	tabRow.Parent = panel
 
 	local tabLayout = Instance.new("UIListLayout")
@@ -106,16 +83,18 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	tabLayout.Parent = tabRow
 
 	local bodyScroll = Instance.new("ScrollingFrame")
-	bodyScroll.Size = UDim2.new(1, -36, 1, -124)
-	bodyScroll.Position = UDim2.fromOffset(18, 110)
-	bodyScroll.BackgroundColor3 = UIHelpers.Theme.BgDeep
+	bodyScroll.Size = UDim2.new(1, -44, 1, -138)
+	bodyScroll.Position = UDim2.fromOffset(22, 118)
+	bodyScroll.BackgroundColor3 = Theme.Color.WoodPanelInset
 	bodyScroll.BorderSizePixel = 0
 	bodyScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	bodyScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-	bodyScroll.ScrollBarThickness = 5
+	bodyScroll.ScrollBarThickness = 6
+	bodyScroll.ScrollBarImageColor3 = Theme.Color.Gold
+	bodyScroll.ZIndex = 3
 	bodyScroll.Parent = panel
-	UIHelpers.MakeCorner(bodyScroll, 10)
-	UIHelpers.MakeStroke(bodyScroll, UIHelpers.Theme.BorderSubtle, 1, 0.45)
+	UIHelpers.MakeCorner(bodyScroll, 11)
+	UIHelpers.MakeStroke(bodyScroll, Theme.Color.Outline, 2.2)
 
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 10)
@@ -125,38 +104,15 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	pad.Parent = bodyScroll
 
 	local bodyLayout = Instance.new("UIListLayout")
+	bodyLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	bodyLayout.Padding = UDim.new(0, 10)
 	bodyLayout.Parent = bodyScroll
 
 	local tabButtons: { [string]: TextButton } = {}
-	local controller = {}
-
-	-- Live Egg Timer refs for 1-second refresh without rebuilding the entire scroll list
 	local activeEggCountdownLbl: TextLabel? = nil
 	local activeEggReadyAt: number? = nil
-	local activeEggName: string = ""
+	local activeEggName = ""
 	local activeEggWasReady = false
-
-	local function makeCard(height: number, accent: Color3): Frame
-		local card = Instance.new("Frame")
-		card.Size = UDim2.new(1, -4, 0, height)
-		card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		card.BorderSizePixel = 0
-		card.Parent = bodyScroll
-		UIHelpers.MakeCorner(card, 11)
-		UIHelpers.MakeGradient(card, Color3.fromRGB(30, 38, 58), Color3.fromRGB(20, 25, 40), 90)
-		UIHelpers.MakeStroke(card, accent, 1.4, 0.4)
-
-		local stripe = Instance.new("Frame")
-		stripe.Size = UDim2.new(0, 5, 1, -14)
-		stripe.Position = UDim2.fromOffset(6, 7)
-		stripe.BackgroundColor3 = accent
-		stripe.BorderSizePixel = 0
-		stripe.Parent = card
-		UIHelpers.MakeCorner(stripe, 3)
-
-		return card
-	end
 
 	function controller.Refresh(data: PlayerProfile?)
 		cachedData = data or cachedData
@@ -165,22 +121,25 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			return
 		end
 
-		balanceLbl.Text = string.format(
-			"%d Coins  •  %d Catalysts",
+		balanceBar.Text = string.format(
+			"%d Coins   •   %d Catalysts   •   Hatch Biome Eggs & Buff Your 3v3 Squad!",
 			profile.Coins,
 			profile.EvolutionCatalysts or 0
 		)
 
 		for id, btn in tabButtons do
-			local stroke = btn:FindFirstChildOfClass("UIStroke")
 			local active = (activeTab == id)
-			local col = if active then UIHelpers.Theme.Violet else Color3.fromRGB(46, 54, 76)
+			local col = if active then Theme.Color.Gold else Theme.Color.WoodDark
 			btn.BackgroundColor3 = col
 			btn:SetAttribute("BaseColor", col)
-			if stroke then
-				stroke.Color = if active
-					then UIHelpers.Lighten(col, 0.28)
-					else Color3.fromRGB(72, 84, 114)
+			btn.TextColor3 = if active then Theme.Color.TextDark else Theme.Color.Cream
+			for _, child in btn:GetChildren() do
+				if
+					child:IsA("UIStroke")
+					and child.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual
+				then
+					child.Enabled = not active
+				end
 			end
 		end
 
@@ -189,55 +148,62 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		activeEggWasReady = false
 		UIHelpers.ClearChildren(bodyScroll)
 
+		local order = 0
+		local function nextOrder(): number
+			order += 1
+			return order
+		end
+
 		if activeTab == "Eggs" then
-			-- Incubator Nest Status Card
 			local activeEgg = profile.ActiveEgg
 			local eggDef = if activeEgg then ShopCatalog.Eggs[activeEgg.EggId] else nil
 			local remaining = if activeEgg then activeEgg.ReadyAtTimestamp - os.time() else 0
 			local isReady = activeEgg ~= nil and remaining <= 0
 
-			local nestCard = makeCard(
+			local nestCard = UIHelpers.MakeWoodCard(
+				bodyScroll,
 				76,
 				if isReady
-					then UIHelpers.Theme.Emerald
-					elseif activeEgg then UIHelpers.Theme.Gold
-					else UIHelpers.Theme.Sky
+					then Theme.Color.Success
+					elseif activeEgg then Theme.Color.Gold
+					else Theme.Color.Energy,
+				false
 			)
+			nestCard.LayoutOrder = nextOrder()
 
 			local nestTitle = Instance.new("TextLabel")
-			nestTitle.Size = UDim2.new(1, -172, 0, 24)
-			nestTitle.Position = UDim2.fromOffset(18, 10)
+			nestTitle.Size = UDim2.new(1, -176, 0, 24)
+			nestTitle.Position = UDim2.fromOffset(20, 10)
 			nestTitle.BackgroundTransparency = 1
-			nestTitle.TextColor3 = if isReady
-				then UIHelpers.Theme.Emerald
-				else UIHelpers.Theme.TextMain
-			nestTitle.Font = Enum.Font.GothamBlack
-			nestTitle.TextSize = 15
+			nestTitle.TextColor3 = if isReady then Theme.Color.Success else Theme.Color.Gold
+			nestTitle.Font = Theme.Font.Body
+			nestTitle.TextSize = 16
 			nestTitle.TextXAlignment = Enum.TextXAlignment.Left
 			nestTitle.Text = if eggDef
 				then "PLOT EGG NEST: " .. eggDef.Name
 				else "PLOT EGG NEST: Empty"
+			nestTitle.ZIndex = 4
 			nestTitle.Parent = nestCard
+			UIHelpers.OutlineText(nestTitle, 1.8)
 
 			local nestSub = Instance.new("TextLabel")
-			nestSub.Size = UDim2.new(1, -172, 0, 32)
-			nestSub.Position = UDim2.fromOffset(18, 36)
+			nestSub.Size = UDim2.new(1, -176, 0, 34)
+			nestSub.Position = UDim2.fromOffset(20, 36)
 			nestSub.BackgroundTransparency = 1
-			nestSub.TextColor3 = UIHelpers.Theme.TextMuted
-			nestSub.Font = Enum.Font.GothamBold
-			nestSub.TextSize = 12
+			nestSub.TextColor3 = Theme.Color.Cream
+			nestSub.Font = Theme.Font.Body
+			nestSub.TextSize = 13
 			nestSub.TextWrapped = true
 			nestSub.TextXAlignment = Enum.TextXAlignment.Left
+			nestSub.ZIndex = 4
 			if eggDef and activeEgg then
 				if isReady then
-					nestSub.TextColor3 = UIHelpers.Theme.Emerald
+					nestSub.TextColor3 = Theme.Color.Success
 					nestSub.Text =
-						"Your egg is glowing and ready! Hatch it now or click it on your Plot!"
+						"Your egg is glowing and ready! Hatch now or click it on your Plot!"
 				else
-					nestSub.Text = string.format(
-						"Incubating on your Plot Egg Hatching Nest — Ready in %ds...",
-						remaining
-					)
+					nestSub.Text =
+						string.format("Incubating on your Plot Nest — Ready in %ds...", remaining)
 				end
 				activeEggCountdownLbl = nestSub
 				activeEggReadyAt = activeEgg.ReadyAtTimestamp
@@ -247,18 +213,16 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				nestSub.Text = "Buy a Biome Egg below to incubate a new Beast in 3D on your Plot!"
 			end
 			nestSub.Parent = nestCard
+			UIHelpers.OutlineText(nestSub, 1.4)
 
 			if activeEgg then
 				local hatchBtn = UIHelpers.MakeButton({
 					Name = "HatchNowBtn",
-					Text = if isReady
-						then "HATCH EGG NOW!"
-						else string.format("Wait %ds", remaining),
-					Size = UDim2.fromOffset(144, 44),
-					Position = UDim2.new(1, -156, 0.5, -22),
-					Color = if isReady then UIHelpers.Theme.Emerald else Color3.fromRGB(52, 60, 82),
-					TextSize = 13,
-					CornerRadius = 10,
+					Text = if isReady then "HATCH NOW!" else string.format("Wait %ds", remaining),
+					Size = UDim2.fromOffset(142, 44),
+					Position = UDim2.new(1, -154, 0.5, -22),
+					Color = if isReady then Theme.Color.Leaf else Theme.Color.MetalDark,
+					TextSize = 14,
 					Parent = nestCard,
 				})
 				hatchBtn.MouseButton1Click:Connect(function()
@@ -269,47 +233,52 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				end)
 			end
 
-			-- Biome Egg Catalog Cards
 			for _, eggId in ShopCatalog.EggOrder do
 				local def = ShopCatalog.Eggs[eggId]
 				if not def then
 					continue
 				end
 				local col = Color3.fromRGB(def.Color[1], def.Color[2], def.Color[3])
-				local card = makeCard(92, col)
+				local card = UIHelpers.MakeWoodCard(bodyScroll, 96, col, true)
+				card.LayoutOrder = nextOrder()
 
 				local nameLbl = Instance.new("TextLabel")
-				nameLbl.Size = UDim2.new(1, -162, 0, 24)
-				nameLbl.Position = UDim2.fromOffset(18, 8)
+				nameLbl.Size = UDim2.new(1, -166, 0, 24)
+				nameLbl.Position = UDim2.fromOffset(22, 8)
 				nameLbl.BackgroundTransparency = 1
-				nameLbl.TextColor3 = UIHelpers.Theme.TextMain
-				nameLbl.Font = Enum.Font.GothamBlack
-				nameLbl.TextSize = 15
+				nameLbl.TextColor3 = Theme.Color.Cream
+				nameLbl.Font = Theme.Font.Body
+				nameLbl.TextSize = 16
 				nameLbl.TextXAlignment = Enum.TextXAlignment.Left
 				nameLbl.Text = string.format("%s  (%ds Hatch)", def.Name, def.HatchSeconds)
+				nameLbl.ZIndex = 4
 				nameLbl.Parent = card
+				UIHelpers.OutlineText(nameLbl, 1.8)
 
 				local descLbl = Instance.new("TextLabel")
-				descLbl.Size = UDim2.new(1, -162, 0, 18)
-				descLbl.Position = UDim2.fromOffset(18, 33)
+				descLbl.Size = UDim2.new(1, -166, 0, 18)
+				descLbl.Position = UDim2.fromOffset(22, 34)
 				descLbl.BackgroundTransparency = 1
-				descLbl.TextColor3 = UIHelpers.Theme.Gold
-				descLbl.Font = Enum.Font.GothamBold
-				descLbl.TextSize = 11
+				descLbl.TextColor3 = Theme.Color.Gold
+				descLbl.Font = Theme.Font.Body
+				descLbl.TextSize = 12
 				descLbl.TextXAlignment = Enum.TextXAlignment.Left
 				descLbl.Text = def.Description
+				descLbl.ZIndex = 4
 				descLbl.Parent = card
+				UIHelpers.OutlineText(descLbl, 1.4)
 
 				local oddsLbl = Instance.new("TextLabel")
-				oddsLbl.Size = UDim2.new(1, -162, 0, 32)
-				oddsLbl.Position = UDim2.fromOffset(18, 53)
+				oddsLbl.Size = UDim2.new(1, -166, 0, 34)
+				oddsLbl.Position = UDim2.fromOffset(22, 54)
 				oddsLbl.BackgroundTransparency = 1
-				oddsLbl.TextColor3 = UIHelpers.Theme.TextMuted
-				oddsLbl.Font = Enum.Font.GothamMedium
+				oddsLbl.TextColor3 = Theme.Color.WoodLight
+				oddsLbl.Font = Theme.Font.Body
 				oddsLbl.TextSize = 11
 				oddsLbl.TextWrapped = true
 				oddsLbl.TextXAlignment = Enum.TextXAlignment.Left
 				oddsLbl.Text = "Odds: " .. formatPoolOdds(def.Pool)
+				oddsLbl.ZIndex = 4
 				oddsLbl.Parent = card
 
 				local canBuy = (profile.ActiveEgg == nil) and (profile.Coins >= def.CostCoins)
@@ -318,15 +287,17 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					Text = if profile.ActiveEgg ~= nil
 						then "Nest Busy"
 						else string.format("Buy\n%d Coins", def.CostCoins),
-					Size = UDim2.fromOffset(118, 48),
-					Position = UDim2.new(1, -130, 0.5, -24),
-					Color = if canBuy then UIHelpers.Theme.Emerald else Color3.fromRGB(54, 62, 82),
-					TextSize = 12,
-					CornerRadius = 10,
+					Size = UDim2.fromOffset(122, 48),
+					Position = UDim2.new(1, -134, 0.5, -24),
+					Color = if canBuy then Theme.Color.Leaf else Theme.Color.MetalDark,
+					TextSize = 13,
 					Parent = card,
 				})
 				buyBtn.MouseButton1Click:Connect(function()
 					local res = Remotes.GetFunction(Remotes.Functions.BuyEgg):InvokeServer(def.Id)
+					if res and not res.Ok then
+						Motion.ShakeHorizontal(buyBtn)
+					end
 					if res and res.Message then
 						showToast(res.Message)
 					end
@@ -336,23 +307,25 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			local activeList = profile.ActiveTreatments or {}
 			local totals = ShopCatalog.ComputeTreatmentTotals(activeList)
 
-			local sumCard = makeCard(
-				62,
-				if #activeList > 0 then UIHelpers.Theme.Emerald else UIHelpers.Theme.Amber
+			local sumCard = UIHelpers.MakeWoodCard(
+				bodyScroll,
+				64,
+				if #activeList > 0 then Theme.Color.Success else Theme.Color.Gold,
+				false
 			)
+			sumCard.LayoutOrder = nextOrder()
+
 			local sumTitle = Instance.new("TextLabel")
-			sumTitle.Size = UDim2.new(1, -28, 0, 22)
-			sumTitle.Position = UDim2.fromOffset(18, 8)
+			sumTitle.Size = UDim2.new(1, -30, 0, 22)
+			sumTitle.Position = UDim2.fromOffset(20, 8)
 			sumTitle.BackgroundTransparency = 1
-			sumTitle.TextColor3 = if #activeList > 0
-				then UIHelpers.Theme.Emerald
-				else UIHelpers.Theme.Gold
-			sumTitle.Font = Enum.Font.GothamBlack
+			sumTitle.TextColor3 = if #activeList > 0 then Theme.Color.Success else Theme.Color.Gold
+			sumTitle.Font = Theme.Font.Body
 			sumTitle.TextSize = 14
 			sumTitle.TextXAlignment = Enum.TextXAlignment.Left
 			sumTitle.Text = if #activeList > 0
 				then string.format(
-					"ACTIVE SQUAD BOOSTS:  +%d HP  •  +%d ATK  •  +%d DEF  •  +%d SPD  •  +%d%% CRIT",
+					"ACTIVE BOOSTS: +%d HP • +%d ATK • +%d DEF • +%d SPD • +%d%% CRIT",
 					totals.HP,
 					totals.ATK,
 					totals.DEF,
@@ -360,18 +333,20 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					totals.CRIT
 				)
 				else "NO PRE-BATTLE TREATMENTS ACTIVE"
+			sumTitle.ZIndex = 4
 			sumTitle.Parent = sumCard
+			UIHelpers.OutlineText(sumTitle, 1.6)
 
 			local sumSub = Instance.new("TextLabel")
-			sumSub.Size = UDim2.new(1, -28, 0, 22)
-			sumSub.Position = UDim2.fromOffset(18, 32)
+			sumSub.Size = UDim2.new(1, -30, 0, 24)
+			sumSub.Position = UDim2.fromOffset(20, 32)
 			sumSub.BackgroundTransparency = 1
-			sumSub.TextColor3 = UIHelpers.Theme.TextMuted
-			sumSub.Font = Enum.Font.GothamMedium
-			sumSub.TextSize = 11
+			sumSub.TextColor3 = Theme.Color.Cream
+			sumSub.Font = Theme.Font.Body
+			sumSub.TextSize = 12
 			sumSub.TextXAlignment = Enum.TextXAlignment.Left
-			sumSub.Text =
-				"Treatments buff every Beast in your 3v3 squad and automatically run out after 3 battles."
+			sumSub.Text = "Treatments buff every Beast in your 3v3 squad and last for 3 battles."
+			sumSub.ZIndex = 4
 			sumSub.Parent = sumCard
 
 			local activeMap: { [string]: number } = {}
@@ -385,32 +360,40 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					continue
 				end
 				local left = activeMap[def.Id]
-				local card =
-					makeCard(74, if left then UIHelpers.Theme.Emerald else UIHelpers.Theme.Amber)
+				local card = UIHelpers.MakeWoodCard(
+					bodyScroll,
+					76,
+					if left then Theme.Color.Success else Theme.Color.Gold,
+					true
+				)
+				card.LayoutOrder = nextOrder()
 
 				local titleLbl = Instance.new("TextLabel")
-				titleLbl.Size = UDim2.new(1, -156, 0, 24)
-				titleLbl.Position = UDim2.fromOffset(18, 10)
+				titleLbl.Size = UDim2.new(1, -162, 0, 24)
+				titleLbl.Position = UDim2.fromOffset(22, 10)
 				titleLbl.BackgroundTransparency = 1
-				titleLbl.TextColor3 = UIHelpers.Theme.TextMain
-				titleLbl.Font = Enum.Font.GothamBlack
-				titleLbl.TextSize = 15
+				titleLbl.TextColor3 = Theme.Color.Cream
+				titleLbl.Font = Theme.Font.Body
+				titleLbl.TextSize = 16
 				titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 				titleLbl.Text = if left
-					then string.format("%s   [ACTIVE: %d battles left]", def.Name, left)
-					else string.format("%s   (%d Battles)", def.Name, def.BattlesDuration)
+					then string.format("%s  [ACTIVE: %d left]", def.Name, left)
+					else string.format("%s  (%d Battles)", def.Name, def.BattlesDuration)
+				titleLbl.ZIndex = 4
 				titleLbl.Parent = card
+				UIHelpers.OutlineText(titleLbl, 1.8)
 
 				local descLbl = Instance.new("TextLabel")
-				descLbl.Size = UDim2.new(1, -156, 0, 30)
-				descLbl.Position = UDim2.fromOffset(18, 36)
+				descLbl.Size = UDim2.new(1, -162, 0, 30)
+				descLbl.Position = UDim2.fromOffset(22, 38)
 				descLbl.BackgroundTransparency = 1
-				descLbl.TextColor3 = UIHelpers.Theme.TextMuted
-				descLbl.Font = Enum.Font.GothamMedium
+				descLbl.TextColor3 = Theme.Color.WoodLight
+				descLbl.Font = Theme.Font.Body
 				descLbl.TextSize = 12
 				descLbl.TextWrapped = true
 				descLbl.TextXAlignment = Enum.TextXAlignment.Left
 				descLbl.Text = def.Description
+				descLbl.ZIndex = 4
 				descLbl.Parent = card
 
 				local canAfford = profile.Coins >= def.CostCoins
@@ -421,37 +404,35 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 						if left then "Refresh" else "Apply",
 						def.CostCoins
 					),
-					Size = UDim2.fromOffset(124, 44),
-					Position = UDim2.new(1, -136, 0.5, -22),
-					Color = if canAfford then UIHelpers.Theme.Amber else Color3.fromRGB(54, 62, 82),
-					TextSize = 12,
-					CornerRadius = 10,
+					Size = UDim2.fromOffset(124, 46),
+					Position = UDim2.new(1, -136, 0.5, -23),
+					Color = if canAfford then Theme.Color.Gold else Theme.Color.MetalDark,
+					TextSize = 13,
 					Parent = card,
 				})
 				buyBtn.MouseButton1Click:Connect(function()
 					local res = Remotes.GetFunction(Remotes.Functions.BuyTreatment)
 						:InvokeServer(def.Id)
+					if res and not res.Ok then
+						Motion.ShakeHorizontal(buyBtn)
+					end
 					if res and res.Message then
 						showToast(res.Message)
 					end
 				end)
 			end
 		elseif activeTab == "Event" then
-			-- Hero Reveal Card
 			local revealCard = Instance.new("Frame")
-			revealCard.Size = UDim2.new(1, -4, 0, 122)
-			revealCard.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			revealCard.LayoutOrder = nextOrder()
+			revealCard.Size = UDim2.new(1, -4, 0, 120)
+			revealCard.BackgroundColor3 = Theme.Color.WoodDark
 			revealCard.BorderSizePixel = 0
+			revealCard.ZIndex = 4
 			revealCard.Parent = bodyScroll
-			UIHelpers.MakeCorner(revealCard, 13)
-			UIHelpers.MakeGradient(
-				revealCard,
-				Color3.fromRGB(36, 24, 60),
-				Color3.fromRGB(16, 14, 30),
-				90
-			)
+			UIHelpers.MakeCorner(revealCard, 12)
+			UIHelpers.MakeGradient(revealCard, Theme.Color.WoodDark, Theme.Color.BgDeep, 90)
 
-			local revealColor = UIHelpers.Theme.Violet
+			local revealColor = Theme.Rarity.Epic
 			local badgeText = "EVENT & META BEAST SHRINE"
 			local mainText = "Summon a Rare or ★ Special Beast!"
 			local subText =
@@ -462,14 +443,14 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				if sp then
 					local ec = Elements.Colors[sp.Element] or sp.Color
 					revealColor = if sp.IsSpecial
-						then UIHelpers.Theme.Gold
+						then Theme.Color.Gold
 						else Color3.fromRGB(ec[1], ec[2], ec[3])
 					badgeText = if sp.IsSpecial
 						then "★ SPECIAL BEAST SUMMONED! ★"
 						else string.upper(sp.Element) .. " BEAST SUMMONED!"
 					mainText = sp.Name
 					subText = string.format(
-						"[%s]  •  Base HP %d  •  ATK %d  •  DEF %d  •  SPD %d",
+						"[%s]  •  HP %d  •  ATK %d  •  DEF %d  •  SPD %d",
 						sp.Element,
 						sp.BaseStats.HP,
 						sp.BaseStats.ATK,
@@ -479,58 +460,61 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				end
 			end
 
-			UIHelpers.MakeStroke(revealCard, revealColor, 2.2)
+			UIHelpers.MakeStroke(revealCard, revealColor, 2.8)
 
 			local revealScale = Instance.new("UIScale")
 			revealScale.Scale = 1
 			revealScale.Parent = revealCard
 
 			local pill = Instance.new("TextLabel")
-			pill.Size = UDim2.fromOffset(230, 22)
+			pill.Size = UDim2.fromOffset(250, 24)
 			pill.AnchorPoint = Vector2.new(0.5, 0)
-			pill.Position = UDim2.new(0.5, 0, 0, 12)
-			pill.BackgroundColor3 = Color3.fromRGB(48, 36, 78)
-			pill.TextColor3 = revealColor
-			pill.Font = Enum.Font.GothamBlack
-			pill.TextSize = 11
+			pill.Position = UDim2.new(0.5, 0, 0, 10)
+			pill.BackgroundColor3 = Theme.Color.Ribbon
+			pill.TextColor3 = Theme.Color.Cream
+			pill.Font = Theme.Font.Body
+			pill.TextSize = 12
 			pill.Text = badgeText
+			pill.ZIndex = 5
 			pill.Parent = revealCard
-			UIHelpers.MakeCorner(pill, 11)
+			UIHelpers.MakeCorner(pill, 10)
+			UIHelpers.MakeStroke(pill, Theme.Color.Outline, 2)
+			UIHelpers.OutlineText(pill, 1.4)
 
 			local nameLbl = Instance.new("TextLabel")
 			nameLbl.Size = UDim2.new(1, -24, 0, 36)
-			nameLbl.Position = UDim2.fromOffset(12, 40)
+			nameLbl.Position = UDim2.fromOffset(12, 38)
 			nameLbl.BackgroundTransparency = 1
-			nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-			nameLbl.Font = Enum.Font.GothamBlack
-			nameLbl.TextSize = 22
+			nameLbl.TextSize = 24
 			nameLbl.Text = mainText
+			nameLbl.ZIndex = 5
 			nameLbl.Parent = revealCard
+			UIHelpers.ApplyGoldTitle(nameLbl)
 
 			local subLbl = Instance.new("TextLabel")
 			subLbl.Size = UDim2.new(1, -28, 0, 36)
 			subLbl.Position = UDim2.fromOffset(14, 78)
 			subLbl.BackgroundTransparency = 1
-			subLbl.TextColor3 = UIHelpers.Theme.TextMuted
-			subLbl.Font = Enum.Font.GothamMedium
+			subLbl.TextColor3 = Theme.Color.Cream
+			subLbl.Font = Theme.Font.Body
 			subLbl.TextSize = 12
 			subLbl.TextWrapped = true
 			subLbl.Text = subText
+			subLbl.ZIndex = 5
 			subLbl.Parent = revealCard
 
-			-- Special Beast Pity Progress Bar
 			local pity = profile.EventBeastPity or 0
 			local pityLimit = ShopCatalog.EVENT_BEAST_PITY_LIMIT
-			UIHelpers.MakeProgressBar(
+			local pityBar = UIHelpers.MakeProgressBar(
 				bodyScroll,
-				UDim2.new(1, -4, 0, 24),
+				UDim2.new(1, -4, 0, 26),
 				UDim2.fromOffset(0, 0),
 				pity / math.max(1, pityLimit),
-				UIHelpers.Theme.Violet,
+				Theme.Rarity.Epic,
 				string.format("★ Guaranteed Special Beast Pity: %d / %d", pity, pityLimit)
 			)
+			pityBar.LayoutOrder = nextOrder()
 
-			-- Roll Event Beast Button
 			local canAfford = profile.Coins >= ShopCatalog.EVENT_BEAST_ROLL_COST
 			local rollBtn = UIHelpers.MakeButton({
 				Name = "RollEventBeastBtn",
@@ -540,12 +524,12 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 						"SUMMON EVENT BEAST — %d Coins",
 						ShopCatalog.EVENT_BEAST_ROLL_COST
 					),
-				Size = UDim2.new(1, -4, 0, 48),
-				Color = if canAfford then UIHelpers.Theme.Violet else Color3.fromRGB(58, 62, 82),
-				TextSize = 16,
-				CornerRadius = 12,
+				Size = UDim2.new(1, -4, 0, 50),
+				Color = if canAfford then Theme.Color.Gold else Theme.Color.MetalDark,
+				TextSize = 17,
 				Parent = bodyScroll,
 			})
+			rollBtn.LayoutOrder = nextOrder()
 
 			rollBtn.MouseButton1Click:Connect(function()
 				if eventRolling then
@@ -560,26 +544,16 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					lastEventSpeciesId = res.SpeciesId
 					showToast(res.Message or "Event Beast summoned!")
 					controller.Refresh(nil)
-					-- Subtle slam feedback on fresh reveal card
 					local first = bodyScroll:FindFirstChildOfClass("Frame")
 					if first then
 						local sc = first:FindFirstChildOfClass("UIScale")
 						if sc then
-							sc.Scale = 1.07
-							TweenService
-								:Create(
-									sc,
-									TweenInfo.new(
-										0.28,
-										Enum.EasingStyle.Back,
-										Enum.EasingDirection.Out
-									),
-									{ Scale = 1 }
-								)
-								:Play()
+							sc.Scale = 1.08
+							Motion.Tween(sc, Motion.Preset.StarPop, { Scale = 1 })
 						end
 					end
 				else
+					Motion.ShakeHorizontal(rollBtn)
 					rollBtn.Text = string.format(
 						"SUMMON EVENT BEAST — %d Coins",
 						ShopCatalog.EVENT_BEAST_ROLL_COST
@@ -590,35 +564,37 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				end
 			end)
 
-			-- Transparent Pool Odds Card
-			local oddsCard = makeCard(86, UIHelpers.Theme.Gold)
+			local oddsCard = UIHelpers.MakeWoodCard(bodyScroll, 84, Theme.Color.Gold, false)
+			oddsCard.LayoutOrder = nextOrder()
+
 			local oddsTitle = Instance.new("TextLabel")
 			oddsTitle.Size = UDim2.new(1, -28, 0, 20)
-			oddsTitle.Position = UDim2.fromOffset(18, 8)
+			oddsTitle.Position = UDim2.fromOffset(20, 8)
 			oddsTitle.BackgroundTransparency = 1
-			oddsTitle.TextColor3 = UIHelpers.Theme.Gold
-			oddsTitle.Font = Enum.Font.GothamBlack
-			oddsTitle.TextSize = 12
+			oddsTitle.TextColor3 = Theme.Color.Gold
+			oddsTitle.Font = Theme.Font.Body
+			oddsTitle.TextSize = 13
 			oddsTitle.TextXAlignment = Enum.TextXAlignment.Left
-			oddsTitle.Text =
-				"TRANSPARENT EVENT DISPENSER ODDS  (40% Total ★ Special Chance • 100% at Pity 20)"
+			oddsTitle.Text = "TRANSPARENT ODDS (40% ★ Special Chance • 100% at Pity 20)"
+			oddsTitle.ZIndex = 4
 			oddsTitle.Parent = oddsCard
+			UIHelpers.OutlineText(oddsTitle, 1.5)
 
 			local oddsBody = Instance.new("TextLabel")
-			oddsBody.Size = UDim2.new(1, -28, 0, 50)
-			oddsBody.Position = UDim2.fromOffset(18, 30)
+			oddsBody.Size = UDim2.new(1, -28, 0, 48)
+			oddsBody.Position = UDim2.fromOffset(20, 30)
 			oddsBody.BackgroundTransparency = 1
-			oddsBody.TextColor3 = UIHelpers.Theme.TextMuted
-			oddsBody.Font = Enum.Font.GothamMedium
-			oddsBody.TextSize = 11
+			oddsBody.TextColor3 = Theme.Color.Cream
+			oddsBody.Font = Theme.Font.Body
+			oddsBody.TextSize = 12
 			oddsBody.TextWrapped = true
 			oddsBody.TextXAlignment = Enum.TextXAlignment.Left
 			oddsBody.Text = formatPoolOdds(ShopCatalog.EventBeastPool)
+			oddsBody.ZIndex = 4
 			oddsBody.Parent = oddsCard
 		end
 	end
 
-	-- Live 1-second tick for incubating egg countdown while Shop is open on the Eggs tab!
 	task.spawn(function()
 		while true do
 			task.wait(1)
@@ -630,7 +606,6 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			then
 				local left = activeEggReadyAt - os.time()
 				if left <= 0 and not activeEggWasReady then
-					-- Flip UI cleanly to the green HATCH EGG NOW! button
 					controller.Refresh(nil)
 				elseif left > 0 and activeEggCountdownLbl.Parent then
 					activeEggCountdownLbl.Text = string.format(
@@ -653,9 +628,9 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			Name = "ShopTab_" .. td.Id,
 			Text = td.Label,
 			Size = UDim2.new(1 / 3, -6, 1, 0),
-			Color = Color3.fromRGB(46, 54, 76),
-			TextSize = 13,
-			CornerRadius = 9,
+			Color = Theme.Color.WoodDark,
+			TextSize = 14,
+			CornerRadius = 10,
 			Parent = tabRow,
 		})
 		tBtn.LayoutOrder = idx
@@ -683,10 +658,6 @@ function ShopModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	function controller.IsVisible(): boolean
 		return panel.Visible
 	end
-
-	closeBtn.MouseButton1Click:Connect(function()
-		controller.SetVisible(false)
-	end)
 
 	return controller
 end
