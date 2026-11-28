@@ -286,11 +286,7 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					rarityPill.TextColor3 = col
 					rarityPill.Text = string.upper(finalFood.Rarity) .. " FOOD"
 					revealName.Text = finalFood.Name
-					revealDesc.Text = string.format(
-						"+%d Fullness  •  %s",
-						finalFood.FullnessGain,
-						finalFood.Description
-					)
+					revealDesc.Text = finalFood.Description
 
 					revealScale.Scale = 1.09
 					TweenService:Create(

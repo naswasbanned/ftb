@@ -167,44 +167,41 @@ function UIHelpers.AnimateClose(frame: Frame)
 	end
 end
 
-function UIHelpers.AttachButtonJuice(btn: GuiButton)
-	local uiScale = btn:FindFirstChild("HoverScale")
-	if not uiScale then
-		local s = Instance.new("UIScale")
-		s.Name = "HoverScale"
-		s.Scale = 1
-		s.Parent = btn
-		uiScale = s
-	end
-	local scaleObj = uiScale :: UIScale
+function UIHelpers.AttachButtonJuice(btn: GuiButton, baseColor: Color3?)
+	local origColor = baseColor or btn.BackgroundColor3
+	local hoverColor = UIHelpers.Lighten(origColor, 0.08)
+	local pressColor = UIHelpers.Darken(origColor, 0.08)
+	local tweenInfo = TweenInfo.new(0.10, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 	btn.MouseEnter:Connect(function()
-		TweenService:Create(
-			scaleObj,
-			TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Scale = 1.04 }
-		):Play()
+		local currentBase = btn:GetAttribute("BaseColor")
+		local target = if typeof(currentBase) == "Color3"
+			then UIHelpers.Lighten(currentBase, 0.08)
+			else hoverColor
+		TweenService:Create(btn, tweenInfo, { BackgroundColor3 = target }):Play()
 	end)
 	btn.MouseLeave:Connect(function()
-		TweenService:Create(
-			scaleObj,
-			TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Scale = 1.0 }
-		):Play()
+		local currentBase = btn:GetAttribute("BaseColor")
+		local target = if typeof(currentBase) == "Color3" then currentBase else origColor
+		TweenService:Create(btn, tweenInfo, { BackgroundColor3 = target }):Play()
 	end)
 	btn.MouseButton1Down:Connect(function()
-		TweenService:Create(
-			scaleObj,
-			TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Scale = 0.94 }
-		):Play()
+		local currentBase = btn:GetAttribute("BaseColor")
+		local target = if typeof(currentBase) == "Color3"
+			then UIHelpers.Darken(currentBase, 0.08)
+			else pressColor
+		TweenService
+			:Create(btn, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				BackgroundColor3 = target,
+			})
+			:Play()
 	end)
 	btn.MouseButton1Up:Connect(function()
-		TweenService:Create(
-			scaleObj,
-			TweenInfo.new(0.10, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-			{ Scale = 1.03 }
-		):Play()
+		local currentBase = btn:GetAttribute("BaseColor")
+		local target = if typeof(currentBase) == "Color3"
+			then UIHelpers.Lighten(currentBase, 0.08)
+			else hoverColor
+		TweenService:Create(btn, tweenInfo, { BackgroundColor3 = target }):Play()
 	end)
 end
 
@@ -231,6 +228,7 @@ function UIHelpers.MakeButton(props: {
 		btn.AnchorPoint = props.AnchorPoint
 	end
 	btn.BackgroundColor3 = props.Color
+	btn:SetAttribute("BaseColor", props.Color)
 	btn.BorderSizePixel = 0
 	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	btn.TextStrokeColor3 = Color3.fromRGB(10, 14, 22)

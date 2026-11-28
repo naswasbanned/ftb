@@ -138,6 +138,7 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			local active = (activeTab == id)
 			local col = if active then UIHelpers.Theme.Sky else Color3.fromRGB(46, 54, 76)
 			btn.BackgroundColor3 = col
+			btn:SetAttribute("BaseColor", col)
 			if stroke then
 				stroke.Color = if active
 					then UIHelpers.Lighten(col, 0.28)

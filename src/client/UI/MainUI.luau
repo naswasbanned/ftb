@@ -346,18 +346,19 @@ function MainUI.Init()
 		CornerRadius = 11,
 		Parent = navInner,
 	})
-	-- Live notification badge dot when Free Rolls > 0!
+	-- Clean unclipped notification pill inside the right side of Roll Food!
 	local freeRollDot = Instance.new("TextLabel")
-	freeRollDot.Size = UDim2.fromOffset(22, 22)
-	freeRollDot.Position = UDim2.new(1, -16, 0, -6)
+	freeRollDot.AnchorPoint = Vector2.new(1, 0.5)
+	freeRollDot.Size = UDim2.fromOffset(24, 24)
+	freeRollDot.Position = UDim2.new(1, -10, 0.5, 0)
 	freeRollDot.BackgroundColor3 = UIHelpers.Theme.Emerald
 	freeRollDot.TextColor3 = Color3.fromRGB(255, 255, 255)
 	freeRollDot.Font = Enum.Font.GothamBlack
-	freeRollDot.TextSize = 11
+	freeRollDot.TextSize = 12
 	freeRollDot.Text = "5"
 	freeRollDot.Visible = false
 	freeRollDot.Parent = rollNavBtn
-	UIHelpers.MakeCorner(freeRollDot, 11)
+	UIHelpers.MakeCorner(freeRollDot, 12)
 	UIHelpers.MakeStroke(freeRollDot, Color3.fromRGB(255, 255, 255), 1.5)
 
 	local bookNavBtn = UIHelpers.MakeButton({
