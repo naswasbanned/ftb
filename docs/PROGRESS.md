@@ -47,6 +47,11 @@
 
 ## Session History Log
 
+### 2026-11-28 — Session 8: Studio-Grade UI/UX Overhaul, Teleports & Proximity Auto-Hide (`v2.2`)
+- Added `TeleportToPlot` & `TeleportToHub` server remotes with neon sky-crystal burst VFX and top-left Quick-Travel buttons (`My Plot` & `Colosseum`).
+- Implemented proximity-aware auto-hiding UI: 3D pen beast billboards hide cleanly past 42 studs, `ClickFeedModal` auto-closes and restores camera when out of reach (`> 58` studs), and dynamic proximity context pills slide in near the Grand Colosseum or RNG Food Dispenser.
+- Overhauled all 7 UI modules (`UIHelpers`, `MainUI`, `FoodRollModal`, `ClickFeedModal`, `BookModal`, `TeamSelectModal`, `BattleHUD`) with vertical `UIGradient` depth, rim strokes, `Back` spring modal animations, hover/press button juice, animated RNG slot-spin reveal, 5 glowing Shared Energy Crystal Orbs, and modular HUD chips.
+
 ### 2026-11-28 — Session 7: Flying Sky-Island Lobby & Central Grand Colosseum (`v2.1`)
 - Removed flat `Baseplate` and `RaidArena` from main lobby (Raid Boss moved to UI-teleported Event Lobby).
 - Built **Flying Sky-Island Lobby** in Studio Edit mode: **Central Grand Colosseum (`Arena3v3`)** at `(0,0,0)` with stepped seating, 12 glowing brazier pillars, 4 open gates, and 3v3 spawns; **8 spacious floating open-field Plot Islands** circling at `R=240` with sky-bridges; tapered cliff undersides with glowing sky crystals, stylized trees, drifting sky-islets, clouds, and sky atmosphere.

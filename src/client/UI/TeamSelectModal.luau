@@ -17,81 +17,88 @@ function TeamSelectModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	local selectedUids: { string } = {}
 	local cachedData: PlayerProfile? = nil
 
-	local panel = Instance.new("Frame")
-	panel.Name = "TeamSelectPanel"
-	panel.Size = UDim2.fromOffset(620, 440)
-	panel.Position = UDim2.new(0.5, -310, 0.5, -220)
-	panel.BackgroundColor3 = Color3.fromRGB(22, 26, 38)
-	panel.Visible = false
-	panel.Parent = screen
-	UIHelpers.MakeCorner(panel, 14)
-	UIHelpers.MakeStroke(panel, Color3.fromRGB(224, 72, 82), 2)
+	local panel = UIHelpers.MakePanel({
+		Name = "TeamSelectPanel",
+		Size = UDim2.fromScale(0.66, 0.76),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AccentColor = UIHelpers.Theme.Crimson,
+		MinSize = Vector2.new(500, 400),
+		MaxSize = Vector2.new(640, 470),
+		Parent = screen,
+	})
 
 	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, -60, 0, 30)
-	title.Position = UDim2.fromOffset(14, 10)
+	title.Size = UDim2.new(1, -68, 0, 30)
+	title.Position = UDim2.fromOffset(18, 12)
 	title.BackgroundTransparency = 1
-	title.TextColor3 = Color3.fromRGB(255, 255, 255)
-	title.Font = Enum.Font.GothamBold
-	title.TextSize = 18
+	title.TextColor3 = UIHelpers.Theme.TextMain
+	title.Font = Enum.Font.GothamBlack
+	title.TextSize = 20
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Text = "3v3 Battle Setup — Choose Your Beasts to Send"
+	title.Text = "GRAND COLOSSEUM — 3v3 SQUAD"
 	title.Parent = panel
 
 	local closeBtn = UIHelpers.MakeButton({
 		Name = "CloseTeam",
 		Text = "X",
-		Size = UDim2.fromOffset(32, 30),
-		Position = UDim2.new(1, -44, 0, 10),
-		Color = Color3.fromRGB(165, 56, 56),
+		Size = UDim2.fromOffset(34, 34),
+		Position = UDim2.new(1, -46, 0, 12),
+		Color = UIHelpers.Theme.Crimson,
+		TextSize = 15,
 		Parent = panel,
 	})
-	closeBtn.MouseButton1Click:Connect(function()
-		panel.Visible = false
-	end)
 
 	local stageRow = Instance.new("Frame")
-	stageRow.Size = UDim2.new(1, -28, 0, 46)
-	stageRow.Position = UDim2.fromOffset(14, 46)
+	stageRow.Size = UDim2.new(1, -36, 0, 50)
+	stageRow.Position = UDim2.fromOffset(18, 52)
 	stageRow.BackgroundTransparency = 1
 	stageRow.Parent = panel
 
 	local stageLayout = Instance.new("UIListLayout")
 	stageLayout.FillDirection = Enum.FillDirection.Horizontal
-	stageLayout.Padding = UDim.new(0, 6)
+	stageLayout.Padding = UDim.new(0, 8)
 	stageLayout.Parent = stageRow
 
 	local infoLabel = Instance.new("TextLabel")
-	infoLabel.Size = UDim2.new(1, -28, 0, 22)
-	infoLabel.Position = UDim2.fromOffset(14, 98)
+	infoLabel.Size = UDim2.new(1, -36, 0, 22)
+	infoLabel.Position = UDim2.fromOffset(18, 108)
 	infoLabel.BackgroundTransparency = 1
-	infoLabel.TextColor3 = Color3.fromRGB(210, 224, 245)
-	infoLabel.Font = Enum.Font.GothamMedium
+	infoLabel.TextColor3 = UIHelpers.Theme.Gold
+	infoLabel.Font = Enum.Font.GothamBold
 	infoLabel.TextSize = 12
 	infoLabel.TextXAlignment = Enum.TextXAlignment.Left
 	infoLabel.Parent = panel
 
 	local rosterScroll = Instance.new("ScrollingFrame")
-	rosterScroll.Size = UDim2.new(1, -28, 0, 252)
-	rosterScroll.Position = UDim2.fromOffset(14, 124)
-	rosterScroll.BackgroundColor3 = Color3.fromRGB(14, 18, 28)
+	rosterScroll.Size = UDim2.new(1, -36, 1, -206)
+	rosterScroll.Position = UDim2.fromOffset(18, 134)
+	rosterScroll.BackgroundColor3 = UIHelpers.Theme.BgDeep
 	rosterScroll.BorderSizePixel = 0
 	rosterScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	rosterScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	rosterScroll.ScrollBarThickness = 5
 	rosterScroll.Parent = panel
-	UIHelpers.MakeCorner(rosterScroll, 8)
+	UIHelpers.MakeCorner(rosterScroll, 10)
+	UIHelpers.MakeStroke(rosterScroll, UIHelpers.Theme.BorderSubtle, 1, 0.45)
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingRight = UDim.new(0, 8)
+	pad.PaddingTop = UDim.new(0, 8)
+	pad.Parent = rosterScroll
 
 	local rosterLayout = Instance.new("UIListLayout")
-	rosterLayout.Padding = UDim.new(0, 6)
+	rosterLayout.Padding = UDim.new(0, 8)
 	rosterLayout.Parent = rosterScroll
 
 	local sendBtn = UIHelpers.MakeButton({
 		Name = "SendTeamBtn",
-		Text = "Enter 3v3 Battle!",
-		Size = UDim2.new(1, -28, 0, 44),
-		Position = UDim2.new(0, 14, 1, -54),
-		Color = Color3.fromRGB(218, 64, 74),
-		TextSize = 16,
+		Text = "ENTER COLOSSEUM!",
+		Size = UDim2.new(1, -36, 0, 48),
+		Position = UDim2.new(0, 18, 1, -60),
+		Color = UIHelpers.Theme.Crimson,
+		TextSize = 17,
+		CornerRadius = 12,
 		Parent = panel,
 	})
 
@@ -104,7 +111,6 @@ function TeamSelectModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			return
 		end
 
-		-- Clean invalid UIDs and auto-populate up to 3 owned beasts
 		local valid: { string } = {}
 		for _, uid in selectedUids do
 			if profile.Beasts[uid] then
@@ -124,12 +130,13 @@ function TeamSelectModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		for idx, st in Beasts.PvEStages do
 			local stBtn = UIHelpers.MakeButton({
 				Name = "Stage_" .. idx,
-				Text = string.format("Stage %d\n%s", idx, st.Name),
-				Size = UDim2.new(1 / #Beasts.PvEStages, -4, 1, 0),
+				Text = string.format("STAGE %d\n%s", idx, st.Name),
+				Size = UDim2.new(1 / #Beasts.PvEStages, -6, 1, 0),
 				Color = if selectedStage == idx
-					then Color3.fromRGB(235, 134, 38)
-					else Color3.fromRGB(48, 54, 72),
+					then UIHelpers.Theme.Amber
+					else Color3.fromRGB(46, 54, 74),
 				TextSize = 11,
+				CornerRadius = 10,
 				Parent = stageRow,
 			})
 			stBtn.MouseButton1Click:Connect(function()
@@ -140,13 +147,13 @@ function TeamSelectModal.Create(screen: ScreenGui, showToast: (string) -> ())
 
 		local stageDef = Beasts.PvEStages[selectedStage]
 		infoLabel.Text = string.format(
-			"Squad (%d/3) | Win: +%d Coins, +%d Fullness, +%d Player XP | Shared Turn Energy: 5",
+			"SQUAD (%d/3)   •   WIN: +%d Coins  •  +%d Fullness  •  +%d Player XP",
 			#selectedUids,
 			stageDef.RewardCoins,
 			stageDef.RewardFullness,
 			stageDef.RewardPlayerXP
 		)
-		sendBtn.Text = string.format("Send %d Beast(s) to Battle!", #selectedUids)
+		sendBtn.Text = string.format("ENTER COLOSSEUM WITH %d BEAST(S)!", #selectedUids)
 
 		UIHelpers.ClearChildren(rosterScroll)
 		local owned = UIHelpers.GetSortedOwnedBeasts(profile)
@@ -158,7 +165,7 @@ function TeamSelectModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			local btn = UIHelpers.MakeButton({
 				Name = "Pick_" .. beast.Uid,
 				Text = string.format(
-					"%s %s [%s] Lv.%d (Full %d/%d) | HP:%.1f ATK:%.1f SPD:%.1f",
+					"%s  %s [%s]  Lv.%d  (Full %d/%d)  •  HP %.1f  ATK %.1f  SPD %.1f",
 					if chosenSlot then string.format("[SLOT %d]", chosenSlot) else "[+ ADD]",
 					beast.Nickname or species.Name,
 					species.Element,
@@ -169,11 +176,10 @@ function TeamSelectModal.Create(screen: ScreenGui, showToast: (string) -> ())
 					beast.Stats.ATK,
 					beast.Stats.SPD
 				),
-				Size = UDim2.new(1, -12, 0, 48),
-				Color = if chosenSlot
-					then Color3.fromRGB(46, 146, 92)
-					else Color3.fromRGB(40, 46, 64),
+				Size = UDim2.new(1, -4, 0, 50),
+				Color = if chosenSlot then UIHelpers.Theme.Emerald else Color3.fromRGB(40, 48, 68),
 				TextSize = 12,
+				CornerRadius = 10,
 				Parent = rosterScroll,
 			})
 			btn.MouseButton1Click:Connect(function()
@@ -203,12 +209,20 @@ function TeamSelectModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	end)
 
 	function controller.SetVisible(visible: boolean)
-		panel.Visible = visible
+		if visible then
+			UIHelpers.AnimateOpen(panel)
+		else
+			UIHelpers.AnimateClose(panel)
+		end
 	end
 
 	function controller.IsVisible(): boolean
 		return panel.Visible
 	end
+
+	closeBtn.MouseButton1Click:Connect(function()
+		controller.SetVisible(false)
+	end)
 
 	return controller
 end

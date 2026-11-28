@@ -92,8 +92,9 @@ local function spawnPlotBeast(
 	local nextEvo = Beasts.GetNextEvolutionLevel(beast.Stage)
 
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(214, 72)
+	gui.Size = UDim2.fromScale(7.8, 2.7)
 	gui.StudsOffset = Vector3.new(0, 4.6, 0)
+	gui.MaxDistance = 42 -- Auto-hides cleanly when player walks out of reach!
 	gui.Parent = body
 
 	local card = Instance.new("Frame")
@@ -294,7 +295,71 @@ local function releasePlot(player: Player)
 	end
 end
 
+local function spawnTeleportBurst(pos: Vector3, color: Color3)
+	local orb = Instance.new("Part")
+	orb.Name = "TeleportBurst"
+	orb.Shape = Enum.PartType.Ball
+	orb.Size = Vector3.new(2, 2, 2)
+	orb.CFrame = CFrame.new(pos)
+	orb.Color = color
+	orb.Material = Enum.Material.Neon
+	orb.Transparency = 0.25
+	orb.Anchored = true
+	orb.CanCollide = false
+	orb.Parent = Workspace
+	local TweenService = game:GetService("TweenService")
+	TweenService:Create(
+		orb,
+		TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Size = Vector3.new(12, 12, 12), Transparency = 1 }
+	):Play()
+	task.delay(0.4, function()
+		if orb.Parent then
+			orb:Destroy()
+		end
+	end)
+end
+
+function PlotService.TeleportPlayerToPlot(player: Player): (boolean, string)
+	local plotInfo = PlayerPlots[player]
+	if not plotInfo then
+		return false, "Your plot is still loading!"
+	end
+	local char = player.Character
+	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	if not root or not root:IsA("BasePart") then
+		return false, "Character not ready."
+	end
+	root.CFrame = plotInfo.SpawnCF
+	spawnTeleportBurst(plotInfo.SpawnCF.Position, Color3.fromRGB(78, 224, 255))
+	return true, "Teleported to your Plot!"
+end
+
+function PlotService.TeleportPlayerToHub(player: Player): (boolean, string)
+	local char = player.Character
+	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	if not root or not root:IsA("BasePart") then
+		return false, "Character not ready."
+	end
+	local hubCF = CFrame.lookAt(Vector3.new(0, 5.5, 96), Vector3.new(0, 6, 0))
+	root.CFrame = hubCF
+	spawnTeleportBurst(hubCF.Position, Color3.fromRGB(255, 214, 86))
+	return true, "Teleported to Grand Colosseum!"
+end
+
 function PlotService.Init()
+	local tpPlotFn = Remotes.GetFunction(Remotes.Functions.TeleportToPlot)
+	tpPlotFn.OnServerInvoke = function(player: Player)
+		local ok, msg = PlotService.TeleportPlayerToPlot(player)
+		return { Ok = ok, Message = msg }
+	end
+
+	local tpHubFn = Remotes.GetFunction(Remotes.Functions.TeleportToHub)
+	tpHubFn.OnServerInvoke = function(player: Player)
+		local ok, msg = PlotService.TeleportPlayerToHub(player)
+		return { Ok = ok, Message = msg }
+	end
+
 	DataService.OnProfileLoaded(claimStaticPlot)
 	DataService.OnProfileUpdated(function(player: Player)
 		PlotService.RefreshBeasts(player)

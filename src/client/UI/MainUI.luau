@@ -2,11 +2,14 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local Beasts = require(Shared:WaitForChild("Data"):WaitForChild("Beasts") :: ModuleScript)
-local Foods = require(Shared:WaitForChild("Data"):WaitForChild("Foods") :: ModuleScript)
+local Elements = require(Shared:WaitForChild("Data"):WaitForChild("Elements") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 
 local UIFolder = script.Parent
@@ -40,126 +43,263 @@ function MainUI.Init()
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.Parent = playerGui
 
-	-- Top Status Bar (includes Player Level toward Lv.50 Trading Unlock!)
-	local topBar = Instance.new("Frame")
-	topBar.Name = "TopBar"
-	topBar.Size = UDim2.fromOffset(640, 46)
-	topBar.Position = UDim2.new(0.5, -320, 0, 10)
-	topBar.BackgroundColor3 = Color3.fromRGB(20, 24, 36)
-	topBar.BackgroundTransparency = 0.12
-	topBar.Parent = screen
-	UIHelpers.MakeCorner(topBar, 10)
-	UIHelpers.MakeStroke(topBar, Color3.fromRGB(64, 76, 104), 1.5)
+	-- =====================================================================
+	-- TOP-LEFT: PLAYER LEVEL CARD + QUICK TRAVEL TELEPORT STACK
+	-- =====================================================================
+	local leftHud = Instance.new("Frame")
+	leftHud.Name = "LeftHUD"
+	leftHud.Size = UDim2.fromOffset(224, 152)
+	leftHud.Position = UDim2.fromOffset(14, 14)
+	leftHud.BackgroundTransparency = 1
+	leftHud.Parent = screen
 
-	local statsLabel = Instance.new("TextLabel")
-	statsLabel.Size = UDim2.fromScale(1, 1)
-	statsLabel.BackgroundTransparency = 1
-	statsLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-	statsLabel.Font = Enum.Font.GothamBold
-	statsLabel.TextSize = 13
-	statsLabel.Text = "Loading Feed the Beast..."
-	statsLabel.Parent = topBar
+	local playerCard = Instance.new("Frame")
+	playerCard.Size = UDim2.fromOffset(224, 58)
+	playerCard.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	playerCard.BorderSizePixel = 0
+	playerCard.Parent = leftHud
+	UIHelpers.MakeCorner(playerCard, 12)
+	UIHelpers.MakeGradient(playerCard, Color3.fromRGB(30, 38, 58), Color3.fromRGB(16, 21, 34), 90)
+	UIHelpers.MakeStroke(playerCard, UIHelpers.Theme.Sky, 1.6, 0.2)
 
-	-- Toast Banner
+	local lvBadge = Instance.new("TextLabel")
+	lvBadge.Size = UDim2.fromOffset(42, 42)
+	lvBadge.Position = UDim2.fromOffset(8, 8)
+	lvBadge.BackgroundColor3 = UIHelpers.Theme.Sky
+	lvBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
+	lvBadge.Font = Enum.Font.GothamBlack
+	lvBadge.TextSize = 15
+	lvBadge.Text = "Lv.1"
+	lvBadge.Parent = playerCard
+	UIHelpers.MakeCorner(lvBadge, 10)
+	UIHelpers.MakeStroke(lvBadge, Color3.fromRGB(172, 228, 255), 1.4)
+
+	local playerNameLbl = Instance.new("TextLabel")
+	playerNameLbl.Size = UDim2.new(1, -64, 0, 20)
+	playerNameLbl.Position = UDim2.fromOffset(58, 7)
+	playerNameLbl.BackgroundTransparency = 1
+	playerNameLbl.TextColor3 = UIHelpers.Theme.TextMain
+	playerNameLbl.Font = Enum.Font.GothamBlack
+	playerNameLbl.TextSize = 13
+	playerNameLbl.TextXAlignment = Enum.TextXAlignment.Left
+	playerNameLbl.Text = localPlayer.DisplayName
+	playerNameLbl.Parent = playerCard
+
+	local tradeStatusLbl = Instance.new("TextLabel")
+	tradeStatusLbl.Size = UDim2.new(1, -64, 0, 14)
+	tradeStatusLbl.Position = UDim2.fromOffset(58, 25)
+	tradeStatusLbl.BackgroundTransparency = 1
+	tradeStatusLbl.TextColor3 = UIHelpers.Theme.Gold
+	tradeStatusLbl.Font = Enum.Font.GothamBold
+	tradeStatusLbl.TextSize = 10
+	tradeStatusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	tradeStatusLbl.Text = "Trade Unlocks Lv.50"
+	tradeStatusLbl.Parent = playerCard
+
+	local playerXPBox = Instance.new("Frame")
+	playerXPBox.Size = UDim2.new(1, -64, 0, 11)
+	playerXPBox.Position = UDim2.fromOffset(58, 41)
+	playerXPBox.BackgroundTransparency = 1
+	playerXPBox.Parent = playerCard
+
+	-- Quick Travel Teleport Pills (My Plot & Colosseum!)
+	local tpRow = Instance.new("Frame")
+	tpRow.Size = UDim2.fromOffset(224, 38)
+	tpRow.Position = UDim2.fromOffset(0, 66)
+	tpRow.BackgroundTransparency = 1
+	tpRow.Parent = leftHud
+
+	local tpLayout = Instance.new("UIListLayout")
+	tpLayout.FillDirection = Enum.FillDirection.Horizontal
+	tpLayout.Padding = UDim.new(0, 8)
+	tpLayout.Parent = tpRow
+
+	local tpPlotBtn = UIHelpers.MakeButton({
+		Name = "TeleportPlotBtn",
+		Text = "My Plot",
+		Size = UDim2.fromOffset(108, 36),
+		Color = UIHelpers.Theme.Emerald,
+		TextSize = 12,
+		CornerRadius = 10,
+		Parent = tpRow,
+	})
+	local tpHubBtn = UIHelpers.MakeButton({
+		Name = "TeleportHubBtn",
+		Text = "Colosseum",
+		Size = UDim2.fromOffset(108, 36),
+		Color = UIHelpers.Theme.Amber,
+		TextSize = 12,
+		CornerRadius = 10,
+		Parent = tpRow,
+	})
+
+	-- =====================================================================
+	-- TOP-RIGHT: MODULAR RESOURCE & DISCOVERY CHIPS
+	-- =====================================================================
+	local rightHud = Instance.new("Frame")
+	rightHud.Name = "RightHUD"
+	rightHud.AnchorPoint = Vector2.new(1, 0)
+	rightHud.Size = UDim2.fromOffset(390, 42)
+	rightHud.Position = UDim2.new(1, -14, 0, 14)
+	rightHud.BackgroundTransparency = 1
+	rightHud.Parent = screen
+
+	local rightLayout = Instance.new("UIListLayout")
+	rightLayout.FillDirection = Enum.FillDirection.Horizontal
+	rightLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	rightLayout.Padding = UDim.new(0, 8)
+	rightLayout.Parent = rightHud
+
+	local _, coinsLbl = UIHelpers.MakeBadgeChip(
+		rightHud,
+		"CoinsChip",
+		UDim2.fromOffset(122, 38),
+		UIHelpers.Theme.Gold,
+		"100 Coins"
+	)
+	local _, rollsLbl = UIHelpers.MakeBadgeChip(
+		rightHud,
+		"RollsChip",
+		UDim2.fromOffset(118, 38),
+		UIHelpers.Theme.Emerald,
+		"5 Rolls"
+	)
+	local _, dexLbl = UIHelpers.MakeBadgeChip(
+		rightHud,
+		"DexChip",
+		UDim2.fromOffset(132, 38),
+		UIHelpers.Theme.Violet,
+		"0/11 Beasts"
+	)
+
+	-- =====================================================================
+	-- TOAST BANNER (Animated slide-in notification)
+	-- =====================================================================
 	local toastLabel = Instance.new("TextLabel")
-	toastLabel.Size = UDim2.fromOffset(580, 34)
-	toastLabel.Position = UDim2.new(0.5, -290, 0, 112)
-	toastLabel.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
-	toastLabel.BackgroundTransparency = 0.16
-	toastLabel.TextColor3 = Color3.fromRGB(255, 232, 128)
-	toastLabel.Font = Enum.Font.GothamMedium
+	toastLabel.Name = "ToastBanner"
+	toastLabel.AnchorPoint = Vector2.new(0.5, 0)
+	toastLabel.Size = UDim2.fromOffset(520, 36)
+	toastLabel.Position = UDim2.new(0.5, 0, 0, 62)
+	toastLabel.BackgroundColor3 = UIHelpers.Theme.BgDeep
+	toastLabel.BackgroundTransparency = 0.08
+	toastLabel.TextColor3 = UIHelpers.Theme.Gold
+	toastLabel.Font = Enum.Font.GothamBold
 	toastLabel.TextSize = 13
 	toastLabel.Visible = false
-	toastLabel.ZIndex = 10
+	toastLabel.ZIndex = 20
 	toastLabel.Parent = screen
-	UIHelpers.MakeCorner(toastLabel, 8)
+	UIHelpers.MakeCorner(toastLabel, 10)
+	UIHelpers.MakeStroke(toastLabel, UIHelpers.Theme.Gold, 1.4, 0.25)
 
 	local function showToast(msg: string)
 		toastLabel.Text = msg
 		toastLabel.Visible = true
-		task.delay(3.5, function()
+		toastLabel.Position = UDim2.new(0.5, 0, 0, 46)
+		TweenService:Create(
+			toastLabel,
+			TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Position = UDim2.new(0.5, 0, 0, 62) }
+		):Play()
+		task.delay(3.4, function()
 			if toastLabel.Text == msg then
 				toastLabel.Visible = false
 			end
 		end)
 	end
 
-	-- First-Join Starter Picker Modal (Q11: Choose 1 Starter Beast!)
-	local starterModal = Instance.new("Frame")
-	starterModal.Name = "StarterPickerModal"
-	starterModal.AnchorPoint = Vector2.new(0.5, 0.5)
-	starterModal.Size = UDim2.fromScale(0.74, 0.60)
-	starterModal.Position = UDim2.fromScale(0.5, 0.5)
-	starterModal.BackgroundColor3 = Color3.fromRGB(20, 24, 36)
-	starterModal.Visible = false
-	starterModal.ZIndex = 8
-	starterModal.Parent = screen
-	UIHelpers.MakeCorner(starterModal, 14)
-	UIHelpers.MakeStroke(starterModal, Color3.fromRGB(240, 184, 54), 2)
+	-- =====================================================================
+	-- PROXIMITY CONTEXT PILL (Auto-shows near landmarks, auto-hides out of reach!)
+	-- =====================================================================
+	local contextPill = UIHelpers.MakeButton({
+		Name = "ProximityContextPill",
+		Text = "",
+		Size = UDim2.fromOffset(310, 36),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -86),
+		Color = UIHelpers.Theme.Violet,
+		TextSize = 13,
+		CornerRadius = 18,
+		Parent = screen,
+	})
+	contextPill.Visible = false
+	local currentContextAction: string? = nil
 
-	local starterConstraint = Instance.new("UISizeConstraint")
-	starterConstraint.MinSize = Vector2.new(360, 210)
-	starterConstraint.MaxSize = Vector2.new(600, 300)
-	starterConstraint.Parent = starterModal
+	-- =====================================================================
+	-- FIRST-JOIN HERO STARTER PICKER MODAL
+	-- =====================================================================
+	local starterModal = UIHelpers.MakePanel({
+		Name = "StarterPickerModal",
+		Size = UDim2.fromScale(0.76, 0.64),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AccentColor = UIHelpers.Theme.Gold,
+		MinSize = Vector2.new(440, 270),
+		MaxSize = Vector2.new(650, 340),
+		Parent = screen,
+	})
+	starterModal.ZIndex = 12
 
 	local starterTitle = Instance.new("TextLabel")
-	starterTitle.Size = UDim2.new(1, -24, 0, 34)
-	starterTitle.Position = UDim2.fromOffset(12, 12)
+	starterTitle.Size = UDim2.new(1, -28, 0, 34)
+	starterTitle.Position = UDim2.fromOffset(14, 14)
 	starterTitle.BackgroundTransparency = 1
-	starterTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+	starterTitle.TextColor3 = UIHelpers.Theme.Gold
 	starterTitle.Font = Enum.Font.GothamBlack
-	starterTitle.TextSize = 20
-	starterTitle.Text = "Choose Your Starter Beast!"
+	starterTitle.TextSize = 22
+	starterTitle.Text = "CHOOSE YOUR STARTER BEAST"
 	starterTitle.Parent = starterModal
 
 	local starterSub = Instance.new("TextLabel")
-	starterSub.Size = UDim2.new(1, -24, 0, 22)
-	starterSub.Position = UDim2.fromOffset(12, 46)
+	starterSub.Size = UDim2.new(1, -28, 0, 20)
+	starterSub.Position = UDim2.fromOffset(14, 48)
 	starterSub.BackgroundTransparency = 1
-	starterSub.TextColor3 = Color3.fromRGB(198, 214, 238)
+	starterSub.TextColor3 = UIHelpers.Theme.TextMuted
 	starterSub.Font = Enum.Font.GothamMedium
 	starterSub.TextSize = 13
-	starterSub.Text = "Pick 1 partner to begin — earn more beasts in PvE Stages & Eggs!"
+	starterSub.Text = "Pick your first partner — earn your 2nd & 3rd beasts in Colosseum PvE!"
 	starterSub.Parent = starterModal
 
 	local starterRow = Instance.new("Frame")
-	starterRow.Size = UDim2.new(1, -28, 1, -94)
-	starterRow.Position = UDim2.fromOffset(14, 78)
+	starterRow.Size = UDim2.new(1, -32, 1, -94)
+	starterRow.Position = UDim2.fromOffset(16, 78)
 	starterRow.BackgroundTransparency = 1
 	starterRow.Parent = starterModal
 
 	local starterLayout = Instance.new("UIListLayout")
 	starterLayout.FillDirection = Enum.FillDirection.Horizontal
-	starterLayout.Padding = UDim.new(0, 10)
+	starterLayout.Padding = UDim.new(0, 12)
 	starterLayout.Parent = starterRow
 
 	for _, speciesId in Beasts.Starters do
 		local sp = Beasts.Species[speciesId]
+		local ec = Elements.Colors[sp.Element] or sp.Color
+		local elemCol = Color3.fromRGB(ec[1], ec[2], ec[3])
+
 		local btn = UIHelpers.MakeButton({
 			Name = "Choose_" .. speciesId,
 			Text = string.format(
-				"%s\n[%s]\n\nHP:%d  ATK:%d\nDEF:%d  SPD:%d\n\nCLICK TO PICK",
-				sp.Name,
+				"%s\n[%s]\n\nHP %d  •  ATK %d\nDEF %d  •  SPD %d\n\nSELECT PARTNER",
+				string.upper(sp.Name),
 				sp.Element,
 				sp.BaseStats.HP,
 				sp.BaseStats.ATK,
 				sp.BaseStats.DEF,
 				sp.BaseStats.SPD
 			),
-			Size = UDim2.new(1 / 3, -7, 1, 0),
+			Size = UDim2.new(1 / 3, -8, 1, 0),
 			Color = Color3.fromRGB(
-				math.floor(sp.Color[1] * 0.45),
-				math.floor(sp.Color[2] * 0.45),
-				math.floor(sp.Color[3] * 0.45)
+				math.floor(ec[1] * 0.44),
+				math.floor(ec[2] * 0.44),
+				math.floor(ec[3] * 0.44)
 			),
 			TextSize = 13,
+			CornerRadius = 12,
 			Parent = starterRow,
 		})
-		UIHelpers.MakeStroke(btn, Color3.fromRGB(sp.Color[1], sp.Color[2], sp.Color[3]), 2)
+		UIHelpers.MakeStroke(btn, elemCol, 2)
 		btn.MouseButton1Click:Connect(function()
 			local res = Remotes.GetFunction(Remotes.Functions.ChooseStarter):InvokeServer(speciesId)
 			if res and res.Ok then
-				starterModal.Visible = false
+				UIHelpers.AnimateClose(starterModal)
 				showToast(res.Message)
 			elseif res and res.Message then
 				showToast(res.Message)
@@ -167,43 +307,77 @@ function MainUI.Init()
 		end)
 	end
 
-	-- Bottom Navigation Bar
-	local nav = Instance.new("Frame")
-	nav.Name = "NavBar"
-	nav.Size = UDim2.fromOffset(500, 56)
-	nav.Position = UDim2.new(0.5, -250, 1, -68)
-	nav.BackgroundTransparency = 1
-	nav.Parent = screen
+	-- =====================================================================
+	-- BOTTOM GLASSMORPHIC ACTION DOCK
+	-- =====================================================================
+	local navDock = Instance.new("Frame")
+	navDock.Name = "NavDock"
+	navDock.AnchorPoint = Vector2.new(0.5, 1)
+	navDock.Size = UDim2.fromOffset(504, 64)
+	navDock.Position = UDim2.new(0.5, 0, 1, -12)
+	navDock.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	navDock.BackgroundTransparency = 0.08
+	navDock.BorderSizePixel = 0
+	navDock.Parent = screen
+	UIHelpers.MakeCorner(navDock, 16)
+	UIHelpers.MakeGradient(navDock, Color3.fromRGB(28, 35, 56), Color3.fromRGB(15, 19, 31), 90)
+	UIHelpers.MakeStroke(navDock, UIHelpers.Theme.BorderSubtle, 1.5)
+
+	local navInner = Instance.new("Frame")
+	navInner.Size = UDim2.new(1, -16, 1, -14)
+	navInner.Position = UDim2.fromOffset(8, 7)
+	navInner.BackgroundTransparency = 1
+	navInner.Parent = navDock
 
 	local navLayout = Instance.new("UIListLayout")
 	navLayout.FillDirection = Enum.FillDirection.Horizontal
 	navLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	navLayout.Padding = UDim.new(0, 10)
-	navLayout.Parent = nav
+	navLayout.Parent = navInner
 
 	local rollNavBtn = UIHelpers.MakeButton({
 		Name = "RollBtn",
 		Text = "Roll Food",
-		Size = UDim2.fromOffset(145, 48),
-		Color = Color3.fromRGB(235, 134, 38),
-		Parent = nav,
+		Size = UDim2.fromOffset(152, 50),
+		Color = UIHelpers.Theme.Amber,
+		TextSize = 15,
+		CornerRadius = 11,
+		Parent = navInner,
 	})
+	-- Live notification badge dot when Free Rolls > 0!
+	local freeRollDot = Instance.new("TextLabel")
+	freeRollDot.Size = UDim2.fromOffset(22, 22)
+	freeRollDot.Position = UDim2.new(1, -16, 0, -6)
+	freeRollDot.BackgroundColor3 = UIHelpers.Theme.Emerald
+	freeRollDot.TextColor3 = Color3.fromRGB(255, 255, 255)
+	freeRollDot.Font = Enum.Font.GothamBlack
+	freeRollDot.TextSize = 11
+	freeRollDot.Text = "5"
+	freeRollDot.Visible = false
+	freeRollDot.Parent = rollNavBtn
+	UIHelpers.MakeCorner(freeRollDot, 11)
+	UIHelpers.MakeStroke(freeRollDot, Color3.fromRGB(255, 255, 255), 1.5)
+
 	local bookNavBtn = UIHelpers.MakeButton({
 		Name = "BookBtn",
-		Text = "Book / Inventory",
-		Size = UDim2.fromOffset(165, 48),
-		Color = Color3.fromRGB(56, 152, 214),
-		Parent = nav,
+		Text = "Beast Book",
+		Size = UDim2.fromOffset(156, 50),
+		Color = UIHelpers.Theme.Sky,
+		TextSize = 15,
+		CornerRadius = 11,
+		Parent = navInner,
 	})
 	local battleNavBtn = UIHelpers.MakeButton({
 		Name = "BattleBtn",
-		Text = "Battle 3v3",
-		Size = UDim2.fromOffset(145, 48),
-		Color = Color3.fromRGB(214, 62, 72),
-		Parent = nav,
+		Text = "Colosseum 3v3",
+		Size = UDim2.fromOffset(160, 50),
+		Color = UIHelpers.Theme.Crimson,
+		TextSize = 15,
+		CornerRadius = 11,
+		Parent = navInner,
 	})
 
-	-- Mount modular UI components
+	-- Mount all modular modals
 	local rollModal = FoodRollModal.Create(screen, showToast)
 	local feedModal = ClickFeedModal.Create(screen, showToast)
 	local bookModal = BookModal.Create(screen, showToast)
@@ -236,46 +410,89 @@ function MainUI.Init()
 		teamModal.SetVisible(false)
 	end
 
-	local function refreshTopBar()
+	local function setChromeVisible(visible: boolean)
+		leftHud.Visible = visible
+		rightHud.Visible = visible
+		navDock.Visible = visible
+		if not visible then
+			contextPill.Visible = false
+		end
+	end
+
+	local function refreshHUD()
 		local data = currentProfile
 		if not data then
 			return
 		end
+
+		lvBadge.Text = "Lv." .. tostring(data.PlayerLevel)
+		local xpNeed = Beasts.GetPlayerXPToNextLevel(data.PlayerLevel)
+		UIHelpers.ClearChildren(playerXPBox)
+		UIHelpers.MakeProgressBar(
+			playerXPBox,
+			UDim2.fromScale(1, 1),
+			UDim2.fromOffset(0, 0),
+			data.PlayerXP / math.max(1, xpNeed),
+			UIHelpers.Theme.Sky,
+			""
+		)
+		tradeStatusLbl.Text = if data.PlayerLevel >= Beasts.TRADE_UNLOCK_PLAYER_LEVEL
+			then "Trading Unlocked!"
+			else string.format("XP %d/%d  •  Trade Lv.50", data.PlayerXP, xpNeed)
+
+		coinsLbl.Text = string.format("%d Coins", data.Coins)
+		rollsLbl.Text = string.format("%d Free Rolls", data.FreeRolls.Count)
+
+		freeRollDot.Visible = data.FreeRolls.Count > 0
+		freeRollDot.Text = tostring(data.FreeRolls.Count)
+
 		local beastDisc = 0
 		for _ in data.Beastiary do
 			beastDisc += 1
 		end
-		local foodDisc = 0
-		for _ in data.Cookbook do
-			foodDisc += 1
-		end
-		local tradeTag = if data.PlayerLevel >= Beasts.TRADE_UNLOCK_PLAYER_LEVEL
-			then "Trade: ON"
-			else "Trade: Lv.50"
-		statsLabel.Text = string.format(
-			"Player Lv.%d (%s)  |  Coins: %d  |  Rolls: %d  |  Beasts: %d/%d  |  Foods: %d/%d",
-			data.PlayerLevel,
-			tradeTag,
-			data.Coins,
-			data.FreeRolls.Count,
-			beastDisc,
-			#Beasts.SpeciesOrder,
-			foodDisc,
-			#Foods.OrderedIds
-		)
+		dexLbl.Text = string.format("%d/%d Beasts", beastDisc, #Beasts.SpeciesOrder)
 
 		if not data.HasChosenStarter and not inBattle then
-			starterModal.Visible = true
-			nav.Visible = false
+			if not starterModal.Visible then
+				UIHelpers.AnimateOpen(starterModal)
+			end
+			navDock.Visible = false
+			contextPill.Visible = false
 		else
-			starterModal.Visible = false
-			if not inBattle then
-				nav.Visible = true
+			if starterModal.Visible then
+				UIHelpers.AnimateClose(starterModal)
+			end
+			if not inBattle and not feedModal.IsVisible() then
+				navDock.Visible = true
 			end
 		end
 	end
 
-	rollNavBtn.MouseButton1Click:Connect(function()
+	-- Quick-Travel Teleport handlers
+	tpPlotBtn.MouseButton1Click:Connect(function()
+		if inBattle or starterModal.Visible then
+			return
+		end
+		closeAllModals()
+		local res = Remotes.GetFunction(Remotes.Functions.TeleportToPlot):InvokeServer()
+		if res and res.Message then
+			showToast(res.Message)
+		end
+	end)
+
+	tpHubBtn.MouseButton1Click:Connect(function()
+		if inBattle or starterModal.Visible then
+			return
+		end
+		closeAllModals()
+		local res = Remotes.GetFunction(Remotes.Functions.TeleportToHub):InvokeServer()
+		if res and res.Message then
+			showToast(res.Message)
+		end
+	end)
+
+	-- Dock Button Handlers
+	local function openRoll()
 		if inBattle or starterModal.Visible then
 			return
 		end
@@ -285,9 +502,9 @@ function MainUI.Init()
 		if willOpen then
 			rollModal.Refresh(currentProfile)
 		end
-	end)
+	end
 
-	bookNavBtn.MouseButton1Click:Connect(function()
+	local function openBook()
 		if inBattle or starterModal.Visible then
 			return
 		end
@@ -297,9 +514,9 @@ function MainUI.Init()
 		if willOpen then
 			bookModal.Refresh(currentProfile)
 		end
-	end)
+	end
 
-	battleNavBtn.MouseButton1Click:Connect(function()
+	local function openBattleSelect()
 		if inBattle or starterModal.Visible then
 			return
 		end
@@ -309,20 +526,107 @@ function MainUI.Init()
 		if willOpen then
 			teamModal.Refresh(currentProfile)
 		end
+	end
+
+	rollNavBtn.MouseButton1Click:Connect(openRoll)
+	bookNavBtn.MouseButton1Click:Connect(openBook)
+	battleNavBtn.MouseButton1Click:Connect(openBattleSelect)
+
+	contextPill.MouseButton1Click:Connect(function()
+		if currentContextAction == "Roll" then
+			openRoll()
+		elseif currentContextAction == "Battle" then
+			openBattleSelect()
+		end
 	end)
 
+	-- Proximity Auto-Show / Auto-Hide Context Pill based on player distance to landmarks!
+	local lastCheck = 0
+	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		if now - lastCheck < 0.25 then
+			return
+		end
+		lastCheck = now
+
+		if
+			inBattle
+			or starterModal.Visible
+			or feedModal.IsVisible()
+			or rollModal.IsVisible()
+			or bookModal.IsVisible()
+			or teamModal.IsVisible()
+		then
+			contextPill.Visible = false
+			currentContextAction = nil
+			return
+		end
+
+		local char = localPlayer.Character
+		local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
+		if not root or not root:IsA("BasePart") then
+			contextPill.Visible = false
+			return
+		end
+
+		local pos = root.Position
+
+		-- Near Grand Colosseum center?
+		if pos.Magnitude < 84 then
+			contextPill.Text = "Inside Grand Colosseum  •  Tap for 3v3 Battle!"
+			contextPill.Visible = true
+			currentContextAction = "Battle"
+			return
+		end
+
+		-- Near any Plot Food Dispenser?
+		local plotPads = Workspace:FindFirstChild("PlotPads")
+		if plotPads then
+			for _, pad in plotPads:GetChildren() do
+				local disp = pad:FindFirstChild("DispenserAnchor")
+				if disp and disp:IsA("BasePart") and (pos - disp.Position).Magnitude < 22 then
+					contextPill.Text = "Near RNG Food Dispenser  •  Tap to Roll!"
+					contextPill.Visible = true
+					currentContextAction = "Roll"
+					return
+				end
+			end
+		end
+
+		-- Out of reach of landmarks -> auto-hide cleanly!
+		contextPill.Visible = false
+		currentContextAction = nil
+	end)
+
+	-- Remote Event Listeners
 	Remotes.GetEvent(Remotes.Events.OpenBeastFeed).OnClientEvent:Connect(function(beastUid: string)
 		if inBattle or starterModal.Visible then
 			return
 		end
 		closeAllModals()
+		navDock.Visible = false
 		feedModal.OpenForBeast(beastUid, currentProfile)
+	end)
+
+	-- Restore bottom dock when ClickFeed closes
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			if
+				not inBattle
+				and not starterModal.Visible
+				and not feedModal.IsVisible()
+				and not navDock.Visible
+			then
+				navDock.Visible = true
+			end
+		end
 	end)
 
 	Remotes.GetEvent(Remotes.Events.ProfileSync).OnClientEvent
 		:Connect(function(profile: PlayerProfile)
 			currentProfile = profile
-			refreshTopBar()
+			refreshHUD()
 			if rollModal.IsVisible() then
 				rollModal.Refresh(profile)
 			end
@@ -341,8 +645,7 @@ function MainUI.Init()
 		inBattle = true
 		latestBattleState = payload.State
 		closeAllModals()
-		topBar.Visible = false
-		nav.Visible = false
+		setChromeVisible(false)
 
 		battleHUD.Refresh(payload.State)
 		battleHUD.SetTicker(
@@ -380,7 +683,7 @@ function MainUI.Init()
 				payload.FullnessEarned or 0
 			)
 			if payload.UnlockedBeastName then
-				msg ..= string.format(" NEW BEAST JOINED: %s!", payload.UnlockedBeastName)
+				msg ..= string.format(" NEW BEAST: %s!", payload.UnlockedBeastName)
 			end
 		else
 			msg = "DEFEAT! Click your beasts in the pens to feed & power up!"
@@ -392,8 +695,8 @@ function MainUI.Init()
 			latestBattleState = nil
 			battleHUD.SetVisible(false)
 			BattleArenaController.EndBattle()
-			topBar.Visible = true
-			nav.Visible = true
+			setChromeVisible(true)
+			refreshHUD()
 		end)
 	end)
 
@@ -401,7 +704,7 @@ function MainUI.Init()
 		local initial = Remotes.GetFunction(Remotes.Functions.GetProfile):InvokeServer()
 		if initial then
 			currentProfile = initial
-			refreshTopBar()
+			refreshHUD()
 		end
 	end)
 end
