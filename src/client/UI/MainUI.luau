@@ -167,7 +167,7 @@ function MainUI.Init()
 	local topChips = Instance.new("Frame")
 	topChips.Name = "TopCenterChips"
 	topChips.AnchorPoint = Vector2.new(0.5, 0)
-	topChips.Size = UDim2.fromOffset(446, 42)
+	topChips.Size = UDim2.fromOffset(304, 42)
 	topChips.Position = UDim2.new(0.5, 0, 0, 10)
 	topChips.BackgroundTransparency = 1
 	topChips.Parent = screen
@@ -182,7 +182,7 @@ function MainUI.Init()
 	local coinsChip, coinsLbl = UIHelpers.MakeBadgeChip(
 		topChips,
 		"CoinsChip",
-		UDim2.fromOffset(140, 40),
+		UDim2.fromOffset(142, 40),
 		Theme.Color.Gold,
 		"0 Coins",
 		"C"
@@ -191,21 +191,12 @@ function MainUI.Init()
 	local dexChip, dexLbl = UIHelpers.MakeBadgeChip(
 		topChips,
 		"DexChip",
-		UDim2.fromOffset(146, 40),
+		UDim2.fromOffset(148, 40),
 		Theme.Rarity.Epic,
-		"0/19 Beasts",
+		"0/26 Beasts",
 		"★"
 	)
 	dexChip.LayoutOrder = 2
-	local rollsChip, rollsLbl = UIHelpers.MakeBadgeChip(
-		topChips,
-		"RollsChip",
-		UDim2.fromOffset(142, 40),
-		Theme.Color.Leaf,
-		"0 Free Rolls",
-		"R"
-	)
-	rollsChip.LayoutOrder = 3
 
 	-- =====================================================================
 	-- WOODEN ACHIEVEMENT-STYLE TOAST PLAQUE (design.md §5.3 & §9)
@@ -546,20 +537,6 @@ function MainUI.Init()
 		Parent = navInner,
 	})
 	rollNavBtn.LayoutOrder = 3
-	local freeRollDot = Instance.new("TextLabel")
-	freeRollDot.AnchorPoint = Vector2.new(1, 0.5)
-	freeRollDot.Size = UDim2.fromOffset(22, 22)
-	freeRollDot.Position = UDim2.new(1, -7, 0.5, 0)
-	freeRollDot.BackgroundColor3 = Theme.Color.Leaf
-	freeRollDot.TextColor3 = Theme.Color.Cream
-	freeRollDot.Font = Theme.Font.Body
-	freeRollDot.TextSize = 12
-	freeRollDot.Text = "5"
-	freeRollDot.Visible = false
-	freeRollDot.ZIndex = 6
-	freeRollDot.Parent = rollNavBtn
-	UIHelpers.MakeCorner(freeRollDot, 11)
-	UIHelpers.MakeStroke(freeRollDot, Theme.Color.Outline, 1.6)
 
 	local shopNavBtn = UIHelpers.MakeButton({
 		Name = "ShopBtn",
@@ -729,10 +706,6 @@ function MainUI.Init()
 		else
 			coinsLbl.Text = string.format("%d Coins", data.Coins)
 		end
-
-		rollsLbl.Text = string.format("%d Free Rolls", data.FreeRolls.Count)
-		freeRollDot.Visible = data.FreeRolls.Count > 0
-		freeRollDot.Text = tostring(data.FreeRolls.Count)
 
 		eggReadyDot.Visible = data.ActiveEgg ~= nil
 			and (data.ActiveEgg.ReadyAtTimestamp <= os.time())

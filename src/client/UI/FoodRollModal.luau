@@ -164,7 +164,7 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	UIHelpers.OutlineText(revealHint, 1.2)
 
 	local pityBox = Instance.new("Frame")
-	pityBox.Size = UDim2.new(1, -44, 0, 52)
+	pityBox.Size = UDim2.new(1, -44, 0, 26)
 	pityBox.Position = UDim2.fromOffset(22, 198)
 	pityBox.BackgroundTransparency = 1
 	pityBox.ZIndex = 3
@@ -172,9 +172,9 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 
 	local rollActionBtn = UIHelpers.MakeButton({
 		Name = "DoRollBtn",
-		Text = "SPIN DISPENSER!",
+		Text = "ROLL FOOD (FREE!)",
 		Size = UDim2.new(1, -44, 0, 50),
-		Position = UDim2.fromOffset(22, 256),
+		Position = UDim2.fromOffset(22, 234),
 		Color = Theme.Color.Leaf,
 		TextSize = 18,
 		CornerRadius = 12,
@@ -182,8 +182,8 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	})
 
 	local oddsFrame = Instance.new("Frame")
-	oddsFrame.Size = UDim2.new(1, -44, 1, -334)
-	oddsFrame.Position = UDim2.fromOffset(22, 314)
+	oddsFrame.Size = UDim2.new(1, -44, 1, -312)
+	oddsFrame.Position = UDim2.fromOffset(22, 294)
 	oddsFrame.BackgroundColor3 = Theme.Color.WoodPanelInset
 	oddsFrame.BorderSizePixel = 0
 	oddsFrame.ZIndex = 3
@@ -261,32 +261,10 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			string.format("Mythic: %d / 500", data.PityCounters.Mythic or 0)
 		)
 
-		local infoLbl = Instance.new("TextLabel")
-		infoLbl.Size = UDim2.new(1, 0, 0, 20)
-		infoLbl.Position = UDim2.fromOffset(0, 28)
-		infoLbl.BackgroundTransparency = 1
-		infoLbl.TextColor3 = Theme.Color.TextDark
-		infoLbl.Font = Theme.Font.Body
-		infoLbl.TextSize = 13
-		infoLbl.Text = string.format(
-			"Free Rolls: %d / 10 (+1 every 30s)   •   Balance: %d Coins",
-			data.FreeRolls.Count,
-			data.Coins
-		)
-		infoLbl.ZIndex = 4
-		infoLbl.Parent = pityBox
-
 		if not rolling then
-			if data.FreeRolls.Count > 0 then
-				rollActionBtn.Text =
-					string.format("ROLL FOOD — FREE (%d Left)", data.FreeRolls.Count)
-				rollActionBtn.BackgroundColor3 = Theme.Color.Leaf
-				rollActionBtn:SetAttribute("BaseColor", Theme.Color.Leaf)
-			else
-				rollActionBtn.Text = "ROLL FOOD — 25 Coins"
-				rollActionBtn.BackgroundColor3 = Theme.Color.Gold
-				rollActionBtn:SetAttribute("BaseColor", Theme.Color.Gold)
-			end
+			rollActionBtn.Text = "ROLL FOOD (FREE!)"
+			rollActionBtn.BackgroundColor3 = Theme.Color.Leaf
+			rollActionBtn:SetAttribute("BaseColor", Theme.Color.Leaf)
 		end
 	end
 
@@ -349,6 +327,7 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 
 					showToast(string.format("Rolled [%s] %s!", finalFood.Rarity, finalFood.Name))
 					rolling = false
+					rollActionBtn.Text = "ROLL FOOD (FREE!)"
 				end)
 				return
 			end
@@ -357,6 +336,7 @@ function FoodRollModal.Create(screen: ScreenGui, showToast: (string) -> ())
 			showToast(res.Error)
 		end
 		rolling = false
+		rollActionBtn.Text = "ROLL FOOD (FREE!)"
 	end)
 
 	return controller

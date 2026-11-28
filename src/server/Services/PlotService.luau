@@ -22,6 +22,16 @@ type BeastInstance = Types.BeastInstance
 
 local PlotService = {}
 
+type SpawnedBeastEntry = {
+	Model: Model,
+	Signature: string,
+	Stroke: UIStroke?,
+	TitleLbl: TextLabel?,
+	BarFill: Frame?,
+	XpLbl: TextLabel?,
+	HintLbl: TextLabel?,
+}
+
 type ClaimedPlot = {
 	SlotIndex: number,
 	PadModel: Model,
@@ -31,6 +41,10 @@ type ClaimedPlot = {
 	EggPad: BasePart?,
 	FieldCenterCF: CFrame,
 	SpawnCF: CFrame,
+	LastUnlockedPens: number,
+	LastEggKey: string,
+	ActiveEggPart: BasePart?,
+	SpawnedBeasts: { [string]: SpawnedBeastEntry },
 }
 
 local PlayerPlots: { [Player]: ClaimedPlot } = {}
@@ -73,8 +87,12 @@ local function makeFencePart(
 	return p
 end
 
--- Dynamically renders sandy pen floor + wooden fences on unlocked Pens 4..9!
+-- Dynamically renders sandy pen floor + wooden fences on unlocked Pens 4..9 (only when UnlockedPens changes!)
 local function refreshUnlockedPenVisuals(plotInfo: ClaimedPlot, unlockedPens: number)
+	if plotInfo.LastUnlockedPens == unlockedPens then
+		return
+	end
+	plotInfo.LastUnlockedPens = unlockedPens
 	plotInfo.DynamicPensFolder:ClearAllChildren()
 	for penIdx = 4, math.min(9, unlockedPens) do
 		local anchor = plotInfo.PenAnchors[penIdx]
@@ -138,12 +156,25 @@ local function refreshUnlockedPenVisuals(plotInfo: ClaimedPlot, unlockedPens: nu
 	end
 end
 
--- Spawns the player's incubating 3D Egg right on EggHatchPad with live countdown & click-to-hatch!
-local function spawnActiveEggVisual(
+-- Spawns or updates the player's incubating 3D Egg right on EggHatchPad (only rebuilds when ActiveEgg changes!)
+local function refreshActiveEggVisual(
 	owner: Player,
 	plotInfo: ClaimedPlot,
 	activeEgg: Types.ActiveEggState?
 )
+	local eggKey = if activeEgg
+		then string.format("%s|%d", activeEgg.EggId, activeEgg.ReadyAtTimestamp)
+		else ""
+	if plotInfo.LastEggKey == eggKey then
+		return
+	end
+	plotInfo.LastEggKey = eggKey
+
+	if plotInfo.ActiveEggPart then
+		plotInfo.ActiveEggPart:Destroy()
+		plotInfo.ActiveEggPart = nil
+	end
+
 	if not activeEgg or not plotInfo.EggPad then
 		return
 	end
@@ -162,6 +193,7 @@ local function spawnActiveEggVisual(
 	eggPart.Anchored = true
 	eggPart.CanCollide = false
 	eggPart.Parent = plotInfo.DynamicBeastsFolder
+	plotInfo.ActiveEggPart = eggPart
 
 	local cd = Instance.new("ClickDetector")
 	cd.MaxActivationDistance = 42
@@ -212,17 +244,69 @@ local function spawnActiveEggVisual(
 	end)
 end
 
-local function spawnPlotBeast(
-	owner: Player,
+local function updateBeastBillboard(
+	entry: SpawnedBeastEntry,
 	beast: BeastInstance,
-	groundCF: CFrame,
-	parent: Instance,
 	inFeedingPen: boolean,
 	catalystCount: number
 )
 	local species = Beasts.Species[beast.SpeciesId]
 	if not species then
 		return
+	end
+	local fullNext = Beasts.GetFullnessToNextLevel(beast.Level)
+	local ratio = if beast.Level >= Beasts.MAX_BEAST_LEVEL
+		then 1
+		else math.clamp(beast.Fullness / math.max(1, fullNext), 0, 1)
+	local nextEvo = Beasts.GetNextEvolutionLevel(beast.Stage)
+	local evoCheck = Beasts.CheckEvolution(beast, catalystCount)
+
+	if entry.Stroke then
+		entry.Stroke.Color = if evoCheck.CanEvolve then Theme.Color.Gold else Theme.Color.Outline
+		entry.Stroke.Thickness = if evoCheck.CanEvolve then 2.6 else 2.2
+	end
+	if entry.TitleLbl then
+		entry.TitleLbl.Text = string.format(
+			"%s [%s] Lv.%d",
+			beast.Nickname or species.Name,
+			species.Element,
+			beast.Level
+		)
+	end
+	if entry.BarFill then
+		entry.BarFill.Size = UDim2.fromScale(ratio, 1)
+	end
+	if entry.XpLbl then
+		entry.XpLbl.Text = if beast.Level >= Beasts.MAX_BEAST_LEVEL
+			then "MAX LV.100"
+			else string.format("Fullness %d / %d", beast.Fullness, fullNext)
+	end
+	if entry.HintLbl then
+		entry.HintLbl.TextColor3 = if evoCheck.CanEvolve
+			then Theme.Color.Success
+			else Theme.Color.Gold
+		entry.HintLbl.Text = if evoCheck.CanEvolve
+			then "★ READY TO EVOLVE!"
+			elseif inFeedingPen then string.format(
+				"Click to Feed • Evo Lv.%s",
+				tostring(nextEvo or "MAX")
+			)
+			else "Roaming Field"
+	end
+end
+
+local function spawnPlotBeast(
+	owner: Player,
+	beast: BeastInstance,
+	groundCF: CFrame,
+	parent: Instance,
+	inFeedingPen: boolean,
+	catalystCount: number,
+	signature: string
+): SpawnedBeastEntry?
+	local species = Beasts.Species[beast.SpeciesId]
+	if not species then
+		return nil
 	end
 
 	local beastModel, body = BeastModelBuilder.Build({
@@ -258,13 +342,6 @@ local function spawnPlotBeast(
 		end
 	end
 
-	local fullNext = Beasts.GetFullnessToNextLevel(beast.Level)
-	local ratio = if beast.Level >= Beasts.MAX_BEAST_LEVEL
-		then 1
-		else math.clamp(beast.Fullness / math.max(1, fullNext), 0, 1)
-	local nextEvo = Beasts.GetNextEvolutionLevel(beast.Stage)
-	local evoCheck = Beasts.CheckEvolution(beast, catalystCount)
-
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(6.2, 2.2)
 	gui.StudsOffset = Vector3.new(0, 4.3, 0)
@@ -282,8 +359,6 @@ local function spawnPlotBeast(
 	corner.Parent = card
 
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = if evoCheck.CanEvolve then Theme.Color.Gold else Theme.Color.Outline
-	stroke.Thickness = if evoCheck.CanEvolve then 2.6 else 2.2
 	stroke.Transparency = 0
 	stroke.Parent = card
 
@@ -296,8 +371,6 @@ local function spawnPlotBeast(
 	title.TextStrokeTransparency = 0.1
 	title.Font = Theme.Font.Body
 	title.TextScaled = true
-	title.Text =
-		string.format("%s [%s] Lv.%d", beast.Nickname or species.Name, species.Element, beast.Level)
 	title.Parent = card
 
 	local barBg = Instance.new("Frame")
@@ -312,7 +385,7 @@ local function spawnPlotBeast(
 	barCorner.Parent = barBg
 
 	local barFill = Instance.new("Frame")
-	barFill.Size = UDim2.fromScale(ratio, 1)
+	barFill.Size = UDim2.fromScale(0, 1)
 	barFill.BackgroundColor3 = Theme.Color.Gold
 	barFill.BorderSizePixel = 0
 	barFill.Parent = barBg
@@ -330,30 +403,32 @@ local function spawnPlotBeast(
 	xpText.TextStrokeTransparency = 0.1
 	xpText.Font = Theme.Font.Body
 	xpText.TextScaled = true
-	xpText.Text = if beast.Level >= Beasts.MAX_BEAST_LEVEL
-		then "MAX LV.100"
-		else string.format("Fullness %d / %d", beast.Fullness, fullNext)
 	xpText.Parent = barBg
 
 	local hint = Instance.new("TextLabel")
 	hint.Size = UDim2.fromScale(0.92, 0.24)
 	hint.Position = UDim2.fromScale(0.04, 0.70)
 	hint.BackgroundTransparency = 1
-	hint.TextColor3 = if evoCheck.CanEvolve then Theme.Color.Success else Theme.Color.Gold
 	hint.TextStrokeColor3 = Theme.Color.Outline
 	hint.TextStrokeTransparency = 0.1
 	hint.Font = Theme.Font.Body
 	hint.TextScaled = true
-	hint.Text = if evoCheck.CanEvolve
-		then "★ READY TO EVOLVE!"
-		elseif inFeedingPen then string.format(
-			"Click to Feed • Evo Lv.%s",
-			tostring(nextEvo or "MAX")
-		)
-		else "Roaming Field"
 	hint.Parent = card
+
+	local entry: SpawnedBeastEntry = {
+		Model = beastModel,
+		Signature = signature,
+		Stroke = stroke,
+		TitleLbl = title,
+		BarFill = barFill,
+		XpLbl = xpText,
+		HintLbl = hint,
+	}
+	updateBeastBillboard(entry, beast, inFeedingPen, catalystCount)
+	return entry
 end
 
+-- Diff-based RefreshBeasts: preserves existing beast models & roaming positions when only food/coins/fullness change!
 function PlotService.RefreshBeasts(player: Player)
 	local plotInfo = PlayerPlots[player]
 	local data = DataService.GetData(player)
@@ -362,10 +437,12 @@ function PlotService.RefreshBeasts(player: Player)
 	end
 
 	refreshUnlockedPenVisuals(plotInfo, data.UnlockedPens)
-	plotInfo.DynamicBeastsFolder:ClearAllChildren()
 
 	local catalysts = data.EvolutionCatalysts or 0
+	local desired: { [string]: { Beast: BeastInstance, CF: CFrame, InPen: boolean, Sig: string } } =
+		{}
 	local penned: { [string]: boolean } = {}
+
 	for penIdx, beastUid in data.ActivePenUids do
 		if penIdx <= data.UnlockedPens then
 			local anchor = plotInfo.PenAnchors[penIdx]
@@ -373,39 +450,75 @@ function PlotService.RefreshBeasts(player: Player)
 			if anchor and beast then
 				penned[beastUid] = true
 				local groundCF = anchor.CFrame * CFrame.new(0, anchor.Size.Y * 0.5, 0)
-				spawnPlotBeast(
-					player,
-					beast,
-					groundCF,
-					plotInfo.DynamicBeastsFolder,
-					true,
-					catalysts
-				)
+				desired[beastUid] = {
+					Beast = beast,
+					CF = groundCF,
+					InPen = true,
+					Sig = string.format("%s|%d|pen_%d", beast.SpeciesId, beast.Stage, penIdx),
+				}
 			end
 		end
 	end
 
-	-- Non-penned beasts roam freely in the open field!
-	local roamIdx = 0
-	for uid, beast in data.Beasts do
-		if not penned[uid] and roamIdx < 8 then
-			roamIdx += 1
-			local col = ((roamIdx - 1) % 4) - 1.5
-			local row = math.floor((roamIdx - 1) / 4)
+	-- Non-penned beasts roam freely in the open field (sorted by UID for deterministic slot assignment!)
+	local roamUids: { string } = {}
+	for uid in data.Beasts do
+		if not penned[uid] then
+			table.insert(roamUids, uid)
+		end
+	end
+	table.sort(roamUids)
+
+	for i = 1, math.min(8, #roamUids) do
+		local uid = roamUids[i]
+		local beast = data.Beasts[uid]
+		if beast then
+			local col = ((i - 1) % 4) - 1.5
+			local row = math.floor((i - 1) / 4)
 			local offset = Vector3.new(col * 6.5, 0, row * 7 - 2)
-			spawnPlotBeast(
-				player,
-				beast,
-				plotInfo.FieldCenterCF * CFrame.new(offset),
-				plotInfo.DynamicBeastsFolder,
-				false,
-				catalysts
-			)
+			desired[uid] = {
+				Beast = beast,
+				CF = plotInfo.FieldCenterCF * CFrame.new(offset),
+				InPen = false,
+				Sig = string.format("%s|%d|roam", beast.SpeciesId, beast.Stage),
+			}
 		end
 	end
 
-	-- Render 3D Egg on EggHatchPad if incubating!
-	spawnActiveEggVisual(player, plotInfo, data.ActiveEgg)
+	-- 1. Remove beasts that are no longer on this plot or whose species/stage/pen changed
+	for uid, existing in plotInfo.SpawnedBeasts do
+		local target = desired[uid]
+		if not target or target.Sig ~= existing.Signature or not existing.Model.Parent then
+			if existing.Model.Parent then
+				existing.Model:Destroy()
+			end
+			plotInfo.SpawnedBeasts[uid] = nil
+		end
+	end
+
+	-- 2. Spawn new/changed beasts OR smoothly update existing beast billboards in-place (zero position reset!)
+	for uid, target in desired do
+		local existing = plotInfo.SpawnedBeasts[uid]
+		if existing then
+			updateBeastBillboard(existing, target.Beast, target.InPen, catalysts)
+		else
+			local created = spawnPlotBeast(
+				player,
+				target.Beast,
+				target.CF,
+				plotInfo.DynamicBeastsFolder,
+				target.InPen,
+				catalysts,
+				target.Sig
+			)
+			if created then
+				plotInfo.SpawnedBeasts[uid] = created
+			end
+		end
+	end
+
+	-- 3. Update 3D Egg on EggHatchPad only when incubating egg changes
+	refreshActiveEggVisual(player, plotInfo, data.ActiveEgg)
 end
 
 -- Assign a beast into a specific Feeding Pen (or first open pen if penIndex == nil)
@@ -618,6 +731,10 @@ local function claimStaticPlot(player: Player, _data: PlayerProfile)
 		EggPad = if eggPart and eggPart:IsA("BasePart") then eggPart else nil,
 		FieldCenterCF = fieldCF,
 		SpawnCF = spawnCF,
+		LastUnlockedPens = -1,
+		LastEggKey = "",
+		ActiveEggPart = nil,
+		SpawnedBeasts = {},
 	}
 
 	updateOwnerSign(chosenPad, player.Name .. "'s Field")

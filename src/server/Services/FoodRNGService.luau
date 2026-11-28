@@ -14,28 +14,12 @@ type FoodDef = Types.FoodDef
 
 local FoodRNGService = {}
 
-local ROLL_COIN_COST = 25
-local FREE_ROLL_REGEN_SECONDS = 30
-local MAX_FREE_ROLLS = 10
+-- Food rolling is 100% ALWAYS FREE (no roll cap, no timer, no Coin charge!)
 local RARE_PITY_THRESHOLD = 10
 local EPIC_PITY_THRESHOLD = 50
 local MYTHIC_PITY_THRESHOLD = 500
 
 local rng = Random.new()
-
-local function regenFreeRolls(data: Types.PlayerProfile)
-	local now = os.time()
-	if data.FreeRolls.LastRegenTimestamp <= 0 then
-		data.FreeRolls.LastRegenTimestamp = now
-		return
-	end
-	local elapsed = now - data.FreeRolls.LastRegenTimestamp
-	if elapsed >= FREE_ROLL_REGEN_SECONDS and data.FreeRolls.Count < MAX_FREE_ROLLS then
-		local gained = math.floor(elapsed / FREE_ROLL_REGEN_SECONDS)
-		data.FreeRolls.Count = math.min(MAX_FREE_ROLLS, data.FreeRolls.Count + gained)
-		data.FreeRolls.LastRegenTimestamp = now - (elapsed % FREE_ROLL_REGEN_SECONDS)
-	end
-end
 
 local function pickRarity(pityRare: number, pityEpic: number, pityMythic: number): RarityType
 	if pityMythic >= MYTHIC_PITY_THRESHOLD then
@@ -84,19 +68,6 @@ function FoodRNGService.RollOnce(player: Player): (boolean, FoodDef | string)
 	local data = DataService.GetData(player)
 	if not data then
 		return false, "Profile not loaded yet."
-	end
-
-	regenFreeRolls(data)
-
-	if data.FreeRolls.Count > 0 then
-		data.FreeRolls.Count -= 1
-		if data.FreeRolls.Count == MAX_FREE_ROLLS - 1 then
-			data.FreeRolls.LastRegenTimestamp = os.time()
-		end
-	elseif data.Coins >= ROLL_COIN_COST then
-		data.Coins -= ROLL_COIN_COST
-	else
-		return false, string.format("Need %d Coins or wait for a Free Roll!", ROLL_COIN_COST)
 	end
 
 	data.PityCounters.Rare += 1
