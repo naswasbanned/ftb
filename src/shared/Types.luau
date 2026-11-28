@@ -70,9 +70,18 @@ export type FoodDef = {
 
 export type EvolutionRule = {
 	TargetSpeciesId: string,
-	RequiredElement: ElementType,
+	RequiredElement: ElementType?, -- Optional branch preference (nil = default fallback path)
 	MinAffinity: number,
 	MinLevel: number,
+	RequiresCatalyst: boolean,
+}
+
+export type EvolutionCheckResult = {
+	CanEvolve: boolean,
+	Reason: string?,
+	TargetSpeciesId: string?,
+	NextStage: number?,
+	RequiredLevel: number?,
 	RequiresCatalyst: boolean,
 }
 
@@ -103,6 +112,44 @@ export type BeastInstance = {
 	Cosmetics: { string }, -- Applied via Fun Cosmetic Foods
 	Favorite: boolean,
 	OriginalOwnerId: number,
+}
+
+export type EggPoolEntry = {
+	SpeciesId: string,
+	Weight: number,
+}
+
+export type EggDef = {
+	Id: string,
+	Name: string,
+	CostCoins: number,
+	HatchSeconds: number,
+	Color: { number },
+	Description: string,
+	Pool: { EggPoolEntry },
+}
+
+export type ActiveEggState = {
+	EggId: string,
+	ReadyAtTimestamp: number,
+}
+
+export type TreatmentDef = {
+	Id: string,
+	Name: string,
+	CostCoins: number,
+	BattlesDuration: number,
+	Description: string,
+	BonusHP: number,
+	BonusATK: number,
+	BonusDEF: number,
+	BonusSPD: number,
+	BonusCRIT: number,
+}
+
+export type ActiveTreatment = {
+	TreatmentId: string,
+	BattlesLeft: number,
 }
 
 export type ActiveStatus = {
@@ -176,6 +223,7 @@ export type PvEStageDef = {
 	RewardFullness: number,
 	RewardPlayerXP: number,
 	BonusBeastSpeciesId: string?, -- First-clear PvE beast reward!
+	DropsCatalyst: boolean?, -- Boss stages drop Evolution Catalysts!
 }
 
 export type PlayerProfile = {
@@ -184,6 +232,7 @@ export type PlayerProfile = {
 	PlayerLevel: number, -- Unlocks Trading at Player Level 50
 	PlayerXP: number,
 	Coins: number,
+	EvolutionCatalysts: number, -- Required to evolve Special Beasts!
 	PlaytimeSeconds: number,
 	HighestPvEStage: number,
 	PvPRating: number,
@@ -193,6 +242,9 @@ export type PlayerProfile = {
 	BattlePartyUids: { string },
 	Beasts: { [string]: BeastInstance },
 	FoodInventory: { [string]: number },
+	ActiveEgg: ActiveEggState?,
+	ActiveTreatments: { ActiveTreatment },
+	EventBeastPity: number, -- Guaranteed Special Beast at 20 Event Dispenser rolls
 	PityCounters: {
 		Rare: number, -- Guaranteed at 10
 		Epic: number, -- Guaranteed at 50

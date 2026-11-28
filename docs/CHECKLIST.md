@@ -8,7 +8,7 @@ Use this file as the master execution checklist. Check off items (`[x]`) only wh
 - [x] Create PRD v1.0 ([`PRD.md`](./PRD.md))
 - [x] Create technical architecture spec ([`ARCHITECTURE.md`](./ARCHITECTURE.md))
 - [x] Create initial game data templates ([`GAME_DATA_SPEC.md`](./GAME_DATA_SPEC.md))
-- [ ] Resolve open design questions in [`WHATS_NEXT.md`](./WHATS_NEXT.md) and tag PRD v1.1
+- [x] Resolve open design questions in [`DESIGN_QUESTIONS.md`](./DESIGN_QUESTIONS.md) and lock PRD v2.0+
 - [x] Initialize Git repository + `.gitignore`
 - [x] Configure `rokit.toml` (Rojo, Wally, Selene, StyLua, Lune)
 - [x] Configure `default.project.json` and `wally.toml`
@@ -55,28 +55,29 @@ Use this file as the master execution checklist. Check off items (`[x]`) only wh
 *Target: Full progression, social plot flexing, live PvP duels, and scam-proof trading*
 
 ### Evolution & Content Expansion
-- [ ] `EvolutionService.luau` (diet affinity threshold check, catalyst check, species upgrade, stat boost, VFX event)
-- [ ] Expand `Beasts.luau` to 15–20 beasts (Stage 1 -> branching Stage 2 -> Stage 3)
-- [ ] Expand `Foods.luau` to 45+ foods (including Traits, Cursed foods, Pre-Battle Snacks)
-- [ ] Implement visual mutation attachment system (horns, elemental auras, material tints, scale)
-- [ ] Expand `PlotService` for pen upgrades (2 -> 6 pens), Storage Barn/Vault, and visitor permissions
+- [x] `EvolutionService.luau` (diet affinity branching check, catalyst check for Special Beasts, Lv.20/45/80/100 species upgrade, stat boost, VFX/event)
+- [x] Expand `Beasts.luau` to full 5-stage evolution chains for all 3 Starters & 5 Special Beasts (`39+` species definitions)
+- [x] Expand `PlotService` for pen management (`AssignPen`/`RemoveFromPen`), Coin Pen unlocks (Pens 4–5 via Coins; 6–9 Robux), and 3D incubating Egg on `EggHatchPad`
+- [x] Build `ShopCatalog.luau`, `EggService.luau`, and 3-tab `ShopModal.luau` (Biome Eggs, Temporary 3-Battle Treatments, Event/Meta Beast RNG Dispenser with 20-roll Special pity)
+- [x] Add PvE Wild Capture (25% recruit chance) + Stage 3 Boss Evolution Catalyst drop + Lune tests (`tests/Progression.test.luau`)
+- [ ] Expand `Foods.luau` to 45+ foods (additional Traits, Cursed foods, Cosmetic Fun Foods)
+- [ ] Expand PvE Biomes to additional stages & Biome Bosses in `Beasts.luau` / `PvEStages.luau`
 
 ### Squad Battle & PvE Expansion
-- [ ] Upgrade `BattleEngine` & `BattleService` to 3-Beast Party with mid-battle Swap
-- [ ] Build 3 PvE Biomes (10 stages + 1 Biome Boss each) in `PvEStages.luau`
-- [ ] Add Pre-Battle Snack consumption in PvE
+- [x] Team-Turn 3v3 with 5 Shared Energy, 30s turn timer, Auto-Battle & Pre-Battle Treatment boosts
+- [ ] Build additional PvE Biomes (Meadow, Volcano, Glacier, Abyss)
+- [ ] Implement Co-op Party Raid Boss Event Lobby (UI teleport, max 5 players / 15 beasts, dynamic boss scaling)
 
 ### Live PvP (Hub Duels)
-- [ ] Build Central Hub map (Arena Portal, Hub Duel Pads, Trading Plaza)
-- [ ] Implement in-server Live PvP via Duel Pads & direct invites (Standard + Equalized modes)
-- [ ] Implement 15s turn timer -> Auto-AI fallback -> 2-timeout forfeit logic
-- [ ] Implement 20s PvP disconnect grace period & clean match resolution
+- [x] Build Flying Sky-Island Central Hub map (Grand Colosseum `Arena3v3`, Egg/Treatment Shop, Event Beast Shrine, Trading Plaza Pad, 8 circling Plot Islands)
+- [ ] Implement in-server Live 3v3 PvP via Colosseum Duel Pedestals & direct invites (Casual first)
+- [ ] Implement 30s turn skip timer & 20s PvP disconnect grace period in live PvP
 
 ### Trading System
 - [ ] `TradeService.luau` (session management, two-stage lock, edit-resets-ready, 5s countdown)
 - [ ] Atomic server-side item swap with `ProfileStore` validation + trade audit logs
-- [ ] Trade progression gate (15m playtime or Stage 5 cleared)
-- [ ] `TradeWindow` UI with full Beast Card inspection (moves, stats, traits, stage) + rarity disparity warning
+- [ ] Trade progression gates (Player Lv. 50 unlock + Special Beasts require Beast Lv. 45+)
+- [ ] `TradeWindow` UI with full Beast Card inspection (moves, stats, stage) + rarity disparity warning
 - [ ] Security QA: Attempt disconnect/rejoin dupe tests and trade race-condition tests
 
 ---

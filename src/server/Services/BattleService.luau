@@ -19,6 +19,9 @@ type BattleAction = Types.BattleAction
 type BeastInstance = Types.BeastInstance
 
 local BattleService = {}
+local rng = Random.new()
+
+local WILD_RECRUIT_CHANCE = 0.25 -- 25% chance to recruit a defeated wild PvE beast!
 
 type ActiveSession = {
 	State: BattleState,
@@ -31,49 +34,89 @@ type ActiveSession = {
 
 local ActiveBattles: { [Player]: ActiveSession } = {}
 
+local function consumeBattleTreatments(data: Types.PlayerProfile)
+	if not data.ActiveTreatments then
+		return
+	end
+	for i = #data.ActiveTreatments, 1, -1 do
+		local entry = data.ActiveTreatments[i]
+		entry.BattlesLeft -= 1
+		if entry.BattlesLeft <= 0 then
+			table.remove(data.ActiveTreatments, i)
+		end
+	end
+end
+
 local function finishBattle(player: Player, session: ActiveSession)
 	local data = DataService.GetData(player)
 	local stageDef = Beasts.PvEStages[session.StageIndex] or Beasts.PvEStages[1]
 	local won = session.State.Winner == "Player"
 	local coinsEarned = 0
 	local fullnessEarned = 0
+	local catalystEarned = 0
 	local unlockedBeastName: string? = nil
+	local recruitedBeastName: string? = nil
 
-	if data and won then
-		coinsEarned = stageDef.RewardCoins
-		fullnessEarned = stageDef.RewardFullness
-		data.Coins += coinsEarned
-		Beasts.AddPlayerXP(data, stageDef.RewardPlayerXP)
+	if data then
+		-- Active temporary treatments tick down by 1 battle
+		consumeBattleTreatments(data)
 
-		for _, uid in session.SentBeastUids do
-			local beast = data.Beasts[uid]
-			if beast then
-				Beasts.AddFullness(beast, fullnessEarned)
+		if won then
+			coinsEarned = stageDef.RewardCoins
+			fullnessEarned = stageDef.RewardFullness
+			data.Coins += coinsEarned
+			Beasts.AddPlayerXP(data, stageDef.RewardPlayerXP)
+
+			for _, uid in session.SentBeastUids do
+				local beast = data.Beasts[uid]
+				if beast then
+					Beasts.AddFullness(beast, fullnessEarned)
+				end
 			end
-		end
 
-		local firstClear = session.StageIndex > data.HighestPvEStage
-		if firstClear then
-			data.HighestPvEStage = session.StageIndex
-			-- First-clear PvE beast reward so 1-starter players earn their 2nd & 3rd beasts!
-			if stageDef.BonusBeastSpeciesId then
-				local alreadyOwns = false
-				for _, b in data.Beasts do
-					if b.SpeciesId == stageDef.BonusBeastSpeciesId then
-						alreadyOwns = true
-						break
+			local firstClear = session.StageIndex > data.HighestPvEStage
+			if firstClear then
+				data.HighestPvEStage = session.StageIndex
+				if stageDef.BonusBeastSpeciesId then
+					local alreadyOwns = false
+					for _, b in data.Beasts do
+						if b.SpeciesId == stageDef.BonusBeastSpeciesId then
+							alreadyOwns = true
+							break
+						end
+					end
+					if not alreadyOwns then
+						DataService.GrantBeast(player, stageDef.BonusBeastSpeciesId)
+						unlockedBeastName = Beasts.Species[stageDef.BonusBeastSpeciesId].Name
 					end
 				end
-				if not alreadyOwns then
-					DataService.GrantBeast(player, stageDef.BonusBeastSpeciesId)
-					unlockedBeastName = Beasts.Species[stageDef.BonusBeastSpeciesId].Name
+			end
+
+			-- Stage 3 Boss drops an Evolution Catalyst for Special Beasts!
+			if stageDef.DropsCatalyst then
+				catalystEarned = 1
+				data.EvolutionCatalysts = (data.EvolutionCatalysts or 0) + 1
+			end
+
+			-- 25% PvE Wild Capture / Recruit chance!
+			if
+				not unlockedBeastName
+				and #stageDef.EnemySpeciesIds > 0
+				and rng:NextNumber() <= WILD_RECRUIT_CHANCE
+			then
+				local wildId =
+					stageDef.EnemySpeciesIds[rng:NextInteger(1, #stageDef.EnemySpeciesIds)]
+				local granted = DataService.GrantBeast(player, wildId)
+				if granted then
+					recruitedBeastName = Beasts.Species[wildId].Name
 				end
+			end
+
+			for _, enemyId in stageDef.EnemySpeciesIds do
+				data.Beastiary[enemyId] = true
 			end
 		end
 
-		for _, enemyId in stageDef.EnemySpeciesIds do
-			data.Beastiary[enemyId] = true
-		end
 		DataService.SyncToClient(player)
 	end
 
@@ -82,7 +125,9 @@ local function finishBattle(player: Player, session: ActiveSession)
 		Winner = session.State.Winner,
 		CoinsEarned = coinsEarned,
 		FullnessEarned = fullnessEarned,
+		CatalystEarned = catalystEarned,
 		UnlockedBeastName = unlockedBeastName,
+		RecruitedBeastName = recruitedBeastName,
 		StageIndex = session.StageIndex,
 		State = session.State,
 	})
@@ -123,7 +168,6 @@ local function stepAction(
 	return true, nil
 end
 
--- 30-second turn timer: if no interaction occurs, turn skips with 0 moves!
 scheduleTurnTimeout = function(player: Player, session: ActiveSession)
 	session.TurnTimerToken += 1
 	local token = session.TurnTimerToken
@@ -219,8 +263,13 @@ function BattleService.StartPvE(
 		table.insert(enemyBeasts, enemy)
 	end
 
-	local battleState =
-		BattleCore.CreateBattle(HttpService:GenerateGUID(false), chosenBeasts, enemyBeasts)
+	-- Pass active pre-battle treatments directly into BattleCore!
+	local battleState = BattleCore.CreateBattle(
+		HttpService:GenerateGUID(false),
+		chosenBeasts,
+		enemyBeasts,
+		data.ActiveTreatments
+	)
 	local session: ActiveSession = {
 		State = battleState,
 		StageIndex = clampedStage,

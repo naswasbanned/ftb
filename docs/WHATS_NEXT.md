@@ -1,41 +1,32 @@
 # What's Next — Feed the Beast
 
 **Updated:** 2026-11-28  
-**Current Gate:** Answer [`DESIGN_QUESTIONS.md`](./DESIGN_QUESTIONS.md) -> Lock PRD v2.0 -> Start Phase 2 (Evolution / New Beasts / Live PvP / Trading)
+**Current Milestone:** Phase 2 Steps 1 & 2 Complete (`v2.3` — Branching 5-Stage Evolution, Plot Pen Upgrades, Biome Eggs, Pre-Battle Treatments, Event Beast Dispenser & Wild Capture)!
 
 ---
 
-## 1. Open Design Decisions (Needs User Input)
+## 1. Completed Milestones
 
-Before writing code, confirm these 5 decisions so `ARCHITECTURE.md` and `PRD.md` reflect your exact vision:
-
-1. **Battle Squad Format:** ✅ **Decided (v1.1) — Simultaneous 3v3** (players choose up to 3 beasts to send before battle).
-2. **How Players Get New Beasts:**
-   - Option A: Buy/unlock Biome Eggs with Coins + PvE Boss drops.
-   - Option B: Separate RNG Beast Hatcher alongside RNG Food.
-   - Option C: Capture / recruit defeated wild PvE beasts.
-3. **Feeding Limits & Move Overwrites:**
-   - Option A *(Recommended)*: **Belly/Fullness cap** (burned off by battling) + **Move Slot Picker & Move Lock** UI.
-   - Option B: Unlimited feeding (hard stat caps per stage) + purely random/chaotic move overwrites.
-4. **3-Person Team Skill Split:**
-   - How are your 3 developers split across **Luau Programming**, **3D Modeling/Animation**, and **Building/UI Design**?
-   - Also confirm preferred UI approach: **Code-driven (`Fusion`/`Vide`)** vs. **Roblox Studio-built UI templates** wired by Luau controllers.
-5. **Art Style & Tone:**
-   - Cute & vibrant cartoon vs. cool monster-battler vs. goofy/chaotic mutant creatures.
+- ✅ **PRD v2.0+ Locked** ([`DESIGN_QUESTIONS.md`](./DESIGN_QUESTIONS.md) — all 30 project lead answers captured).
+- ✅ **Flying Sky-Island Studio World** (`Workspace.Arenas.Arena3v3` Central Colosseum, `Workspace.Hub`, `Workspace.PlotPads.PlotPad_1..8`, `ReplicatedStorage.Assets`).
+- ✅ **Core Gameplay & UI Polish** (Sprint/Run, 3v3 Team-Turn 5E Combat, Spammable Click-to-Feed, 500-roll Mythic pity Food RNG, Quick-Travel Teleports, Proximity Auto-Hide).
+- ✅ **Phase 2 Step 1 — Evolution & Plot Pens** (`EvolutionService`, 5-stage Lv.20/45/80/100 chains with Diet Affinity branching & Special Beast Catalysts, `AssignPen`/`RemoveFromPen`, Coin unlocks for Pens #4 & #5).
+- ✅ **Phase 2 Step 2 — Eggs, Treatments, Event Dispenser & Wild Capture** (`ShopCatalog`, `EggService`, 3D incubating egg on `EggHatchPad`, temporary 3-battle squad treatments, Event Beast Shrine with 20-roll Special pity, 25% PvE wild recruit, Stage 3 Boss Catalyst drop, 3-tab `ShopModal`).
 
 ---
 
-## 2. Immediate Next Actions (Phase 2 — Core Loop Alpha)
+## 2. Immediate Next Actions (Choose Next Step!)
 
-Phase 1 Vertical Slice (3D Arena Battles, Visual Mutations, Click-to-Feed, Level/XP Bars, Modular UI) is **complete**! Pick the next Phase 2 milestone:
-
-1. **Diet-Driven Branching Evolution (`EvolutionService`) + Getting New Beasts:**
-   - Feed enough Pyro/Frost/Volt/Void foods + reach level threshold -> evolve starters into Stage 2/3 forms with new species, stat jumps, and Beastiary unlocks.
-   - Add beast acquisition (Biome Eggs / Coin Shop / PvE Capture) + Pen assignment controls.
-2. **Live 3v3 PvP Duels (`Workspace.BattleArena` Pedestals):**
-   - Wire `Red Team_Pedestal` & `Blue Team_Pedestal` prompts for live player-vs-player 3v3 matches with 15s turn timers.
-3. **Scam-Proof Trading (`TradeService` + `TradeWindow`):**
-   - Two-stage confirm, 5s countdown, full beast inspection cards, atomic `ProfileStore` swap.
+1. **Step 3 — Live 3v3 PvP Colosseum Duels (`PvPService`):**
+   - Wire Colosseum `BluePedestal` & `RedPedestal` (plus direct player duel invites) for live Casual 3v3 Team-Turn PvP using the exact same `BattleCore` & `BattleArenaController` (with 30s turn skip timer + 20s disconnect grace).
+2. **Step 4 — Scam-Proof Trading (`TradeService` + `TradeModal`):**
+   - Wire `TradingPlazaPad` + player trade requests with Player **Lv. 50** unlock gate, **Special Beast Lv. 45+** trade rule, two-stage ready lock (edit resets ready), 5-second countdown, full beast stat/move inspection cards, and atomic `ProfileStore` swap.
+3. **Step 5 — Co-op Raid Boss Event Lobby (`RaidService` + Dedicated Event Arena):**
+   - UI-triggered teleport to a separate Event Lobby / Raid Arena supporting up to **5 players (15 beasts)** vs. a dynamically scaled Raid Boss with unique camera angle and boss rewards.
+4. **Step 6 — Plot Decorations, Robux Shop (`PolicyService`) & Battle Pass:**
+   - Plot Decorations shop, Robux unlocks for Pens #6–#9, QoL passes, and Seasonal Battle Pass track.
+5. **Step 7 — Artist 3D Assets & Teammate Studio `ScreenGui` Handoff:**
+   - Drop rigged 3D beast models into `ReplicatedStorage.Assets.Beasts/<speciesId>` (auto-picked up by `BeastModelBuilder`) and begin connecting custom Studio UI templates if ready.
 
 ---
 

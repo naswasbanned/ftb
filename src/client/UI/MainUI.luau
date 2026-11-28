@@ -18,6 +18,7 @@ local FoodRollModal = require(UIFolder:WaitForChild("FoodRollModal") :: ModuleSc
 local ClickFeedModal = require(UIFolder:WaitForChild("ClickFeedModal") :: ModuleScript)
 local BookModal = require(UIFolder:WaitForChild("BookModal") :: ModuleScript)
 local TeamSelectModal = require(UIFolder:WaitForChild("TeamSelectModal") :: ModuleScript)
+local ShopModal = require(UIFolder:WaitForChild("ShopModal") :: ModuleScript)
 local BattleHUD = require(UIFolder:WaitForChild("BattleHUD") :: ModuleScript)
 
 local ClientRoot = UIFolder.Parent
@@ -335,12 +336,12 @@ function MainUI.Init()
 	end
 
 	-- =====================================================================
-	-- BOTTOM GLASSMORPHIC ACTION DOCK
+	-- BOTTOM GLASSMORPHIC ACTION DOCK (4 Clean Evenly-Spaced Action Buttons)
 	-- =====================================================================
 	local navDock = Instance.new("Frame")
 	navDock.Name = "NavDock"
 	navDock.AnchorPoint = Vector2.new(0.5, 1)
-	navDock.Size = UDim2.fromOffset(504, 64)
+	navDock.Size = UDim2.fromOffset(632, 64)
 	navDock.Position = UDim2.new(0.5, 0, 1, -12)
 	navDock.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	navDock.BackgroundTransparency = 0.08
@@ -359,48 +360,85 @@ function MainUI.Init()
 	local navLayout = Instance.new("UIListLayout")
 	navLayout.FillDirection = Enum.FillDirection.Horizontal
 	navLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	navLayout.Padding = UDim.new(0, 10)
+	navLayout.Padding = UDim.new(0, 8)
 	navLayout.Parent = navInner
 
 	local rollNavBtn = UIHelpers.MakeButton({
 		Name = "RollBtn",
 		Text = "Roll Food",
-		Size = UDim2.fromOffset(152, 50),
+		Size = UDim2.fromOffset(148, 50),
 		Color = UIHelpers.Theme.Amber,
-		TextSize = 15,
+		TextSize = 14,
 		CornerRadius = 11,
 		Parent = navInner,
 	})
 	-- Clean unclipped notification pill inside the right side of Roll Food!
 	local freeRollDot = Instance.new("TextLabel")
 	freeRollDot.AnchorPoint = Vector2.new(1, 0.5)
-	freeRollDot.Size = UDim2.fromOffset(24, 24)
-	freeRollDot.Position = UDim2.new(1, -10, 0.5, 0)
+	freeRollDot.Size = UDim2.fromOffset(22, 22)
+	freeRollDot.Position = UDim2.new(1, -8, 0.5, 0)
 	freeRollDot.BackgroundColor3 = UIHelpers.Theme.Emerald
 	freeRollDot.TextColor3 = Color3.fromRGB(255, 255, 255)
 	freeRollDot.Font = Enum.Font.GothamBlack
-	freeRollDot.TextSize = 12
+	freeRollDot.TextSize = 11
 	freeRollDot.Text = "5"
 	freeRollDot.Visible = false
 	freeRollDot.Parent = rollNavBtn
-	UIHelpers.MakeCorner(freeRollDot, 12)
-	UIHelpers.MakeStroke(freeRollDot, Color3.fromRGB(255, 255, 255), 1.5)
+	UIHelpers.MakeCorner(freeRollDot, 11)
+	UIHelpers.MakeStroke(freeRollDot, Color3.fromRGB(255, 255, 255), 1.4)
+
+	local shopNavBtn = UIHelpers.MakeButton({
+		Name = "ShopBtn",
+		Text = "Shop & Eggs",
+		Size = UDim2.fromOffset(148, 50),
+		Color = UIHelpers.Theme.Violet,
+		TextSize = 14,
+		CornerRadius = 11,
+		Parent = navInner,
+	})
+	local eggReadyDot = Instance.new("TextLabel")
+	eggReadyDot.AnchorPoint = Vector2.new(1, 0)
+	eggReadyDot.Size = UDim2.fromOffset(18, 18)
+	eggReadyDot.Position = UDim2.new(1, -5, 0, 5)
+	eggReadyDot.BackgroundColor3 = UIHelpers.Theme.Emerald
+	eggReadyDot.TextColor3 = Color3.fromRGB(255, 255, 255)
+	eggReadyDot.Font = Enum.Font.GothamBlack
+	eggReadyDot.TextSize = 11
+	eggReadyDot.Text = "!"
+	eggReadyDot.Visible = false
+	eggReadyDot.Parent = shopNavBtn
+	UIHelpers.MakeCorner(eggReadyDot, 9)
+	UIHelpers.MakeStroke(eggReadyDot, Color3.fromRGB(255, 255, 255), 1.3)
 
 	local bookNavBtn = UIHelpers.MakeButton({
 		Name = "BookBtn",
 		Text = "Beast Book",
-		Size = UDim2.fromOffset(156, 50),
+		Size = UDim2.fromOffset(148, 50),
 		Color = UIHelpers.Theme.Sky,
-		TextSize = 15,
+		TextSize = 14,
 		CornerRadius = 11,
 		Parent = navInner,
 	})
+	local evoReadyDot = Instance.new("TextLabel")
+	evoReadyDot.AnchorPoint = Vector2.new(1, 0)
+	evoReadyDot.Size = UDim2.fromOffset(18, 18)
+	evoReadyDot.Position = UDim2.new(1, -5, 0, 5)
+	evoReadyDot.BackgroundColor3 = UIHelpers.Theme.Gold
+	evoReadyDot.TextColor3 = Color3.fromRGB(22, 26, 36)
+	evoReadyDot.Font = Enum.Font.GothamBlack
+	evoReadyDot.TextSize = 11
+	evoReadyDot.Text = "★"
+	evoReadyDot.Visible = false
+	evoReadyDot.Parent = bookNavBtn
+	UIHelpers.MakeCorner(evoReadyDot, 9)
+	UIHelpers.MakeStroke(evoReadyDot, Color3.fromRGB(255, 255, 255), 1.3)
+
 	local battleNavBtn = UIHelpers.MakeButton({
 		Name = "BattleBtn",
 		Text = "Colosseum 3v3",
-		Size = UDim2.fromOffset(160, 50),
+		Size = UDim2.fromOffset(148, 50),
 		Color = UIHelpers.Theme.Crimson,
-		TextSize = 15,
+		TextSize = 14,
 		CornerRadius = 11,
 		Parent = navInner,
 	})
@@ -410,6 +448,7 @@ function MainUI.Init()
 	local feedModal = ClickFeedModal.Create(screen, showToast)
 	local bookModal = BookModal.Create(screen, showToast)
 	local teamModal = TeamSelectModal.Create(screen, showToast)
+	local shopModal = ShopModal.Create(screen, showToast)
 
 	local latestBattleState: BattleState? = nil
 	local battleHUD = BattleHUD.Create(
@@ -436,6 +475,7 @@ function MainUI.Init()
 		feedModal.SetVisible(false)
 		bookModal.SetVisible(false)
 		teamModal.SetVisible(false)
+		shopModal.SetVisible(false)
 	end
 
 	local function setChromeVisible(visible: boolean)
@@ -473,6 +513,21 @@ function MainUI.Init()
 
 		freeRollDot.Visible = data.FreeRolls.Count > 0
 		freeRollDot.Text = tostring(data.FreeRolls.Count)
+
+		-- Badge dot on Shop & Eggs when an incubating egg is ready to hatch
+		eggReadyDot.Visible = data.ActiveEgg ~= nil
+			and (data.ActiveEgg.ReadyAtTimestamp <= os.time())
+
+		-- Badge star on Beast Book when any owned beast can evolve right now
+		local anyCanEvolve = false
+		local catalysts = data.EvolutionCatalysts or 0
+		for _, b in data.Beasts do
+			if Beasts.CheckEvolution(b, catalysts).CanEvolve then
+				anyCanEvolve = true
+				break
+			end
+		end
+		evoReadyDot.Visible = anyCanEvolve
 
 		local beastDisc = 0
 		for _ in data.Beastiary do
@@ -544,6 +599,17 @@ function MainUI.Init()
 		end
 	end
 
+	local function openShop(tabId: ("Eggs" | "Treatments" | "Event")?)
+		if inBattle or starterModal.Visible then
+			return
+		end
+		local willOpen = (tabId ~= nil) or (not shopModal.IsVisible())
+		closeAllModals()
+		if willOpen then
+			shopModal.OpenTab(tabId or "Eggs", currentProfile)
+		end
+	end
+
 	local function openBattleSelect()
 		if inBattle or starterModal.Visible then
 			return
@@ -557,6 +623,9 @@ function MainUI.Init()
 	end
 
 	rollNavBtn.MouseButton1Click:Connect(openRoll)
+	shopNavBtn.MouseButton1Click:Connect(function()
+		openShop(nil)
+	end)
 	bookNavBtn.MouseButton1Click:Connect(openBook)
 	battleNavBtn.MouseButton1Click:Connect(openBattleSelect)
 
@@ -565,8 +634,30 @@ function MainUI.Init()
 			openRoll()
 		elseif currentContextAction == "Battle" then
 			openBattleSelect()
+		elseif currentContextAction == "ShopEggs" then
+			openShop("Eggs")
+		elseif currentContextAction == "ShopEvent" then
+			openShop("Event")
+		elseif currentContextAction == "HatchEgg" then
+			local res = Remotes.GetFunction(Remotes.Functions.HatchEgg):InvokeServer()
+			if res and res.Message then
+				showToast(res.Message)
+			end
 		end
 	end)
+
+	local function getWorldPos(inst: Instance?): Vector3?
+		if not inst then
+			return nil
+		end
+		if inst:IsA("BasePart") then
+			return inst.Position
+		end
+		if inst:IsA("Model") then
+			return inst:GetPivot().Position
+		end
+		return nil
+	end
 
 	-- Proximity Auto-Show / Auto-Hide Context Pill based on player distance to landmarks!
 	local lastCheck = 0
@@ -577,6 +668,11 @@ function MainUI.Init()
 		end
 		lastCheck = now
 
+		-- Also keep eggReadyDot updated while player walks around
+		if currentProfile and currentProfile.ActiveEgg then
+			eggReadyDot.Visible = (currentProfile.ActiveEgg.ReadyAtTimestamp <= os.time())
+		end
+
 		if
 			inBattle
 			or starterModal.Visible
@@ -584,6 +680,7 @@ function MainUI.Init()
 			or rollModal.IsVisible()
 			or bookModal.IsVisible()
 			or teamModal.IsVisible()
+			or shopModal.IsVisible()
 		then
 			contextPill.Visible = false
 			currentContextAction = nil
@@ -599,6 +696,25 @@ function MainUI.Init()
 
 		local pos = root.Position
 
+		-- Check specific Hub interactive stations first so they aren't shadowed by the Colosseum radius!
+		local hub = Workspace:FindFirstChild("Hub")
+		if hub then
+			local shopPos = getWorldPos(hub:FindFirstChild("EggAndTreatmentShop"))
+			if shopPos and (pos - shopPos).Magnitude < 24 then
+				contextPill.Text = "Egg & Treatment Shop  •  Tap to Open!"
+				contextPill.Visible = true
+				currentContextAction = "ShopEggs"
+				return
+			end
+			local eventPos = getWorldPos(hub:FindFirstChild("EventBeastDispenser"))
+			if eventPos and (pos - eventPos).Magnitude < 24 then
+				contextPill.Text = "Event Beast Shrine  •  Tap to Summon!"
+				contextPill.Visible = true
+				currentContextAction = "ShopEvent"
+				return
+			end
+		end
+
 		-- Near Grand Colosseum center?
 		if pos.Magnitude < 84 then
 			contextPill.Text = "Inside Grand Colosseum  •  Tap for 3v3 Battle!"
@@ -607,15 +723,28 @@ function MainUI.Init()
 			return
 		end
 
-		-- Near any Plot Food Dispenser?
+		-- Near any Plot Food Dispenser or Egg Hatching Nest?
 		local plotPads = Workspace:FindFirstChild("PlotPads")
 		if plotPads then
 			for _, pad in plotPads:GetChildren() do
-				local disp = pad:FindFirstChild("DispenserAnchor")
-				if disp and disp:IsA("BasePart") and (pos - disp.Position).Magnitude < 22 then
+				local dispPos = getWorldPos(pad:FindFirstChild("DispenserAnchor"))
+				if dispPos and (pos - dispPos).Magnitude < 22 then
 					contextPill.Text = "Near RNG Food Dispenser  •  Tap to Roll!"
 					contextPill.Visible = true
 					currentContextAction = "Roll"
+					return
+				end
+				local eggPos = getWorldPos(pad:FindFirstChild("EggHatchPad"))
+				if eggPos and (pos - eggPos).Magnitude < 18 then
+					local activeEgg = if currentProfile then currentProfile.ActiveEgg else nil
+					if activeEgg and activeEgg.ReadyAtTimestamp <= os.time() then
+						contextPill.Text = "Egg Ready to Hatch!  •  Tap to Hatch Now!"
+						currentContextAction = "HatchEgg"
+					else
+						contextPill.Text = "Egg Hatching Nest  •  Tap for Biome Eggs!"
+						currentContextAction = "ShopEggs"
+					end
+					contextPill.Visible = true
 					return
 				end
 			end
@@ -667,7 +796,36 @@ function MainUI.Init()
 			if teamModal.IsVisible() then
 				teamModal.Refresh(profile)
 			end
+			if shopModal.IsVisible() then
+				shopModal.Refresh(profile)
+			end
 		end)
+
+	Remotes.GetEvent(Remotes.Events.OpenShopModal).OnClientEvent:Connect(function(tabId: any)
+		if tabId == "Eggs" or tabId == "Treatments" or tabId == "Event" then
+			openShop(tabId)
+		else
+			openShop("Eggs")
+		end
+	end)
+
+	Remotes.GetEvent(Remotes.Events.ToastMessage).OnClientEvent:Connect(function(msg: any)
+		if typeof(msg) == "string" then
+			showToast(msg)
+		end
+	end)
+
+	Remotes.GetEvent(Remotes.Events.BeastEvolved).OnClientEvent:Connect(function(payload: any)
+		if typeof(payload) == "table" and typeof(payload.Message) == "string" then
+			showToast(payload.Message)
+		end
+	end)
+
+	Remotes.GetEvent(Remotes.Events.EggHatched).OnClientEvent:Connect(function(payload: any)
+		if typeof(payload) == "table" and typeof(payload.Message) == "string" then
+			showToast(payload.Message)
+		end
+	end)
 
 	Remotes.GetEvent(Remotes.Events.BattleStarted).OnClientEvent:Connect(function(payload: any)
 		inBattle = true
@@ -712,6 +870,12 @@ function MainUI.Init()
 			)
 			if payload.UnlockedBeastName then
 				msg ..= string.format(" NEW BEAST: %s!", payload.UnlockedBeastName)
+			end
+			if payload.CatalystEarned and payload.CatalystEarned > 0 then
+				msg ..= " +1 ★ Evolution Catalyst!"
+			end
+			if payload.RecruitedBeastName then
+				msg ..= string.format(" RECRUITED WILD: %s!", payload.RecruitedBeastName)
 			end
 		else
 			msg = "DEFEAT! Click your beasts in the pens to feed & power up!"

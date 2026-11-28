@@ -15,12 +15,15 @@ local ProfileStore = require(ServerPackages:WaitForChild("ProfileStore") :: Modu
 
 type PlayerProfile = Types.PlayerProfile
 
+local MAX_BEAST_VAULT = 30
+
 local PROFILE_TEMPLATE: PlayerProfile = {
-	SchemaVersion = 3,
+	SchemaVersion = 4,
 	HasChosenStarter = false,
 	PlayerLevel = 1,
 	PlayerXP = 0,
 	Coins = 100,
+	EvolutionCatalysts = 0,
 	PlaytimeSeconds = 0,
 	HighestPvEStage = 0,
 	PvPRating = 1000,
@@ -30,6 +33,9 @@ local PROFILE_TEMPLATE: PlayerProfile = {
 	BattlePartyUids = {},
 	Beasts = {},
 	FoodInventory = {},
+	ActiveEgg = nil,
+	ActiveTreatments = {},
+	EventBeastPity = 0,
 	PityCounters = {
 		Rare = 0,
 		Epic = 0,
@@ -45,15 +51,27 @@ local PROFILE_TEMPLATE: PlayerProfile = {
 }
 
 local DataService = {}
+-- Keep store key "FeedTheBeast_Alpha_v3" so existing test saves reconcile cleanly without wiping!
 local PlayerStore = ProfileStore.New("FeedTheBeast_Alpha_v3", PROFILE_TEMPLATE)
 local ActiveProfiles: { [Player]: any } = {}
 local OnLoadedCallbacks: { (Player, PlayerProfile) -> () } = {}
 local OnUpdatedCallbacks: { (Player, PlayerProfile) -> () } = {}
 
-function DataService.GrantBeast(player: Player, speciesId: string): Types.BeastInstance?
+function DataService.CountOwnedBeasts(data: PlayerProfile): number
+	local count = 0
+	for _ in data.Beasts do
+		count += 1
+	end
+	return count
+end
+
+function DataService.GrantBeast(player: Player, speciesId: string): (Types.BeastInstance?, string?)
 	local data = DataService.GetData(player)
 	if not data or not Beasts.Species[speciesId] then
-		return nil
+		return nil, "Invalid species."
+	end
+	if DataService.CountOwnedBeasts(data) >= MAX_BEAST_VAULT then
+		return nil, "Your Beast Vault is full (30/30)!"
 	end
 
 	local uid = HttpService:GenerateGUID(false)
@@ -74,7 +92,7 @@ function DataService.GrantBeast(player: Player, speciesId: string): Types.BeastI
 		table.insert(data.BattlePartyUids, uid)
 	end
 
-	return beast
+	return beast, nil
 end
 
 function DataService.ChooseStarter(player: Player, speciesId: string): (boolean, string)
@@ -100,7 +118,6 @@ function DataService.ChooseStarter(player: Player, speciesId: string): (boolean,
 	data.HasChosenStarter = true
 	DataService.GrantBeast(player, speciesId)
 
-	-- Starter food kit: Common stats + 1 Fun Cosmetic Cookie + 1 Epic Move Food to try right away!
 	data.FoodInventory["crunchy_apple"] = 5
 	data.FoodInventory["chili_nibble"] = 5
 	data.FoodInventory["spicy_halo_cookie"] = 1
@@ -169,11 +186,21 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 
-	if profile.Data.FreeRolls.LastRegenTimestamp <= 0 then
-		profile.Data.FreeRolls.LastRegenTimestamp = os.time()
+	local d = profile.Data
+	if d.FreeRolls.LastRegenTimestamp <= 0 then
+		d.FreeRolls.LastRegenTimestamp = os.time()
 	end
-	if not profile.Data.PityCounters.Mythic then
-		profile.Data.PityCounters.Mythic = 0
+	if not d.PityCounters.Mythic then
+		d.PityCounters.Mythic = 0
+	end
+	if not d.ActiveTreatments then
+		d.ActiveTreatments = {}
+	end
+	if not d.EvolutionCatalysts then
+		d.EvolutionCatalysts = 0
+	end
+	if not d.EventBeastPity then
+		d.EventBeastPity = 0
 	end
 
 	ActiveProfiles[player] = profile

@@ -3,6 +3,7 @@
 local Types = require("../Types")
 local Beasts = require("../Data/Beasts")
 local Moves = require("../Data/Moves")
+local ShopCatalog = require("../Data/ShopCatalog")
 local DamageCalc = require("./DamageCalc")
 local AutoAI = require("./AutoAI")
 
@@ -378,11 +379,20 @@ end
 function BattleCore.CreateBattle(
 	battleId: string,
 	playerBeasts: { BeastInstance },
-	enemyBeasts: { BeastInstance }
+	enemyBeasts: { BeastInstance },
+	activeTreatments: { Types.ActiveTreatment }?
 ): BattleState
+	local bonus = ShopCatalog.ComputeTreatmentTotals(activeTreatments)
 	local playerTeam: { BattleFighter } = {}
 	for i = 1, math.min(3, #playerBeasts) do
-		table.insert(playerTeam, BattleCore.CreateFighter(playerBeasts[i], "Player", i))
+		local fighter = BattleCore.CreateFighter(playerBeasts[i], "Player", i)
+		fighter.MaxHP += bonus.HP
+		fighter.HP += bonus.HP
+		fighter.ATK += bonus.ATK
+		fighter.DEF += bonus.DEF
+		fighter.SPD += bonus.SPD
+		fighter.CRIT = math.clamp(fighter.CRIT + bonus.CRIT, 0, 85)
+		table.insert(playerTeam, fighter)
 	end
 
 	local enemyTeam: { BattleFighter } = {}

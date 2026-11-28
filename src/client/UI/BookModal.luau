@@ -8,6 +8,7 @@ local Beasts = require(Shared:WaitForChild("Data"):WaitForChild("Beasts") :: Mod
 local Foods = require(Shared:WaitForChild("Data"):WaitForChild("Foods") :: ModuleScript)
 local Moves = require(Shared:WaitForChild("Data"):WaitForChild("Moves") :: ModuleScript)
 local Elements = require(Shared:WaitForChild("Data"):WaitForChild("Elements") :: ModuleScript)
+local ShopCatalog = require(Shared:WaitForChild("Data"):WaitForChild("ShopCatalog") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local UIHelpers = require(script.Parent:WaitForChild("UIHelpers") :: ModuleScript)
 
@@ -151,6 +152,17 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 
 		if activeTab == "MyBeasts" then
 			local owned = UIHelpers.GetSortedOwnedBeasts(profile)
+			local catalysts = profile.EvolutionCatalysts or 0
+			local coinPensBought = profile.CoinPensBought or 0
+
+			-- Map beastUid -> PenIndex for fast lookup
+			local penByUid: { [string]: number } = {}
+			for penIdx, uid in profile.ActivePenUids do
+				if penIdx <= profile.UnlockedPens then
+					penByUid[uid] = penIdx
+				end
+			end
+
 			UIHelpers.MakeProgressBar(
 				progressContainer,
 				UDim2.fromScale(1, 1),
@@ -158,19 +170,79 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				#owned / 30,
 				UIHelpers.Theme.Sky,
 				string.format(
-					"Owned Beasts: %d / 30   •   Feeding Pens: %d / 9",
+					"Owned Beasts: %d / 30   •   Feeding Pens: %d / 9   •   Catalysts: %d",
 					#owned,
-					profile.UnlockedPens
+					profile.UnlockedPens,
+					catalysts
 				)
 			)
+
+			-- Plot Pen Upgrade & Evolution Catalyst Summary Strip
+			local penCard = makeStyledCard(54, UIHelpers.Theme.Gold)
+			local penInfo = Instance.new("TextLabel")
+			penInfo.Size = UDim2.new(1, -210, 1, -8)
+			penInfo.Position = UDim2.fromOffset(18, 4)
+			penInfo.BackgroundTransparency = 1
+			penInfo.TextColor3 = UIHelpers.Theme.TextMain
+			penInfo.Font = Enum.Font.GothamBold
+			penInfo.TextSize = 11
+			penInfo.TextWrapped = true
+			penInfo.TextXAlignment = Enum.TextXAlignment.Left
+			penInfo.Text = string.format(
+				"Feeding Pens: %d / 9  (Pens 1–3 Free • 4–5 Coins • 6–9 Robux)\nEvolution Catalysts: %d  (Defeat Stage 3 PvE Boss for Special Beast Evolutions!)",
+				profile.UnlockedPens,
+				catalysts
+			)
+			penInfo.Parent = penCard
+
+			if coinPensBought < ShopCatalog.MAX_COIN_PENS then
+				local nextPenNum = profile.UnlockedPens + 1
+				local cost = ShopCatalog.COIN_PEN_PRICES[coinPensBought + 1] or 600
+				local canAfford = profile.Coins >= cost
+				local unlockBtn = UIHelpers.MakeButton({
+					Name = "UnlockCoinPenBtn",
+					Text = string.format("Unlock Pen #%d (%dC)", nextPenNum, cost),
+					Size = UDim2.fromOffset(178, 36),
+					Position = UDim2.new(1, -188, 0.5, -18),
+					Color = if canAfford
+						then UIHelpers.Theme.Emerald
+						else Color3.fromRGB(54, 62, 82),
+					TextSize = 11,
+					CornerRadius = 9,
+					Parent = penCard,
+				})
+				unlockBtn.MouseButton1Click:Connect(function()
+					local res = Remotes.GetFunction(Remotes.Functions.BuyCoinPen):InvokeServer()
+					if res and res.Message then
+						showToast(res.Message)
+					end
+				end)
+			else
+				local maxCoinLbl = Instance.new("TextLabel")
+				maxCoinLbl.Size = UDim2.fromOffset(178, 32)
+				maxCoinLbl.Position = UDim2.new(1, -188, 0.5, -16)
+				maxCoinLbl.BackgroundColor3 = Color3.fromRGB(40, 48, 70)
+				maxCoinLbl.TextColor3 = UIHelpers.Theme.Gold
+				maxCoinLbl.Font = Enum.Font.GothamBold
+				maxCoinLbl.TextSize = 11
+				maxCoinLbl.Text = "Pens 6–9: Robux Shop"
+				maxCoinLbl.Parent = penCard
+				UIHelpers.MakeCorner(maxCoinLbl, 8)
+			end
 
 			for _, beast in owned do
 				local species = Beasts.Species[beast.SpeciesId]
 				local ec = Elements.Colors[species.Element] or { 120, 180, 240 }
 				local fullNext = Beasts.GetFullnessToNextLevel(beast.Level)
-				local nextEvo = Beasts.GetNextEvolutionLevel(beast.Stage)
+				local evoCheck = Beasts.CheckEvolution(beast, catalysts)
+				local penSlot = penByUid[beast.Uid]
 
-				local card = makeStyledCard(96, Color3.fromRGB(ec[1], ec[2], ec[3]))
+				local card = makeStyledCard(
+					118,
+					if evoCheck.CanEvolve
+						then UIHelpers.Theme.Gold
+						else Color3.fromRGB(ec[1], ec[2], ec[3])
+				)
 
 				local moveNames: { string } = {}
 				for _, m in beast.Moves do
@@ -182,7 +254,7 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				end
 
 				local title = Instance.new("TextLabel")
-				title.Size = UDim2.new(1, -24, 0, 22)
+				title.Size = UDim2.new(1, -116, 0, 22)
 				title.Position = UDim2.fromOffset(18, 6)
 				title.BackgroundTransparency = 1
 				title.TextColor3 = UIHelpers.Theme.TextMain
@@ -190,20 +262,34 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 				title.TextSize = 14
 				title.TextXAlignment = Enum.TextXAlignment.Left
 				title.Text = string.format(
-					"%s%s  [%s]  —  Lv.%d/100  (Stage %d • Evo Lv.%s)",
+					"%s%s  [%s]  —  Lv.%d/100  (Stage %d)",
 					if species.IsSpecial then "★ " else "",
 					beast.Nickname or species.Name,
 					species.Element,
 					beast.Level,
-					beast.Stage,
-					tostring(nextEvo or "MAX")
+					beast.Stage
 				)
 				title.Parent = card
 
+				local penTag = Instance.new("TextLabel")
+				penTag.Size = UDim2.fromOffset(88, 20)
+				penTag.Position = UDim2.new(1, -98, 0, 7)
+				penTag.BackgroundColor3 = if penSlot
+					then Color3.fromRGB(32, 96, 66)
+					else Color3.fromRGB(42, 50, 72)
+				penTag.TextColor3 = if penSlot
+					then UIHelpers.Theme.Emerald
+					else UIHelpers.Theme.TextMuted
+				penTag.Font = Enum.Font.GothamBold
+				penTag.TextSize = 10
+				penTag.Text = if penSlot then string.format("Pen #%d", penSlot) else "Open Field"
+				penTag.Parent = card
+				UIHelpers.MakeCorner(penTag, 7)
+
 				UIHelpers.MakeProgressBar(
 					card,
-					UDim2.new(1, -28, 0, 18),
-					UDim2.fromOffset(18, 32),
+					UDim2.new(1, -28, 0, 17),
+					UDim2.fromOffset(18, 31),
 					if beast.Level >= Beasts.MAX_BEAST_LEVEL
 						then 1
 						else beast.Fullness / math.max(1, fullNext),
@@ -213,24 +299,119 @@ function BookModal.Create(screen: ScreenGui, showToast: (string) -> ())
 						else string.format("Fullness: %d / %d", beast.Fullness, fullNext)
 				)
 
+				local domElem, domVal = Beasts.GetDominantDietElement(beast)
+				local dietHint = if domElem and domVal > 0
+					then string.format("  •  Diet: %s %d", domElem, domVal)
+					else ""
+
 				local detail = Instance.new("TextLabel")
-				detail.Size = UDim2.new(1, -28, 0, 36)
-				detail.Position = UDim2.fromOffset(18, 54)
+				detail.Size = UDim2.new(1, -28, 0, 26)
+				detail.Position = UDim2.fromOffset(18, 52)
 				detail.BackgroundTransparency = 1
 				detail.TextColor3 = UIHelpers.Theme.TextMuted
 				detail.Font = Enum.Font.GothamMedium
-				detail.TextSize = 12
+				detail.TextSize = 11
 				detail.TextWrapped = true
 				detail.TextXAlignment = Enum.TextXAlignment.Left
 				detail.Text = string.format(
-					"HP %.1f  •  ATK %.1f  •  DEF %.1f  •  SPD %.1f    |    Moves: %s",
+					"HP %.1f • ATK %.1f • DEF %.1f • SPD %.1f%s  |  %s",
 					beast.Stats.HP,
 					beast.Stats.ATK,
 					beast.Stats.DEF,
 					beast.Stats.SPD,
+					dietHint,
 					table.concat(moveNames, ", ")
 				)
 				detail.Parent = card
+
+				-- Action Row: Put in Pen / To Field + Evolve!
+				local actionRow = Instance.new("Frame")
+				actionRow.Size = UDim2.new(1, -28, 0, 28)
+				actionRow.Position = UDim2.fromOffset(18, 82)
+				actionRow.BackgroundTransparency = 1
+				actionRow.Parent = card
+
+				local actionLayout = Instance.new("UIListLayout")
+				actionLayout.FillDirection = Enum.FillDirection.Horizontal
+				actionLayout.Padding = UDim.new(0, 8)
+				actionLayout.Parent = actionRow
+
+				local penToggleBtn = UIHelpers.MakeButton({
+					Name = "PenToggle_" .. beast.Uid,
+					Text = if penSlot then "Move to Field" else "Put in Pen",
+					Size = UDim2.fromOffset(114, 28),
+					Color = if penSlot then Color3.fromRGB(68, 76, 102) else UIHelpers.Theme.Sky,
+					TextSize = 11,
+					CornerRadius = 7,
+					Parent = actionRow,
+				})
+				penToggleBtn.MouseButton1Click:Connect(function()
+					local res = if penSlot
+						then Remotes.GetFunction(Remotes.Functions.RemoveFromPen)
+							:InvokeServer(beast.Uid)
+						else Remotes.GetFunction(Remotes.Functions.AssignPen)
+							:InvokeServer(beast.Uid)
+					if res and res.Message then
+						showToast(res.Message)
+					end
+				end)
+
+				local targetSp = if evoCheck.TargetSpeciesId
+					then Beasts.Species[evoCheck.TargetSpeciesId]
+					else nil
+				if evoCheck.CanEvolve and targetSp then
+					local evolveBtn = UIHelpers.MakeButton({
+						Name = "Evolve_" .. beast.Uid,
+						Text = string.format(
+							"★ EVOLVE -> %s%s",
+							targetSp.Name,
+							if evoCheck.RequiresCatalyst then " (1 Catalyst)" else ""
+						),
+						Size = UDim2.fromOffset(250, 28),
+						Color = UIHelpers.Theme.Emerald,
+						TextSize = 11,
+						CornerRadius = 7,
+						Parent = actionRow,
+					})
+					evolveBtn.MouseButton1Click:Connect(function()
+						local res = Remotes.GetFunction(Remotes.Functions.EvolveBeast)
+							:InvokeServer(beast.Uid)
+						if res and res.Message then
+							showToast(res.Message)
+						end
+					end)
+				elseif targetSp then
+					local statusLbl = Instance.new("TextLabel")
+					statusLbl.Size = UDim2.fromOffset(260, 28)
+					statusLbl.BackgroundColor3 = Color3.fromRGB(34, 40, 58)
+					statusLbl.TextColor3 = if evoCheck.RequiresCatalyst
+							and beast.Level >= (evoCheck.RequiredLevel or 20)
+						then UIHelpers.Theme.Amber
+						else UIHelpers.Theme.TextMuted
+					statusLbl.Font = Enum.Font.GothamBold
+					statusLbl.TextSize = 11
+					statusLbl.Text = if evoCheck.RequiresCatalyst
+							and beast.Level >= (evoCheck.RequiredLevel or 20)
+						then "Need 1 Catalyst (Stage 3 PvE Boss!)"
+						else string.format(
+							"Next Evo @ Lv.%d -> %s%s",
+							evoCheck.RequiredLevel or 20,
+							targetSp.Name,
+							if evoCheck.RequiresCatalyst then " (+Catalyst)" else ""
+						)
+					statusLbl.Parent = actionRow
+					UIHelpers.MakeCorner(statusLbl, 7)
+				else
+					local apexLbl = Instance.new("TextLabel")
+					apexLbl.Size = UDim2.fromOffset(180, 28)
+					apexLbl.BackgroundColor3 = Color3.fromRGB(58, 48, 22)
+					apexLbl.TextColor3 = UIHelpers.Theme.Gold
+					apexLbl.Font = Enum.Font.GothamBlack
+					apexLbl.TextSize = 11
+					apexLbl.Text = "★ STAGE 5 APEX (MAX)"
+					apexLbl.Parent = actionRow
+					UIHelpers.MakeCorner(apexLbl, 7)
+				end
 			end
 		elseif activeTab == "FoodBag" then
 			local totalCount = 0

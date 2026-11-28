@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local Beasts = require(Shared:WaitForChild("Data"):WaitForChild("Beasts") :: ModuleScript)
+local ShopCatalog = require(Shared:WaitForChild("Data"):WaitForChild("ShopCatalog") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local UIHelpers = require(script.Parent:WaitForChild("UIHelpers") :: ModuleScript)
 
@@ -60,7 +61,7 @@ function TeamSelectModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	stageLayout.Parent = stageRow
 
 	local infoLabel = Instance.new("TextLabel")
-	infoLabel.Size = UDim2.new(1, -36, 0, 22)
+	infoLabel.Size = UDim2.new(1, -36, 0, 20)
 	infoLabel.Position = UDim2.fromOffset(18, 108)
 	infoLabel.BackgroundTransparency = 1
 	infoLabel.TextColor3 = UIHelpers.Theme.Gold
@@ -69,9 +70,22 @@ function TeamSelectModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	infoLabel.TextXAlignment = Enum.TextXAlignment.Left
 	infoLabel.Parent = panel
 
+	local treatmentBar = Instance.new("TextLabel")
+	treatmentBar.Name = "ActiveTreatmentsBar"
+	treatmentBar.Size = UDim2.new(1, -36, 0, 22)
+	treatmentBar.Position = UDim2.fromOffset(18, 130)
+	treatmentBar.BackgroundColor3 = Color3.fromRGB(24, 32, 50)
+	treatmentBar.TextColor3 = UIHelpers.Theme.TextMuted
+	treatmentBar.Font = Enum.Font.GothamBold
+	treatmentBar.TextSize = 11
+	treatmentBar.TextXAlignment = Enum.TextXAlignment.Left
+	treatmentBar.Text = "  No Pre-Battle Treatments active  •  Visit Shop & Eggs for boosts!"
+	treatmentBar.Parent = panel
+	UIHelpers.MakeCorner(treatmentBar, 7)
+
 	local rosterScroll = Instance.new("ScrollingFrame")
-	rosterScroll.Size = UDim2.new(1, -36, 1, -206)
-	rosterScroll.Position = UDim2.fromOffset(18, 134)
+	rosterScroll.Size = UDim2.new(1, -36, 1, -226)
+	rosterScroll.Position = UDim2.fromOffset(18, 156)
 	rosterScroll.BackgroundColor3 = UIHelpers.Theme.BgDeep
 	rosterScroll.BorderSizePixel = 0
 	rosterScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -147,12 +161,37 @@ function TeamSelectModal.Create(screen: ScreenGui, showToast: (string) -> ())
 
 		local stageDef = Beasts.PvEStages[selectedStage]
 		infoLabel.Text = string.format(
-			"SQUAD (%d/3)   •   WIN: +%d Coins  •  +%d Fullness  •  +%d Player XP",
+			"SQUAD (%d/3)   •   WIN: +%d Coins  •  +%d Fullness  •  +%d XP%s",
 			#selectedUids,
 			stageDef.RewardCoins,
 			stageDef.RewardFullness,
-			stageDef.RewardPlayerXP
+			stageDef.RewardPlayerXP,
+			if stageDef.DropsCatalyst then "  •  +1 ★ CATALYST!" else ""
 		)
+
+		local activeTreats = profile.ActiveTreatments or {}
+		if #activeTreats > 0 then
+			local parts: { string } = {}
+			for _, tr in activeTreats do
+				local def = ShopCatalog.Treatments[tr.TreatmentId]
+				if def and tr.BattlesLeft > 0 then
+					table.insert(parts, string.format("%s (%d left)", def.Name, tr.BattlesLeft))
+				end
+			end
+			if #parts > 0 then
+				treatmentBar.TextColor3 = UIHelpers.Theme.Emerald
+				treatmentBar.Text = "  ACTIVE BOOSTS: " .. table.concat(parts, "  •  ")
+			else
+				treatmentBar.TextColor3 = UIHelpers.Theme.TextMuted
+				treatmentBar.Text =
+					"  No Pre-Battle Treatments active  •  Visit Shop & Eggs for boosts!"
+			end
+		else
+			treatmentBar.TextColor3 = UIHelpers.Theme.TextMuted
+			treatmentBar.Text =
+				"  No Pre-Battle Treatments active  •  Visit Shop & Eggs for boosts!"
+		end
+
 		sendBtn.Text = string.format("ENTER COLOSSEUM WITH %d BEAST(S)!", #selectedUids)
 
 		UIHelpers.ClearChildren(rosterScroll)

@@ -107,7 +107,7 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	-- Sleek Top Hero Pill floating above the 3D beast!
 	local topPill = UIHelpers.MakePanel({
 		Name = "FeedTopPill",
-		Size = UDim2.fromOffset(520, 66),
+		Size = UDim2.fromOffset(580, 70),
 		Position = UDim2.new(0.5, 0, 0, 94),
 		AccentColor = UIHelpers.Theme.Emerald,
 		Parent = screen,
@@ -119,15 +119,28 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 	beastHeroTitle.BackgroundTransparency = 1
 	beastHeroTitle.TextColor3 = UIHelpers.Theme.TextMain
 	beastHeroTitle.Font = Enum.Font.GothamBlack
-	beastHeroTitle.TextSize = 16
+	beastHeroTitle.TextSize = 15
+	beastHeroTitle.TextXAlignment = Enum.TextXAlignment.Left
 	beastHeroTitle.Text = "Beast"
 	beastHeroTitle.Parent = topPill
 
 	local topFullnessBox = Instance.new("Frame")
 	topFullnessBox.Size = UDim2.new(1, -24, 0, 20)
-	topFullnessBox.Position = UDim2.fromOffset(12, 36)
+	topFullnessBox.Position = UDim2.fromOffset(12, 38)
 	topFullnessBox.BackgroundTransparency = 1
 	topFullnessBox.Parent = topPill
+
+	local evolveNowBtn = UIHelpers.MakeButton({
+		Name = "FeedEvolveNowBtn",
+		Text = "★ EVOLVE!",
+		Size = UDim2.fromOffset(146, 46),
+		Position = UDim2.new(1, -158, 0.5, -23),
+		Color = UIHelpers.Theme.Gold,
+		TextSize = 13,
+		CornerRadius = 10,
+		Parent = topPill,
+	})
+	evolveNowBtn.Visible = false
 
 	-- Bottom-docked Spammable Food Tray (keeps the center-top 3D beast 100% visible!)
 	local panel = UIHelpers.MakePanel({
@@ -260,6 +273,24 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		controller.SetVisible(false)
 	end)
 
+	evolveNowBtn.MouseButton1Click:Connect(function()
+		local uid = activeBeastUid
+		if not uid then
+			return
+		end
+		local res = Remotes.GetFunction(Remotes.Functions.EvolveBeast):InvokeServer(uid)
+		if res and res.Message then
+			showToast(res.Message)
+		end
+		if res and res.Ok then
+			task.delay(0.2, function()
+				if panel.Visible and activeBeastUid == uid then
+					focusCameraOnBeast(uid)
+				end
+			end)
+		end
+	end)
+
 	-- Auto-hide smoothly if the player walks/teleports out of reach of the beast!
 	local function startRangeWatch(beastUid: string)
 		stopRangeWatch()
@@ -295,6 +326,20 @@ function ClickFeedModal.Create(screen: ScreenGui, showToast: (string) -> ())
 		local fullNext = Beasts.GetFullnessToNextLevel(beast.Level)
 		local nextEvo = Beasts.GetNextEvolutionLevel(beast.Stage)
 		local feedStyle = if beast.Stage <= 1 then "Baby Hand-Feed" else "Adult Throw-Feed"
+		local evoCheck = Beasts.CheckEvolution(beast, data.EvolutionCatalysts or 0)
+
+		if evoCheck.CanEvolve and evoCheck.TargetSpeciesId then
+			local targetSp = Beasts.Species[evoCheck.TargetSpeciesId]
+			evolveNowBtn.Visible = true
+			evolveNowBtn.Text =
+				string.format("★ EVOLVE!\n%s", if targetSp then targetSp.Name else "Next Stage")
+			beastHeroTitle.Size = UDim2.new(1, -176, 0, 24)
+			topFullnessBox.Size = UDim2.new(1, -176, 0, 20)
+		else
+			evolveNowBtn.Visible = false
+			beastHeroTitle.Size = UDim2.new(1, -24, 0, 24)
+			topFullnessBox.Size = UDim2.new(1, -24, 0, 20)
+		end
 
 		beastHeroTitle.Text = string.format(
 			"%s  [%s]  •  Lv.%d/100  •  %s  (Evo Lv.%s)",
