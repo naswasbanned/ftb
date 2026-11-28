@@ -24,6 +24,9 @@ local ClientRoot = UIFolder.Parent
 local BattleArenaController = require(
 	ClientRoot:WaitForChild("Controllers"):WaitForChild("BattleArenaController") :: ModuleScript
 )
+local MovementController = require(
+	ClientRoot:WaitForChild("Controllers"):WaitForChild("MovementController") :: ModuleScript
+)
 
 type PlayerProfile = Types.PlayerProfile
 type BattleState = Types.BattleState
@@ -49,7 +52,7 @@ function MainUI.Init()
 	-- =====================================================================
 	local leftHud = Instance.new("Frame")
 	leftHud.Name = "LeftHUD"
-	leftHud.Size = UDim2.fromOffset(224, 114)
+	leftHud.Size = UDim2.fromOffset(224, 152)
 	leftHud.Position = UDim2.fromOffset(14, 10)
 	leftHud.BackgroundTransparency = 1
 	leftHud.Parent = screen
@@ -133,6 +136,28 @@ function MainUI.Init()
 		CornerRadius = 10,
 		Parent = tpRow,
 	})
+
+	-- Sprint Toggle Pill (PC Shift / Mobile Tap / Gamepad L3)
+	local sprintBtn = UIHelpers.MakeButton({
+		Name = "SprintBtn",
+		Text = "Run: OFF  [Shift]",
+		Size = UDim2.fromOffset(224, 32),
+		Position = UDim2.fromOffset(0, 110),
+		Color = Color3.fromRGB(48, 58, 82),
+		TextSize = 12,
+		CornerRadius = 10,
+		Parent = leftHud,
+	})
+	local function syncSprintButton(running: boolean)
+		local col = if running then UIHelpers.Theme.Sky else Color3.fromRGB(48, 58, 82)
+		sprintBtn.Text = if running then "Run: ON  [Shift]" else "Run: OFF  [Shift]"
+		sprintBtn.BackgroundColor3 = col
+		sprintBtn:SetAttribute("BaseColor", col)
+	end
+	sprintBtn.MouseButton1Click:Connect(function()
+		MovementController.ToggleRun()
+	end)
+	MovementController.OnStateChanged(syncSprintButton)
 
 	-- =====================================================================
 	-- TOP-CENTER: MODULAR RESOURCE & DISCOVERY CHIPS
