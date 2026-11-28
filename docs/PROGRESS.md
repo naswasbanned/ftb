@@ -47,6 +47,10 @@
 
 ## Session History Log
 
+### 2026-11-28 — Session 7: Flying Sky-Island Lobby & Central Grand Colosseum (`v2.1`)
+- Removed flat `Baseplate` and `RaidArena` from main lobby (Raid Boss moved to UI-teleported Event Lobby).
+- Built **Flying Sky-Island Lobby** in Studio Edit mode: **Central Grand Colosseum (`Arena3v3`)** at `(0,0,0)` with stepped seating, 12 glowing brazier pillars, 4 open gates, and 3v3 spawns; **8 spacious floating open-field Plot Islands** circling at `R=240` with sky-bridges; tapered cliff undersides with glowing sky crystals, stylized trees, drifting sky-islets, clouds, and sky atmosphere.
+
 ### 2026-11-28 — Session 6: Pre-Built Static Studio World & Anchor-Driven Runtime (`v0.2.1`)
 - Built permanent Edit-mode world directly in Roblox Studio (`Feed The Beast` place): `Workspace.Hub` (central plaza, walkways, Trading Plaza, Egg/Treatment Shop, Event Beast Dispenser, Leaderboard), `Workspace.PlotPads` (`PlotPad_1..8` with `PenAnchor_1..9`, `EggHatchPad`, `DispenserAnchor`, `FieldCenter`, `SpawnPoint`), `Workspace.Arenas` (`Arena3v3` + 15-beast `RaidArena` with dedicated camera anchors), and `ReplicatedStorage.Assets/{Beasts,Foods,Cosmetics}`.
 - Wired `PlotService`, `BattleArenaController`, `ClickFeedModal`, and `BeastModelBuilder` to bind directly onto static Studio anchors and automatically clone Artist models from `ReplicatedStorage.Assets.Beasts` when available.

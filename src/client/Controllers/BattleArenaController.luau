@@ -38,7 +38,7 @@ local OnEnemyClickedCallback: ((number) -> ())? = nil
 local OnAllyClickedCallback: ((number) -> ())? = nil
 local SavedCameraType: Enum.CameraType? = nil
 
-local FALLBACK_CENTER = Vector3.new(-215, 2.5, 0)
+local FALLBACK_CENTER = Vector3.new(0, 2.55, 0)
 
 local function fighterKey(side: "Player" | "Enemy", slot: number): string
 	return string.format("%s_%d", side, slot)

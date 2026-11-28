@@ -52,13 +52,15 @@ Every food scales beast stats incrementally (`0.1 – 3.0`), fills their **Fulln
   - Separate **Player Level** earned from feeding, winning PvE/PvP battles, evolving beasts, and discovering Beastiary/Cookbook entries.
   - Unlocks **Trading at Player Level 50** (and scales Battle Pass / milestone rewards).
 
-### 2.3 Personal Plot (Open Field) & 8-Player Hub
-- **8 Players per Server** arranged around a **Permanent Central Hub** with fixed **Plot Pads**, sharing plot views and player-to-player interaction (inspect, duel, trade).
-- **Plot Layout:** Looks like an **open field** containing:
+### 2.3 Flying Sky-Island Lobby, Central Colosseum & 8 Ringed Plots
+- **Theme:** Entire main lobby is a **Flying Sky-Island** suspended above clouds with rocky crystal-cored undersides, stylized grass/sandstone trim, and drifting sky-islets.
+- **Central Grand Colosseum (`Workspace.Arenas.Arena3v3` at `0, 0, 0`):** Circular Roman-style Colosseum with stepped spectator seating, marble pillars, glowing braziers, 4 grand open gates, and 3v3 battle pads at the center of the island.
+- **8 Players per Server (Wide Circular Ring):** 8 spacious floating open-field **Plot Islands** (`PlotPad_1..8`) circle the Central Colosseum at `R = 240` studs (~110+ studs of open sky gap between plots) connected by wide stone sky-bridges.
+- **Plot Layout:** Open grass field containing:
   - **Feeding Pens** (dedicated strictly to feeding; no passive perks). Start with **3 Pens**, max **9 Pens** (**+2 via Coins** = 5 F2P; **+4 via Robux**).
-  - **Egg Hatching Area** + **Free-Roaming Field** where non-penned beasts hang out visibly.
+  - **Egg Hatching Nest** + **Free-Roaming Field** where non-penned beasts hang out visibly.
   - **Plot Decorations** purchased with Coins/Robux.
-- **Arena Rework:** Legacy `Workspace.BattleArena` removed to build a proper **3v3 Arena** + a separate **5-Player Co-op Raid Arena** (custom camera angle).
+- **Co-op Raid Boss (Event Lobby):** Accessed via UI (and Hub Event Portal) -> **teleports party to a separate Event Raid Lobby** (not placed on the main sky-island!).
 
 ### 2.4 3v3 Team-Turn Combat (PvE, Live PvP & 15-Beast Raids)
 - **Team-Turn Flow (Manual & Auto):**
