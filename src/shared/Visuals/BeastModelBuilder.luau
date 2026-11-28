@@ -1,5 +1,6 @@
 --!strict
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Beasts = require("../Data/Beasts")
 
 local BeastModelBuilder = {}
@@ -41,8 +42,8 @@ local function makePart(props: {
 	return p
 end
 
-local function hasMutation(mutations: { string }, tag: string): boolean
-	for _, m in mutations do
+local function hasTag(tags: { string }, tag: string): boolean
+	for _, m in tags do
 		if m == tag then
 			return true
 		end
@@ -50,16 +51,16 @@ local function hasMutation(mutations: { string }, tag: string): boolean
 	return false
 end
 
-local function addMutationVisuals(
+local function addCosmeticVisuals(
 	model: Model,
-	body: Part,
-	head: Part,
+	body: BasePart,
+	head: BasePart,
 	scale: number,
-	mutations: { string }
+	cosmetics: { string }
 )
-	if hasMutation(mutations, "FlameCollar") then
+	if hasTag(cosmetics, "FlameCollar") then
 		local collar = makePart({
-			Name = "Mut_FlameCollar",
+			Name = "Cos_FlameCollar",
 			Size = Vector3.new(3.2, 0.7, 3.2) * scale,
 			CFrame = body.CFrame * CFrame.new(0, 0.9 * scale, -1.7 * scale),
 			Color = Color3.fromRGB(255, 102, 28),
@@ -74,12 +75,12 @@ local function addMutationVisuals(
 		fire.Parent = collar
 	end
 
-	if hasMutation(mutations, "IceSpikes") then
+	if hasTag(cosmetics, "IceSpikes") then
 		for _, offset in
 			{ Vector3.new(-0.9, 1.9, 0.4), Vector3.new(0, 2.2, 0.9), Vector3.new(0.9, 1.9, 0.4) }
 		do
 			makePart({
-				Name = "Mut_IceSpike",
+				Name = "Cos_IceSpike",
 				Size = Vector3.new(0.7, 1.8, 0.7) * scale,
 				CFrame = body.CFrame
 					* CFrame.new(offset * scale)
@@ -91,44 +92,21 @@ local function addMutationVisuals(
 		end
 	end
 
-	if hasMutation(mutations, "StaticAura") then
+	if hasTag(cosmetics, "StaticAura") then
 		local sparks = Instance.new("Sparkles")
 		sparks.SparkleColor = Color3.fromRGB(255, 232, 62)
 		sparks.Parent = body
 	end
 
-	if hasMutation(mutations, "ToxicDrip") then
-		local emitter = Instance.new("ParticleEmitter")
-		emitter.Color = ColorSequence.new(Color3.fromRGB(122, 238, 66))
-		emitter.Size = NumberSequence.new(0.5 * scale, 0.1)
-		emitter.Lifetime = NumberRange.new(0.6, 1.1)
-		emitter.Rate = 12
-		emitter.Speed = NumberRange.new(2, 4)
-		emitter.Parent = body
-	end
-
-	if hasMutation(mutations, "MetallicSheen") then
-		body.Material = Enum.Material.Metal
-		head.Material = Enum.Material.Metal
-		makePart({
-			Name = "Mut_ArmorPlate",
-			Size = Vector3.new(4.0, 0.5, 3.2) * scale,
-			CFrame = body.CFrame * CFrame.new(0, 1.65 * scale, 0.3 * scale),
-			Color = Color3.fromRGB(186, 196, 212),
-			Material = Enum.Material.Metal,
-			Parent = model,
-		})
-	end
-
-	if hasMutation(mutations, "GoldenSparkle") then
+	if hasTag(cosmetics, "GoldenSparkle") then
 		local sparks = Instance.new("Sparkles")
 		sparks.SparkleColor = Color3.fromRGB(255, 214, 64)
 		sparks.Parent = head
 	end
 
-	if hasMutation(mutations, "VoidRing") then
+	if hasTag(cosmetics, "VoidRing") then
 		makePart({
-			Name = "Mut_VoidRing",
+			Name = "Cos_VoidRing",
 			Size = Vector3.new(5.6, 0.35, 5.6) * scale,
 			CFrame = body.CFrame * CFrame.new(0, 0.2 * scale, 0),
 			Color = Color3.fromRGB(168, 72, 255),
@@ -139,20 +117,9 @@ local function addMutationVisuals(
 		})
 	end
 
-	if hasMutation(mutations, "GlitchAura") then
-		local emitter = Instance.new("ParticleEmitter")
-		emitter.Color =
-			ColorSequence.new(Color3.fromRGB(255, 56, 148), Color3.fromRGB(64, 242, 255))
-		emitter.Size = NumberSequence.new(0.45 * scale, 0.2 * scale)
-		emitter.Lifetime = NumberRange.new(0.4, 0.8)
-		emitter.Rate = 18
-		emitter.Speed = NumberRange.new(3, 6)
-		emitter.Parent = body
-	end
-
-	if hasMutation(mutations, "CosmicCrown") then
+	if hasTag(cosmetics, "CosmicCrown") then
 		local crown = makePart({
-			Name = "Mut_CosmicCrown",
+			Name = "Cos_CosmicCrown",
 			Size = Vector3.new(2.0, 0.7, 2.0) * scale,
 			CFrame = head.CFrame * CFrame.new(0, 1.7 * scale, 0),
 			Color = Color3.fromRGB(64, 245, 232),
@@ -167,11 +134,40 @@ local function addMutationVisuals(
 	end
 end
 
-function BeastModelBuilder.Build(opts: BuildOptions): (Model, Part)
+-- First checks ReplicatedStorage.Assets.Beasts[SpeciesId] for Artist-built models!
+-- Falls back seamlessly to our stylized placeholder beast if not modeled yet.
+function BeastModelBuilder.Build(opts: BuildOptions): (Model, BasePart)
 	local species = Beasts.Species[opts.SpeciesId]
 	assert(species ~= nil, "Unknown speciesId: " .. tostring(opts.SpeciesId))
 
-	local scale = species.SizeScale * (1 + math.min(0.42, math.max(0, opts.Level - 1) * 0.04))
+	local scale = species.SizeScale * (1 + math.min(0.42, math.max(0, opts.Level - 1) * 0.015))
+
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local beastsFolder = if assets then assets:FindFirstChild("Beasts") else nil
+	local template = if beastsFolder then beastsFolder:FindFirstChild(opts.SpeciesId) else nil
+
+	if template and template:IsA("Model") then
+		local clone = template:Clone()
+		clone.Name = opts.Name or ("Beast_" .. opts.SpeciesId)
+		local rootPart: BasePart? = clone.PrimaryPart
+			or clone:FindFirstChildWhichIsA("BasePart", true)
+		if rootPart then
+			clone.PrimaryPart = rootPart
+			for _, desc in clone:GetDescendants() do
+				if desc:IsA("BasePart") then
+					desc.Anchored = true
+					desc.CanCollide = false
+				end
+			end
+			clone:PivotTo(opts.CFrame * CFrame.new(0, rootPart.Size.Y * 0.5, 0))
+			addCosmeticVisuals(clone, rootPart, rootPart, scale, opts.Mutations)
+			clone.Parent = opts.Parent
+			return clone, rootPart
+		end
+		clone:Destroy()
+	end
+
+	-- Stylized fallback placeholder beast
 	local baseColor = Color3.fromRGB(species.Color[1], species.Color[2], species.Color[3])
 	local accentColor = Color3.fromRGB(
 		math.clamp(species.Color[1] - 32, 20, 255),
@@ -182,7 +178,6 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, Part)
 	local model = Instance.new("Model")
 	model.Name = opts.Name or ("Beast_" .. opts.SpeciesId)
 
-	-- Root / Body sits cleanly above ground CFrame (opts.CFrame is ground contact point, facing -Z)
 	local bodyCF = opts.CFrame * CFrame.new(0, 2.3 * scale, 0)
 	local body = makePart({
 		Name = "Body",
@@ -193,7 +188,6 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, Part)
 	})
 	model.PrimaryPart = body
 
-	-- Head in front (-Z)
 	local headCF = bodyCF * CFrame.new(0, 1.0 * scale, -2.5 * scale)
 	local head = makePart({
 		Name = "Head",
@@ -203,7 +197,6 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, Part)
 		Parent = model,
 	})
 
-	-- Snout / Cheeks
 	makePart({
 		Name = "Snout",
 		Size = Vector3.new(1.5, 0.9, 0.9) * scale,
@@ -212,7 +205,6 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, Part)
 		Parent = model,
 	})
 
-	-- Ears / Horns
 	makePart({
 		Name = "EarL",
 		Size = Vector3.new(0.7, 1.2, 0.7) * scale,
@@ -232,8 +224,7 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, Part)
 		Parent = model,
 	})
 
-	-- Eyes (CrimsonEyes mutation turns them glowing red!)
-	local crimson = hasMutation(opts.Mutations, "CrimsonEyes")
+	local crimson = hasTag(opts.Mutations, "CrimsonEyes")
 	local eyeColor = if crimson then Color3.fromRGB(255, 36, 56) else Color3.fromRGB(24, 24, 30)
 	local eyeMat = if crimson then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	makePart({
@@ -253,7 +244,6 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, Part)
 		Parent = model,
 	})
 
-	-- Tail at back (+Z)
 	makePart({
 		Name = "Tail",
 		Size = Vector3.new(1.0, 1.0, 2.2) * scale,
@@ -264,7 +254,6 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, Part)
 		Parent = model,
 	})
 
-	-- 4 Stubby Legs
 	for i, legOff in
 		{
 			Vector3.new(-1.3, -1.65, -1.4),
@@ -282,8 +271,7 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, Part)
 		})
 	end
 
-	-- Apply all visible food mutations!
-	addMutationVisuals(model, body, head, scale, opts.Mutations)
+	addCosmeticVisuals(model, body, head, scale, opts.Mutations)
 
 	model.Parent = opts.Parent
 	return model, body

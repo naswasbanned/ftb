@@ -18,166 +18,31 @@ type BeastInstance = Types.BeastInstance
 
 local PlotService = {}
 
-local PlotsFolder: Folder
-local PlayerPlots: { [Player]: { SlotIndex: number, Model: Model, PenAnchors: { BasePart }, FieldCenter: Vector3 } } =
-	{}
-local OccupiedSlots: { [number]: Player } = {}
-
--- 8 Players per server arranged facing a shared Central Hub!
-local MAX_PLOTS = 8
-local PLOT_CENTERS: { Vector3 } = {
-	Vector3.new(-120, 1, 70),
-	Vector3.new(-40, 1, 70),
-	Vector3.new(40, 1, 70),
-	Vector3.new(120, 1, 70),
-	Vector3.new(-120, 1, -70),
-	Vector3.new(-40, 1, -70),
-	Vector3.new(40, 1, -70),
-	Vector3.new(120, 1, -70),
+type ClaimedPlot = {
+	SlotIndex: number,
+	PadModel: Model,
+	DynamicBeastsFolder: Folder,
+	PenAnchors: { [number]: BasePart },
+	FieldCenterCF: CFrame,
+	SpawnCF: CFrame,
 }
 
-local function makePart(props: {
-	Name: string,
-	Size: Vector3,
-	CFrame: CFrame,
-	Color: Color3,
-	Material: Enum.Material?,
-	Anchored: boolean?,
-	CanCollide: boolean?,
-	Parent: Instance,
-}): Part
-	local p = Instance.new("Part")
-	p.Name = props.Name
-	p.Size = props.Size
-	p.CFrame = props.CFrame
-	p.Color = props.Color
-	p.Material = props.Material or Enum.Material.SmoothPlastic
-	p.Anchored = if props.Anchored ~= nil then props.Anchored else true
-	p.CanCollide = if props.CanCollide ~= nil then props.CanCollide else true
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Parent = props.Parent
-	return p
-end
+local PlayerPlots: { [Player]: ClaimedPlot } = {}
+local OccupiedSlots: { [number]: Player } = {}
+local MAX_PLOTS = 8
 
-local function buildOpenFieldPlot(
-	ownerName: string,
-	slotIndex: number
-): (Model, { BasePart }, Vector3)
-	local center = PLOT_CENTERS[slotIndex] or Vector3.new(0, 1, 70)
-
-	local model = Instance.new("Model")
-	model.Name = string.format("Plot_%d_%s", slotIndex, ownerName)
-	model.Parent = PlotsFolder
-
-	-- Open grassy field (pens sit inside the field; room for egg hatching & roaming non-penned beasts)
-	makePart({
-		Name = "PlotField",
-		Size = Vector3.new(74, 2, 64),
-		CFrame = CFrame.new(center),
-		Color = Color3.fromRGB(96, 174, 88),
-		Material = Enum.Material.Grass,
-		Parent = model,
-	})
-
-	-- Owner signpost
-	local signPost = makePart({
-		Name = "OwnerSign",
-		Size = Vector3.new(12, 4, 1),
-		CFrame = CFrame.new(center + Vector3.new(0, 4, 29)),
-		Color = Color3.fromRGB(72, 54, 42),
-		Material = Enum.Material.Wood,
-		Parent = model,
-	})
-	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(260, 48)
-	billboard.StudsOffset = Vector3.new(0, 4, 0)
-	billboard.Parent = signPost
-
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 0.22
-	label.BackgroundColor3 = Color3.fromRGB(22, 26, 36)
-	label.TextColor3 = Color3.fromRGB(255, 255, 255)
-	label.Font = Enum.Font.GothamBold
-	label.TextScaled = true
-	label.Text = ownerName .. "'s Field — Click Penned Beast to Feed!"
-	label.Parent = billboard
-
-	-- 3 Starter Feeding Pens inside the open field (expandable to 9!)
-	local penAnchors: { BasePart } = {}
-	local penOffsets = {
-		Vector3.new(-22, 1.5, -10),
-		Vector3.new(0, 1.5, -10),
-		Vector3.new(22, 1.5, -10),
-	}
-	for i, offset in penOffsets do
-		local penFloor = makePart({
-			Name = "FeedingPen_" .. tostring(i),
-			Size = Vector3.new(18, 1, 18),
-			CFrame = CFrame.new(center + offset),
-			Color = Color3.fromRGB(196, 174, 134),
-			Material = Enum.Material.Sand,
-			Parent = model,
-		})
-		table.insert(penAnchors, penFloor)
-
-		local fenceColor = Color3.fromRGB(132, 92, 56)
-		makePart({
-			Name = "FenceN_" .. i,
-			Size = Vector3.new(18, 2.2, 1),
-			CFrame = CFrame.new(center + offset + Vector3.new(0, 1.6, -9)),
-			Color = fenceColor,
-			Material = Enum.Material.WoodPlanks,
-			Parent = model,
-		})
-		makePart({
-			Name = "FenceS_" .. i,
-			Size = Vector3.new(18, 2.2, 1),
-			CFrame = CFrame.new(center + offset + Vector3.new(0, 1.6, 9)),
-			Color = fenceColor,
-			Material = Enum.Material.WoodPlanks,
-			Parent = model,
-		})
-		makePart({
-			Name = "FenceW_" .. i,
-			Size = Vector3.new(1, 2.2, 18),
-			CFrame = CFrame.new(center + offset + Vector3.new(-9, 1.6, 0)),
-			Color = fenceColor,
-			Material = Enum.Material.WoodPlanks,
-			Parent = model,
-		})
-		makePart({
-			Name = "FenceE_" .. i,
-			Size = Vector3.new(1, 2.2, 18),
-			CFrame = CFrame.new(center + offset + Vector3.new(9, 1.6, 0)),
-			Color = fenceColor,
-			Material = Enum.Material.WoodPlanks,
-			Parent = model,
-		})
+local function updateOwnerSign(padModel: Model, text: string)
+	local sign = padModel:FindFirstChild("OwnerSign")
+	if not sign then
+		return
 	end
-
-	-- Egg Hatching Nest area in the open field
-	makePart({
-		Name = "EggHatchPad",
-		Size = Vector3.new(12, 1, 12),
-		CFrame = CFrame.new(center + Vector3.new(-22, 1.5, 16)),
-		Color = Color3.fromRGB(228, 206, 152),
-		Material = Enum.Material.Pebble,
-		Parent = model,
-	})
-
-	-- RNG Feeder Dispenser prop
-	makePart({
-		Name = "FoodDispenser",
-		Size = Vector3.new(6, 7, 6),
-		CFrame = CFrame.new(center + Vector3.new(22, 4.5, 16)),
-		Color = Color3.fromRGB(240, 148, 42),
-		Material = Enum.Material.Metal,
-		Parent = model,
-	})
-
-	return model, penAnchors, center + Vector3.new(0, 1.5, 14)
+	local gui = sign:FindFirstChild("SignGui")
+	if gui then
+		local lbl = gui:FindFirstChild("OwnerLabel")
+		if lbl and lbl:IsA("TextLabel") then
+			lbl.Text = text
+		end
+	end
 end
 
 local function spawnPlotBeast(
@@ -204,7 +69,6 @@ local function spawnPlotBeast(
 	beastModel:SetAttribute("BeastUid", beast.Uid)
 	beastModel:SetAttribute("OwnerUserId", owner.UserId)
 
-	-- Penned beasts are clickable for Feeding!
 	if inFeedingPen then
 		for _, desc in beastModel:GetDescendants() do
 			if desc:IsA("BasePart") then
@@ -221,7 +85,6 @@ local function spawnPlotBeast(
 		end
 	end
 
-	-- Overhead Level, Fullness-XP bar & Next Evolution milestone
 	local fullNext = Beasts.GetFullnessToNextLevel(beast.Level)
 	local ratio = if beast.Level >= Beasts.MAX_BEAST_LEVEL
 		then 1
@@ -306,11 +169,7 @@ function PlotService.RefreshBeasts(player: Player)
 		return
 	end
 
-	for _, child in plotInfo.Model:GetChildren() do
-		if string.sub(child.Name, 1, 9) == "PenBeast_" then
-			child:Destroy()
-		end
-	end
+	plotInfo.DynamicBeastsFolder:ClearAllChildren()
 
 	local penned: { [string]: boolean } = {}
 	for penIdx, beastUid in data.ActivePenUids do
@@ -318,63 +177,104 @@ function PlotService.RefreshBeasts(player: Player)
 		local beast = data.Beasts[beastUid]
 		if anchor and beast then
 			penned[beastUid] = true
-			spawnPlotBeast(
-				player,
-				beast,
-				anchor.CFrame * CFrame.new(0, 0.5, 0),
-				plotInfo.Model,
-				true
-			)
+			local groundCF = anchor.CFrame * CFrame.new(0, anchor.Size.Y * 0.5, 0)
+			spawnPlotBeast(player, beast, groundCF, plotInfo.DynamicBeastsFolder, true)
 		end
 	end
 
-	-- Non-penned beasts hang out freely in the open field!
+	-- Non-penned beasts roam freely in the open field!
 	local roamIdx = 0
 	for uid, beast in data.Beasts do
 		if not penned[uid] and roamIdx < 6 then
 			roamIdx += 1
-			local offset = Vector3.new(-10 + (roamIdx - 1) * 7, 0, (roamIdx % 2) * 6)
+			local offset = Vector3.new(-10 + (roamIdx - 1) * 7, 0, (roamIdx % 2) * 5)
 			spawnPlotBeast(
 				player,
 				beast,
-				CFrame.new(plotInfo.FieldCenter + offset),
-				plotInfo.Model,
+				plotInfo.FieldCenterCF * CFrame.new(offset),
+				plotInfo.DynamicBeastsFolder,
 				false
 			)
 		end
 	end
 end
 
-local function assignPlot(player: Player, _data: PlayerProfile)
+local function claimStaticPlot(player: Player, _data: PlayerProfile)
+	local plotPads = Workspace:FindFirstChild("PlotPads")
+	if not plotPads then
+		warn("[PlotService] Workspace.PlotPads folder not found!")
+		return
+	end
+
 	local freeSlot: number? = nil
+	local chosenPad: Model? = nil
 	for i = 1, MAX_PLOTS do
 		if not OccupiedSlots[i] then
-			freeSlot = i
-			break
+			local pad = plotPads:FindFirstChild("PlotPad_" .. tostring(i))
+			if pad and pad:IsA("Model") then
+				freeSlot = i
+				chosenPad = pad
+				break
+			end
 		end
 	end
-	if not freeSlot then
+	if not freeSlot or not chosenPad then
 		return
 	end
 
 	OccupiedSlots[freeSlot] = player
-	local model, anchors, fieldCenter = buildOpenFieldPlot(player.Name, freeSlot)
+
+	local dynamicFolder = chosenPad:FindFirstChild("ActiveBeasts")
+	if not dynamicFolder or not dynamicFolder:IsA("Folder") then
+		local f = Instance.new("Folder")
+		f.Name = "ActiveBeasts"
+		f.Parent = chosenPad
+		dynamicFolder = f
+	end
+
+	local penAnchors: { [number]: BasePart } = {}
+	local anchorsFolder = chosenPad:FindFirstChild("PenAnchors")
+	if anchorsFolder then
+		for i = 1, 9 do
+			local a = anchorsFolder:FindFirstChild("PenAnchor_" .. tostring(i))
+			if a and a:IsA("BasePart") then
+				penAnchors[i] = a
+			end
+		end
+	end
+
+	local fieldPart = chosenPad:FindFirstChild("FieldCenter")
+	local spawnPart = chosenPad:FindFirstChild("SpawnPoint")
+	local baseCF = chosenPad:GetPivot()
+
+	local fieldCF = if fieldPart and fieldPart:IsA("BasePart")
+		then fieldPart.CFrame * CFrame.new(0, 0.2, 0)
+		else baseCF * CFrame.new(0, 1.2, -16)
+
+	local spawnCF = if spawnPart and spawnPart:IsA("BasePart")
+		then CFrame.lookAt(
+			spawnPart.Position + Vector3.new(0, 3, 0),
+			fieldCF.Position + Vector3.new(0, 2, 0)
+		)
+		else baseCF * CFrame.new(0, 4, -26)
+
 	PlayerPlots[player] = {
 		SlotIndex = freeSlot,
-		Model = model,
-		PenAnchors = anchors,
-		FieldCenter = fieldCenter,
+		PadModel = chosenPad,
+		DynamicBeastsFolder = dynamicFolder :: Folder,
+		PenAnchors = penAnchors,
+		FieldCenterCF = fieldCF,
+		SpawnCF = spawnCF,
 	}
 
+	updateOwnerSign(chosenPad, player.Name .. "'s Field — Click Beast to Feed!")
 	PlotService.RefreshBeasts(player)
 
-	local center = PLOT_CENTERS[freeSlot] or Vector3.new(0, 1, 70)
 	local function moveCharacterToPlot(character: Model)
 		local root = character:WaitForChild("HumanoidRootPart", 5)
 		if root and root:IsA("BasePart") then
 			task.wait(0.1)
-			root.CFrame =
-				CFrame.lookAt(center + Vector3.new(0, 4, -27), center + Vector3.new(0, 3, -10))
+			root.CFrame = spawnCF
 		end
 	end
 
@@ -388,22 +288,14 @@ local function releasePlot(player: Player)
 	local plotInfo = PlayerPlots[player]
 	if plotInfo then
 		OccupiedSlots[plotInfo.SlotIndex] = nil
-		plotInfo.Model:Destroy()
+		plotInfo.DynamicBeastsFolder:ClearAllChildren()
+		updateOwnerSign(plotInfo.PadModel, string.format("Available Plot #%d", plotInfo.SlotIndex))
 		PlayerPlots[player] = nil
 	end
 end
 
 function PlotService.Init()
-	local existing = Workspace:FindFirstChild("PlayerPlots")
-	if existing and existing:IsA("Folder") then
-		PlotsFolder = existing
-	else
-		PlotsFolder = Instance.new("Folder")
-		PlotsFolder.Name = "PlayerPlots"
-		PlotsFolder.Parent = Workspace
-	end
-
-	DataService.OnProfileLoaded(assignPlot)
+	DataService.OnProfileLoaded(claimStaticPlot)
 	DataService.OnProfileUpdated(function(player: Player)
 		PlotService.RefreshBeasts(player)
 	end)

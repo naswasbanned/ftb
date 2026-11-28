@@ -47,6 +47,10 @@
 
 ## Session History Log
 
+### 2026-11-28 — Session 6: Pre-Built Static Studio World & Anchor-Driven Runtime (`v0.2.1`)
+- Built permanent Edit-mode world directly in Roblox Studio (`Feed The Beast` place): `Workspace.Hub` (central plaza, walkways, Trading Plaza, Egg/Treatment Shop, Event Beast Dispenser, Leaderboard), `Workspace.PlotPads` (`PlotPad_1..8` with `PenAnchor_1..9`, `EggHatchPad`, `DispenserAnchor`, `FieldCenter`, `SpawnPoint`), `Workspace.Arenas` (`Arena3v3` + 15-beast `RaidArena` with dedicated camera anchors), and `ReplicatedStorage.Assets/{Beasts,Foods,Cosmetics}`.
+- Wired `PlotService`, `BattleArenaController`, `ClickFeedModal`, and `BeastModelBuilder` to bind directly onto static Studio anchors and automatically clone Artist models from `ReplicatedStorage.Assets.Beasts` when available.
+
 ### 2026-11-28 — Session 5: PRD v2.0 Lock & Core Rework Complete (`v0.2`)
 - Locked all 30 project lead answers in `DESIGN_QUESTIONS.md` & `PRD.md` v2.0.
 - Removed legacy `Workspace.BattleArena` in Studio for 3v3 & Raid Arena rework; added clean temporary 3v3 client arena stage.

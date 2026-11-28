@@ -18,15 +18,17 @@ type PlayerProfile = Types.PlayerProfile
 local ClickFeedModal = {}
 
 local function findPenBeastModel(beastUid: string): Model?
-	local plots = Workspace:FindFirstChild("PlayerPlots")
-	if not plots then
-		return nil
-	end
 	local targetName = "PenBeast_" .. beastUid
-	for _, plot in plots:GetChildren() do
-		local found = plot:FindFirstChild(targetName)
-		if found and found:IsA("Model") then
-			return found
+	local plotPads = Workspace:FindFirstChild("PlotPads")
+	if plotPads then
+		for _, pad in plotPads:GetChildren() do
+			local activeFolder = pad:FindFirstChild("ActiveBeasts")
+			if activeFolder then
+				local found = activeFolder:FindFirstChild(targetName)
+				if found and found:IsA("Model") then
+					return found
+				end
+			end
 		end
 	end
 	return nil

@@ -22,7 +22,7 @@ local BattleArenaController = {}
 
 type FighterVisual = {
 	Model: Model,
-	Body: Part,
+	Body: BasePart,
 	HomeCF: CFrame,
 	Ring: Part,
 	HPBarFill: Frame,
@@ -38,55 +38,63 @@ local OnEnemyClickedCallback: ((number) -> ())? = nil
 local OnAllyClickedCallback: ((number) -> ())? = nil
 local SavedCameraType: Enum.CameraType? = nil
 
-local ARENA_CENTER = Vector3.new(0, 3.0, -165)
+local FALLBACK_CENTER = Vector3.new(-215, 2.5, 0)
 
 local function fighterKey(side: "Player" | "Enemy", slot: number): string
 	return string.format("%s_%d", side, slot)
 end
 
-local function buildTemporary3v3Stage(center: Vector3, parent: Folder)
-	-- Clean temporary 3v3 platform while the Artist reworks the permanent 3v3 & Raid Arenas
-	local floor = Instance.new("Part")
-	floor.Name = "Temp3v3Floor"
-	floor.Size = Vector3.new(86, 2, 54)
-	floor.CFrame = CFrame.new(center - Vector3.new(0, 1, 0))
-	floor.Color = Color3.fromRGB(46, 52, 68)
-	floor.Material = Enum.Material.SmoothPlastic
-	floor.Anchored = true
-	floor.Parent = parent
-
-	local blueZone = Instance.new("Part")
-	blueZone.Name = "BlueZone"
-	blueZone.Size = Vector3.new(26, 0.3, 42)
-	blueZone.CFrame = CFrame.new(center + Vector3.new(-24, 0.15, 0))
-	blueZone.Color = Color3.fromRGB(46, 138, 224)
-	blueZone.Material = Enum.Material.Neon
-	blueZone.Transparency = 0.65
-	blueZone.Anchored = true
-	blueZone.CanCollide = false
-	blueZone.Parent = parent
-
-	local redZone = Instance.new("Part")
-	redZone.Name = "RedZone"
-	redZone.Size = Vector3.new(26, 0.3, 42)
-	redZone.CFrame = CFrame.new(center + Vector3.new(24, 0.15, 0))
-	redZone.Color = Color3.fromRGB(224, 64, 76)
-	redZone.Material = Enum.Material.Neon
-	redZone.Transparency = 0.65
-	redZone.Anchored = true
-	redZone.CanCollide = false
-	redZone.Parent = parent
+-- Reads permanent Studio Edit-mode anchors from Workspace.Arenas.Arena3v3!
+local function getStaticArena3v3(): Model?
+	local arenas = Workspace:FindFirstChild("Arenas")
+	if arenas then
+		local a3 = arenas:FindFirstChild("Arena3v3")
+		if a3 and a3:IsA("Model") then
+			return a3
+		end
+	end
+	return nil
 end
 
-local function getFormationCFrame(center: Vector3, side: "Player" | "Enemy", slot: number): CFrame
-	local zOffsets = { -13, 0, 13 }
+local function getFormationCFrame(
+	arenaModel: Model?,
+	side: "Player" | "Enemy",
+	slot: number
+): CFrame
+	if arenaModel then
+		local prefix = if side == "Player" then "BlueSpawn_" else "RedSpawn_"
+		local marker = arenaModel:FindFirstChild(prefix .. tostring(slot))
+		if marker and marker:IsA("BasePart") then
+			return marker.CFrame * CFrame.new(0, marker.Size.Y * 0.5, 0)
+		end
+	end
+
+	-- Fallback formation if static anchor is missing
+	local zOffsets = { -14, 0, 14 }
 	local xOffset = if side == "Player" then -22 else 22
 	if slot == 2 then
-		xOffset = if side == "Player" then -27 else 27
+		xOffset = if side == "Player" then -28 else 28
 	end
-	local pos = Vector3.new(center.X + xOffset, center.Y, center.Z + (zOffsets[slot] or 0))
-	local lookTarget = Vector3.new(center.X - xOffset, center.Y, pos.Z)
+	local pos = Vector3.new(
+		FALLBACK_CENTER.X + xOffset,
+		FALLBACK_CENTER.Y,
+		FALLBACK_CENTER.Z + (zOffsets[slot] or 0)
+	)
+	local lookTarget = Vector3.new(FALLBACK_CENTER.X - xOffset, FALLBACK_CENTER.Y, pos.Z)
 	return CFrame.lookAt(pos, lookTarget)
+end
+
+local function getBattleCameraCFrame(arenaModel: Model?): CFrame
+	if arenaModel then
+		local camAnchor = arenaModel:FindFirstChild("CameraAnchor")
+		if camAnchor and camAnchor:IsA("BasePart") then
+			return camAnchor.CFrame
+		end
+	end
+	return CFrame.lookAt(
+		FALLBACK_CENTER + Vector3.new(-3, 25, 45),
+		FALLBACK_CENTER + Vector3.new(0, 4, -2)
+	)
 end
 
 local function spawnFloatingNumber(position: Vector3, text: string, color: Color3)
@@ -167,10 +175,10 @@ end
 
 local function spawnFighterVisual(
 	fighter: BattleFighter,
-	center: Vector3,
+	arenaModel: Model?,
 	parent: Folder
 ): FighterVisual
-	local homeCF = getFormationCFrame(center, fighter.Side, fighter.SlotIndex)
+	local homeCF = getFormationCFrame(arenaModel, fighter.Side, fighter.SlotIndex)
 
 	local model, body = BeastModelBuilder.Build({
 		SpeciesId = fighter.SpeciesId,
@@ -251,7 +259,6 @@ local function spawnFighterVisual(
 	hpLbl.Text = string.format("%d/%d", fighter.HP, fighter.MaxHP)
 	hpLbl.Parent = barBg
 
-	-- Clickable 3D beasts for selecting both Ally (who attacks) and Enemy (target)!
 	for _, desc in model:GetDescendants() do
 		if desc:IsA("BasePart") then
 			local cd = Instance.new("ClickDetector")
@@ -305,29 +312,25 @@ function BattleArenaController.StartBattle(
 	ActiveTrove:Add(folder)
 	FighterVisuals = {}
 
-	buildTemporary3v3Stage(ARENA_CENTER, folder)
+	local arenaModel = getStaticArena3v3()
 
 	for _, fighter in state.PlayerTeam do
 		FighterVisuals[fighterKey("Player", fighter.SlotIndex)] =
-			spawnFighterVisual(fighter, ARENA_CENTER, folder)
+			spawnFighterVisual(fighter, arenaModel, folder)
 	end
 	for _, fighter in state.EnemyTeam do
 		FighterVisuals[fighterKey("Enemy", fighter.SlotIndex)] =
-			spawnFighterVisual(fighter, ARENA_CENTER, folder)
+			spawnFighterVisual(fighter, arenaModel, folder)
 	end
 
 	local camera = Workspace.CurrentCamera
 	if camera then
 		SavedCameraType = camera.CameraType
 		camera.CameraType = Enum.CameraType.Scriptable
-		local camCF = CFrame.lookAt(
-			ARENA_CENTER + Vector3.new(-3, 24, 44),
-			ARENA_CENTER + Vector3.new(0, 4, -2)
-		)
 		TweenService:Create(
 			camera,
 			TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ CFrame = camCF }
+			{ CFrame = getBattleCameraCFrame(arenaModel) }
 		):Play()
 	end
 
