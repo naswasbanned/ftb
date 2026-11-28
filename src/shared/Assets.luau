@@ -25,13 +25,6 @@ Assets.VFX = {
 	StarburstHit = "rbxassetid://118050625854356" :: string?, -- Stylized 8-point impact starburst flash
 }
 
-Assets.Materials = {
-	Grass = "FTB_CleanStylizedGrass",
-	Cobble = "FTB_MedievalCobble",
-	WoodPlanks = "FTB_MedievalWoodPlanks",
-	VolcanicBasalt = "FTB_VolcanicBasalt",
-}
-
 Assets.Audio = {
 	HubMusic = nil :: string?,
 	BattleMusic = nil :: string?,

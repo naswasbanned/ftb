@@ -388,302 +388,8 @@ local function addSculptedWings(
 	end
 end
 
--- Pass 3: 3-Material Medieval Tier Armor & Seam Covers (Stages 2..5 — SmoothPlastic + Metal + Neon!)
-local function addEvolutionTierGear(
-	model: Model,
-	rootPart: BasePart,
-	body: BasePart,
-	head: BasePart,
-	scale: number,
-	stage: number,
-	elemColor: Color3
-)
-	-- Stage 2+ (Juvenile): Studded Leather Gorget Collar + Tarnished Brass Buckle + Glowing Element Gem!
-	if stage >= 2 then
-		local collar = makePart({
-			Name = "Evo_LeatherCollar",
-			Size = Vector3.new(2.75, 0.56, 2.75) * scale,
-			CFrame = body.CFrame * CFrame.new(0, 0.68 * scale, -1.55 * scale),
-			Color = Theme.Color.WoodMid,
-			Material = Enum.Material.WoodPlanks,
-			Shape = Enum.PartType.Ball,
-			Parent = model,
-		})
-		weldTo(collar, body)
-
-		local clasp = makePart({
-			Name = "Evo_CollarClasp",
-			Size = Vector3.new(0.72, 0.68, 0.36) * scale,
-			CFrame = collar.CFrame * CFrame.new(0, -0.04 * scale, -1.32 * scale),
-			Color = Theme.Color.Gold,
-			Material = Enum.Material.Metal,
-			Reflectance = 0.2,
-			Parent = model,
-		})
-		weldTo(clasp, body)
-
-		local gem = makePart({
-			Name = "Evo_CollarGem",
-			Size = Vector3.new(0.38, 0.38, 0.24) * scale,
-			CFrame = clasp.CFrame * CFrame.new(0, 0, -0.14 * scale),
-			Color = elemColor,
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Ball,
-			Parent = model,
-		})
-		weldTo(gem, body)
-	end
-
-	-- Stage 3+ (Adult): Layered Hammered-Metal Knight Pauldrons + Gold Trim + Rivets + Elemental Sparkles!
-	if stage >= 3 then
-		for _, side in { -1, 1 } do
-			local pauldron = makePart({
-				Name = if side < 0 then "Evo_PauldronL" else "Evo_PauldronR",
-				Size = Vector3.new(1.18, 1.42, 1.85) * scale,
-				CFrame = body.CFrame
-					* CFrame.new(side * 1.98 * scale, 0.44 * scale, -0.68 * scale)
-					* CFrame.Angles(0, 0, side * math.rad(-16)),
-				Color = Theme.Color.Metal,
-				Material = Enum.Material.Metal,
-				Reflectance = 0.22,
-				Shape = Enum.PartType.Ball,
-				Parent = model,
-			})
-			weldTo(pauldron, body)
-
-			local trim = makePart({
-				Name = "Evo_PauldronTrim",
-				Size = Vector3.new(1.24, 0.26, 1.92) * scale,
-				CFrame = pauldron.CFrame * CFrame.new(0, -0.52 * scale, 0),
-				Color = Theme.Color.Gold,
-				Material = Enum.Material.Metal,
-				Reflectance = 0.25,
-				Shape = Enum.PartType.Ball,
-				Parent = model,
-			})
-			weldTo(trim, body)
-
-			local rivet = makePart({
-				Name = "Evo_Rivet",
-				Size = Vector3.new(0.30, 0.30, 0.30) * scale,
-				CFrame = pauldron.CFrame * CFrame.new(side * 0.54 * scale, 0.22 * scale, 0),
-				Color = Theme.Color.Gold,
-				Material = Enum.Material.Metal,
-				Shape = Enum.PartType.Ball,
-				Parent = model,
-			})
-			weldTo(rivet, body)
-		end
-
-		local spk = Instance.new("Sparkles")
-		spk.SparkleColor = elemColor
-		spk.Parent = body
-	end
-
-	-- Stage 4+ (Elder): Royal War-Cape + Gold Shoulder Medallion + Glowing Chest Rune + Ambient Aura!
-	if stage >= 4 then
-		local cape = makePart({
-			Name = "Evo_WarCape",
-			Size = Vector3.new(2.75, 0.24, 3.45) * scale,
-			CFrame = body.CFrame
-				* CFrame.new(0, 1.45 * scale, 0.65 * scale)
-				* CFrame.Angles(math.rad(-14), 0, 0),
-			Color = Theme.Color.Ribbon,
-			Material = Enum.Material.Fabric,
-			Parent = model,
-		})
-		weldTo(cape, body)
-
-		local capeTrim = makePart({
-			Name = "Evo_CapeTrim",
-			Size = Vector3.new(2.82, 0.28, 0.44) * scale,
-			CFrame = cape.CFrame * CFrame.new(0, 0.02 * scale, 1.62 * scale),
-			Color = Theme.Color.Gold,
-			Material = Enum.Material.Metal,
-			Reflectance = 0.2,
-			Parent = model,
-		})
-		weldTo(capeTrim, body)
-
-		local emitter = Instance.new("ParticleEmitter")
-		emitter.Name = "ElderAura"
-		emitter.Color = ColorSequence.new(elemColor, Theme.Color.Gold)
-		emitter.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.30 * scale),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-		emitter.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.1),
-			NumberSequenceKeypoint.new(0.55, 0.2),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		emitter.Lifetime = NumberRange.new(0.65, 1.15)
-		emitter.Rate = 8
-		emitter.Speed = NumberRange.new(1.5, 3.4)
-		emitter.SpreadAngle = Vector2.new(35, 35)
-		emitter.LightEmission = 0.85
-		emitter.Parent = body
-	end
-
-	-- Stage 5 (Titan): Sculpted 5-Spike Golden Crown + Floating Titan Crest Halo + Pulsing Ground Ring + PointLight!
-	if stage >= 5 then
-		local crownBase = makePart({
-			Name = "Evo_TitanCrown",
-			Size = Vector3.new(1.92, 0.52, 1.92) * scale,
-			CFrame = head.CFrame * CFrame.new(0, 1.44 * scale, 0),
-			Color = Theme.Color.Gold,
-			Material = Enum.Material.Metal,
-			Reflectance = 0.35,
-			Shape = Enum.PartType.Ball,
-			Parent = model,
-		})
-		weldTo(crownBase, head)
-
-		for i = -2, 2 do
-			local ang = math.rad(i * 34)
-			local h = if i == 0 then 0.85 else (if math.abs(i) == 1 then 0.65 else 0.48)
-			local spike = makePart({
-				Name = "Evo_CrownPoint",
-				ClassName = "WedgePart",
-				Size = Vector3.new(0.32, h, 0.34) * scale,
-				CFrame = crownBase.CFrame
-					* CFrame.Angles(0, ang, 0)
-					* CFrame.new(0, 0.42 * scale, -0.78 * scale),
-				Color = Theme.Color.Gold,
-				Material = Enum.Material.Neon,
-				Parent = model,
-			})
-			weldTo(spike, head)
-		end
-
-		local jewel = makePart({
-			Name = "Evo_CrownJewel",
-			Size = Vector3.new(0.46, 0.46, 0.28) * scale,
-			CFrame = crownBase.CFrame * CFrame.new(0, 0.06 * scale, -0.96 * scale),
-			Color = elemColor,
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Ball,
-			Parent = model,
-		})
-		weldTo(jewel, head)
-
-		local titanLight = Instance.new("PointLight")
-		titanLight.Name = "TitanAuraLight"
-		titanLight.Color = elemColor
-		titanLight.Brightness = 1.6
-		titanLight.Range = 16 * math.min(2, scale)
-		titanLight.Shadows = false
-		titanLight.Parent = body
-
-		local groundRing = makePart({
-			Name = "Evo_TitanGroundRing",
-			Size = Vector3.new(0.18, 6.4 * scale, 6.4 * scale),
-			CFrame = rootPart.CFrame * CFrame.new(0, 0.12, 0) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Theme.Color.Gold,
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Cylinder,
-			Transparency = 0.48,
-			Parent = model,
-		})
-		weldTo(groundRing, rootPart)
-	end
-end
-
--- Fun Cosmetic Foods welded cleanly onto animated bones (with matched lights!)
-local function addCosmeticVisuals(
-	model: Model,
-	body: BasePart,
-	head: BasePart,
-	scale: number,
-	cosmetics: { string }
-)
-	if hasTag(cosmetics, "FlameCollar") then
-		local collar = makePart({
-			Name = "Cos_FlameCollar",
-			Size = Vector3.new(3.15, 0.58, 3.15) * scale,
-			CFrame = body.CFrame * CFrame.new(0, 0.82 * scale, -1.52 * scale),
-			Color = Color3.fromRGB(255, 102, 28),
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Ball,
-			Parent = model,
-		})
-		weldTo(collar, body)
-		local fire = Instance.new("Fire")
-		fire.Heat = 6
-		fire.Size = 2.6 * scale
-		fire.Color = Color3.fromRGB(255, 118, 32)
-		fire.SecondaryColor = Theme.Color.Gold
-		fire.Parent = collar
-	end
-
-	if hasTag(cosmetics, "IceSpikes") then
-		for _, offset in
-			{
-				Vector3.new(-0.85, 1.55, 0.35),
-				Vector3.new(0, 1.85, 0.85),
-				Vector3.new(0.85, 1.55, 0.35),
-			}
-		do
-			local spike = makePart({
-				Name = "Cos_IceSpike",
-				ClassName = "WedgePart",
-				Size = Vector3.new(0.58, 1.65, 0.65) * scale,
-				CFrame = body.CFrame
-					* CFrame.new(offset * scale)
-					* CFrame.Angles(math.rad(-18), 0, 0),
-				Color = Theme.Creature.GhostBlue,
-				Material = Enum.Material.Ice,
-				Parent = model,
-			})
-			weldTo(spike, body)
-		end
-	end
-
-	if hasTag(cosmetics, "StaticAura") then
-		local sparks = Instance.new("Sparkles")
-		sparks.SparkleColor = Theme.Creature.SparkYellow
-		sparks.Parent = body
-	end
-
-	if hasTag(cosmetics, "GoldenSparkle") then
-		local sparks = Instance.new("Sparkles")
-		sparks.SparkleColor = Theme.Color.Gold
-		sparks.Parent = head
-	end
-
-	if hasTag(cosmetics, "VoidRing") then
-		local ring = makePart({
-			Name = "Cos_VoidRing",
-			Size = Vector3.new(0.28, 5.4 * scale, 5.4 * scale),
-			CFrame = body.CFrame * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Theme.Rarity.Epic,
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Cylinder,
-			Transparency = 0.25,
-			Parent = model,
-		})
-		weldTo(ring, body)
-	end
-
-	if hasTag(cosmetics, "CosmicCrown") then
-		local crown = makePart({
-			Name = "Cos_CosmicCrown",
-			Size = Vector3.new(1.9, 0.56, 1.9) * scale,
-			CFrame = head.CFrame * CFrame.new(0, 1.65 * scale, 0),
-			Color = Theme.Color.Energy,
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Ball,
-			Parent = model,
-		})
-		weldTo(crown, head)
-		local light = Instance.new("PointLight")
-		light.Color = Theme.Color.Energy
-		light.Range = 14
-		light.Brightness = 1.4
-		light.Shadows = false
-		light.Parent = crown
-	end
-end
+-- Accessories, collars, crowns, and floating cosmetic gear are intentionally omitted
+-- so sculpted 3D beast models stay clean and readable during animation.
 
 function BeastModelBuilder.Build(opts: BuildOptions): (Model, BasePart)
 	local species = Beasts.Species[opts.SpeciesId]
@@ -746,33 +452,112 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, BasePart)
 			end
 
 			local anchorBody = bodyPart or allMeshes[1] or rootPart
+			local rigRot = opts.CFrame.Rotation
 			if anchorBody ~= rootPart then
 				anchorBody.Name = "Body"
 				anchorBody.Anchored = false
-				motorJoint("Motor_Body", rootPart, anchorBody, opts.CFrame * CFrame.new(0, 1.0, 0))
+				motorJoint(
+					"Motor_Body",
+					rootPart,
+					anchorBody,
+					CFrame.new(anchorBody.Position) * rigRot
+				)
 
 				for _, part in allMeshes do
 					if part ~= anchorBody then
 						part.Anchored = false
 						local lower = string.lower(part.Name)
-						local pivotCF = CFrame.new(anchorBody.Position:Lerp(part.Position, 0.55))
-							* anchorBody.CFrame.Rotation
-						if lower:find("head") or lower:find("cap") then
-							motorJoint("Motor_Head", anchorBody, part, pivotCF)
+						if lower:find("cap") then
+							local capPivot = CFrame.new(
+								part.Position.X,
+								part.Position.Y - part.Size.Y * 0.34,
+								part.Position.Z
+							) * rigRot
+							motorJoint("Motor_Head", anchorBody, part, capPivot)
+						elseif lower:find("head") then
+							local neckXZ = anchorBody.Position:Lerp(part.Position, 0.58)
+							local neckPivot = CFrame.new(
+								neckXZ.X,
+								part.Position.Y - part.Size.Y * 0.32,
+								neckXZ.Z
+							) * rigRot
+							motorJoint("Motor_Head", anchorBody, part, neckPivot)
 						elseif lower:find("tail") then
-							motorJoint("Motor_Tail", anchorBody, part, pivotCF)
+							local tailPivot = CFrame.new(
+								anchorBody.Position:Lerp(part.Position, 0.36)
+							) * rigRot
+							motorJoint("Motor_Tail", anchorBody, part, tailPivot)
 						elseif lower:find("left wing") then
-							motorJoint("Motor_WingL", anchorBody, part, pivotCF)
+							local shoulder = anchorBody.Position:Lerp(part.Position, 0.25)
+							local wingPivot = CFrame.new(
+								shoulder.X,
+								math.max(
+									anchorBody.Position.Y,
+									part.Position.Y - part.Size.Y * 0.12
+								),
+								shoulder.Z
+							) * rigRot
+							motorJoint("Motor_WingL", anchorBody, part, wingPivot)
 						elseif lower:find("right wing") then
-							motorJoint("Motor_WingR", anchorBody, part, pivotCF)
+							local shoulder = anchorBody.Position:Lerp(part.Position, 0.25)
+							local wingPivot = CFrame.new(
+								shoulder.X,
+								math.max(
+									anchorBody.Position.Y,
+									part.Position.Y - part.Size.Y * 0.12
+								),
+								shoulder.Z
+							) * rigRot
+							motorJoint("Motor_WingR", anchorBody, part, wingPivot)
 						elseif lower:find("front left") then
-							motorJoint("Motor_LegFL", anchorBody, part, pivotCF)
+							local hipPivot = CFrame.new(
+								part.Position.X,
+								part.Position.Y + part.Size.Y * 0.38,
+								part.Position.Z
+							) * rigRot
+							motorJoint("Motor_LegFL", anchorBody, part, hipPivot)
 						elseif lower:find("front right") then
-							motorJoint("Motor_LegFR", anchorBody, part, pivotCF)
+							local hipPivot = CFrame.new(
+								part.Position.X,
+								part.Position.Y + part.Size.Y * 0.38,
+								part.Position.Z
+							) * rigRot
+							motorJoint("Motor_LegFR", anchorBody, part, hipPivot)
 						elseif lower:find("back left") then
-							motorJoint("Motor_LegBL", anchorBody, part, pivotCF)
+							local hipPivot = CFrame.new(
+								part.Position.X,
+								part.Position.Y + part.Size.Y * 0.38,
+								part.Position.Z
+							) * rigRot
+							motorJoint("Motor_LegBL", anchorBody, part, hipPivot)
 						elseif lower:find("back right") then
-							motorJoint("Motor_LegBR", anchorBody, part, pivotCF)
+							local hipPivot = CFrame.new(
+								part.Position.X,
+								part.Position.Y + part.Size.Y * 0.38,
+								part.Position.Z
+							) * rigRot
+							motorJoint("Motor_LegBR", anchorBody, part, hipPivot)
+						elseif lower:find("front legs") then
+							local hipPivot = CFrame.new(
+								part.Position.X,
+								part.Position.Y + part.Size.Y * 0.35,
+								part.Position.Z
+							) * rigRot
+							motorJoint("Motor_FrontLegs", anchorBody, part, hipPivot)
+						elseif lower:find("back legs") then
+							local hipPivot = CFrame.new(
+								part.Position.X,
+								part.Position.Y + part.Size.Y * 0.35,
+								part.Position.Z
+							) * rigRot
+							motorJoint("Motor_BackLegs", anchorBody, part, hipPivot)
+						elseif lower:find("legs") then
+							local hipPivot = CFrame.new(
+								part.Position.X,
+								part.Position.Y + part.Size.Y * 0.35,
+								part.Position.Z
+							) * rigRot
+							motorJoint("Motor_Legs", anchorBody, part, hipPivot)
 						else
 							weldTo(part, anchorBody)
 						end
@@ -781,7 +566,6 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, BasePart)
 			end
 
 			attachCartoonOutline(clone)
-			addCosmeticVisuals(clone, anchorBody, anchorBody, scale, opts.Mutations)
 			CollectionService:AddTag(clone, "AnimatedBeast")
 			clone.Parent = opts.Parent
 			return clone, anchorBody
@@ -1767,8 +1551,7 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, BasePart)
 		)
 	end
 
-	addEvolutionTierGear(model, rootPart, body, head, scale, stage, baseColor)
-	addCosmeticVisuals(model, body, head, scale, opts.Mutations)
+	-- Keep beast silhouettes clean & pure (no collars, crowns, rings, or floating accessories)
 	attachCartoonOutline(model)
 
 	CollectionService:AddTag(model, "AnimatedBeast")

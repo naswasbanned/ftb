@@ -1,7 +1,7 @@
 # Progress Tracker — Feed the Beast
 
-**Project Phase:** Phase 2 Complete (`v2.7`) — Ready for Phase 3 (Audio, Options, Ranked PvP, Polish & Art Handoff)!  
-**Overall Completion:** 75% (Phases 0, 1, and 2 100% complete, unit-tested & Studio-verified)  
+**Project Phase:** Phase 3 Active (`v3.1`) — 3D Textured Beast Meshes, 60 FPS Animation Rigging, 5-Layer VFX, Dynamic Shaders & Custom UI Art!  
+**Overall Completion:** 80% (Phases 0–2 100% complete; Phase 3 ~35% complete)  
 **Last Updated:** 2026-11-28  
 
 ---
@@ -13,7 +13,7 @@
 | **Phase 0** | Pre-Production, PRD & Rojo Setup | Week 0–1 | 🟢 Done | `100%` |
 | **Phase 1** | Vertical Slice (Roll -> Feed -> Move Change -> 3D 3v3 Battle) | Weeks 1–3 | 🟢 Done (MVP) | `100%` |
 | **Phase 2** | Core Loop Alpha (Evolution, Eggs/Treatments/Event Dispenser, Live PvP, Trading, Raids, 5-Zone PvE & 49 Foods) | Weeks 4–6 | 🟢 Done | `100%` |
-| **Phase 3** | Asset Overhaul (World/Beasts/VFX/Shaders), Meta, Ranked PvP, Polish & Mobile QA | Weeks 7–8 | 🟡 In Progress | `30%` |
+| **Phase 3** | Beast Mesh Overhaul, 60 FPS Animation, VFX/Shaders, UI Art, Audio, Meta & Mobile QA | Weeks 7–8 | 🟡 In Progress | `35%` |
 | **Phase 4** | Fair Monetization, Analytics & Soft Launch | Weeks 9–10 | ⚪ Not Started | `0%` |
 
 ---
@@ -50,6 +50,11 @@
 ---
 
 ## Session History Log
+
+### 2026-11-28 — Session 14: Phase 3 Beast Mesh Overhaul, World Revert & 60 FPS Animation Rigging (`v3.1`)
+- **Reverted World Assets per User Verdict:** Reset `MaterialVariant = ""` across all 402 `Workspace` parts, removed `MaterialService.AssistantMaterials` and `Workspace.Batch3_BeastMeshPreview`, and removed `WorldCraftService.luau` / `MedievalWorldKit.luau` while keeping the spacious `124×124` U-shape plots, Shaders (`LightingService`/`ShaderController`), 5-Layer `CombatVFX`/`WorldVFX`, uploaded UI art (`Assets.UI`), and all 4 sculpted 3D Beast Mesh models (`ReplicatedStorage.Assets.Beasts`: `pebble_pup`, `spark_kit`, `slime_grub`, `sunfire_god_drake`).
+- **Clean Accessory-Free Silhouettes:** Removed collars, pauldrons, capes, crowns, rings, and spikes from `BeastModelBuilder.luau` across both 3D mesh and procedural rigs.
+- **Anatomical Auto-Rigging & 60 FPS Expressive Animation:** Upgraded `BeastModelBuilder.luau` to orient every `Motor6D` joint using `opts.CFrame.Rotation` with rotation-invariant anatomical pivots (neck/stem, tail base, wing shoulders, top hip sockets, and merged `Motor_FrontLegs` / `Motor_BackLegs` / `Motor_Legs`), paired with upgraded `BeastAnimator.luau` (layered idle breathing, head look/tilt, tail wag, wing flaps, live open-courtyard roaming wander AI with 4-leg alternating trot gait, and expressive `Eat`, `Happy`, `Attack`, `Hurt`, `Faint`, `Evolve` actions).
 
 ### 2026-11-28 — Session 13: Phase 2 Step 6 — 5 PvE Biomes (15 Stages + Stars) & 49 Mystery Foods (`v2.7`)
 - **49 Mystery Foods & 18 Moves (`Foods.luau`, `Moves.luau`, `FeedingService.luau`):** Expanded from 20 to 49 dishes across all 7 rarities (10 Common, 10 Uncommon, 9 Rare, 8 Epic, 6 Legendary, 4 Mythic, 2 Secret), adding 7 new Moves (including Frost/Venom/Nature Ultimates), Element Shift Prism dishes (`MutateElement`), Move Tier Upgrades (`UpgradeMoveTier`), Cursed Risky dishes, and Fun Cosmetic dishes (`IceSpikes`, `StaticAura`, `GoldenSparkle`).
