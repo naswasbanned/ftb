@@ -4,14 +4,39 @@
 -- Crate/Barrel Clusters, Arcane Obelisks, Plot Courtyard Compass Medallions,
 -- Colosseum Buttresses/Shields, and Raid Keep Magma Fissures) across the Flying Kingdom!
 
+local MaterialService = game:GetService("MaterialService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Assets = require(Shared:WaitForChild("Assets") :: ModuleScript)
 local MedievalWorldKit =
 	require(Shared:WaitForChild("Visuals"):WaitForChild("MedievalWorldKit") :: ModuleScript)
 
 local WorldCraftService = {}
+
+local function applyCleanWorldMaterials()
+	local cleanGrass = MaterialService:FindFirstChild(Assets.Materials.Grass, true)
+	if cleanGrass and cleanGrass:IsA("MaterialVariant") then
+		cleanGrass.StudsPerTile = 12
+		for _, root in
+			{
+				Workspace:FindFirstChild("Hub"),
+				Workspace:FindFirstChild("PlotPads"),
+				Workspace:FindFirstChild("SkyBackdrop"),
+				Workspace:FindFirstChild("Arenas"),
+			}
+		do
+			if root then
+				for _, desc in root:GetDescendants() do
+					if desc:IsA("BasePart") and desc.Material == Enum.Material.Grass then
+						desc.MaterialVariant = Assets.Materials.Grass
+					end
+				end
+			end
+		end
+	end
+end
 
 local function getOrCreateFolder(parent: Instance, name: string): Folder
 	local existing = parent:FindFirstChild(name)
@@ -146,6 +171,7 @@ function WorldCraftService.BuildAll()
 end
 
 function WorldCraftService.Init()
+	applyCleanWorldMaterials()
 	WorldCraftService.BuildAll()
 end
 

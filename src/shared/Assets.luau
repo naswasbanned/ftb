@@ -26,7 +26,7 @@ Assets.VFX = {
 }
 
 Assets.Materials = {
-	Grass = "FTB_MedievalGrass",
+	Grass = "FTB_CleanStylizedGrass",
 	Cobble = "FTB_MedievalCobble",
 	WoodPlanks = "FTB_MedievalWoodPlanks",
 	VolcanicBasalt = "FTB_VolcanicBasalt",
