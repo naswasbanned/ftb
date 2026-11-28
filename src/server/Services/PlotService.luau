@@ -84,16 +84,16 @@ local function refreshUnlockedPenVisuals(plotInfo: ClaimedPlot, unlockedPens: nu
 		local penCF = anchor.CFrame
 		makeFencePart(
 			"UnlockedFloor_" .. penIdx,
-			Vector3.new(13, 0.7, 11),
-			penCF,
-			Color3.fromRGB(214, 190, 144),
+			Vector3.new(12.8, 0.78, 10.8),
+			penCF * CFrame.new(0, 0.06, 0),
+			Color3.fromRGB(224, 198, 148),
 			Enum.Material.Sand,
 			plotInfo.DynamicPensFolder
 		)
-		local fc = Color3.fromRGB(134, 92, 56)
+		local fc = Theme.Color.WoodDark
 		makeFencePart(
 			"FenceN_" .. penIdx,
-			Vector3.new(13, 2, 0.8),
+			Vector3.new(13, 2.2, 0.8),
 			penCF * CFrame.new(0, 1.3, -5.5),
 			fc,
 			Enum.Material.WoodPlanks,
@@ -101,7 +101,7 @@ local function refreshUnlockedPenVisuals(plotInfo: ClaimedPlot, unlockedPens: nu
 		)
 		makeFencePart(
 			"FenceS_" .. penIdx,
-			Vector3.new(13, 2, 0.8),
+			Vector3.new(13, 2.2, 0.8),
 			penCF * CFrame.new(0, 1.3, 5.5),
 			fc,
 			Enum.Material.WoodPlanks,
@@ -109,7 +109,7 @@ local function refreshUnlockedPenVisuals(plotInfo: ClaimedPlot, unlockedPens: nu
 		)
 		makeFencePart(
 			"FenceW_" .. penIdx,
-			Vector3.new(0.8, 2, 11),
+			Vector3.new(0.8, 2.2, 11),
 			penCF * CFrame.new(-6.5, 1.3, 0),
 			fc,
 			Enum.Material.WoodPlanks,
@@ -117,12 +117,24 @@ local function refreshUnlockedPenVisuals(plotInfo: ClaimedPlot, unlockedPens: nu
 		)
 		makeFencePart(
 			"FenceE_" .. penIdx,
-			Vector3.new(0.8, 2, 11),
+			Vector3.new(0.8, 2.2, 11),
 			penCF * CFrame.new(6.5, 1.3, 0),
 			fc,
 			Enum.Material.WoodPlanks,
 			plotInfo.DynamicPensFolder
 		)
+		for _, cx in { -6.5, 6.5 } do
+			for _, cz in { -5.5, 5.5 } do
+				makeFencePart(
+					"FenceCorner_" .. penIdx,
+					Vector3.new(1.2, 2.8, 1.2),
+					penCF * CFrame.new(cx, 1.6, cz),
+					Theme.Color.MetalDark,
+					Enum.Material.SmoothPlastic,
+					plotInfo.DynamicPensFolder
+				)
+			end
+		end
 	end
 end
 
