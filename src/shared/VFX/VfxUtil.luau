@@ -11,6 +11,8 @@
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Assets = require("../Assets")
+
 local VfxUtil = {}
 
 function VfxUtil.createCarrier(cf: CFrame, name: string?, parent: Instance?): (Part, Attachment)
@@ -166,6 +168,11 @@ function VfxUtil.playBeamSlash(
 		beam.LightEmission = lightEm
 		beam.LightInfluence = 0
 		beam.ZOffset = zOff
+		if Assets.VFX.SlashArc then
+			beam.Texture = Assets.VFX.SlashArc
+			beam.TextureMode = Enum.TextureMode.Stretch
+			beam.TextureSpeed = 0
+		end
 		beam.Color = ColorSequence.new(color)
 		beam.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
@@ -245,6 +252,10 @@ function VfxUtil.spawnGroundShockwave(
 	wave.LightEmission = 0.9
 	wave.LightInfluence = 0
 	wave.ZOffset = 0.01
+	if Assets.VFX.MagicRuneCircle then
+		wave.Texture = Assets.VFX.MagicRuneCircle
+		wave.RotSpeed = NumberRange.new(35, 65)
+	end
 	wave.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 252, 240)),
 		ColorSequenceKeypoint.new(0.35, color),

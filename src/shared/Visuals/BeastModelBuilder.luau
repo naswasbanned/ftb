@@ -702,21 +702,89 @@ function BeastModelBuilder.Build(opts: BuildOptions): (Model, BasePart)
 	if template and template:IsA("Model") then
 		local clone = template:Clone()
 		clone.Name = opts.Name or ("Beast_" .. opts.SpeciesId)
+		clone:SetAttribute("Archetype", BeastConfig.GetArchetype(opts.SpeciesId))
+		clone:SetAttribute("Stage", stage)
+		clone:SetAttribute("IsEnemy", opts.IsEnemy == true)
+		clone:SetAttribute("IsRoaming", opts.IsRoaming == true)
+		clone:SetAttribute("ScaleFactor", scale)
+		if opts.BeastUid then
+			clone:SetAttribute("BeastUid", opts.BeastUid)
+		end
+
 		local rootPart: BasePart? = clone.PrimaryPart
+			or clone:FindFirstChild("RootPart") :: BasePart?
 			or clone:FindFirstChildWhichIsA("BasePart", true)
 		if rootPart then
 			clone.PrimaryPart = rootPart
+			-- Scale relative to battle/plot growth factor cleanly around ground pivot!
+			local meshScaleFactor = math.clamp(scale / 0.76, 0.75, 2.25)
+			if math.abs(meshScaleFactor - 1) > 0.03 then
+				clone:ScaleTo(meshScaleFactor)
+			end
+			clone:PivotTo(opts.CFrame)
+
+			-- Auto-rig segmented AI/Artist MeshParts with BeastAnimator Motor6D joints!
+			rootPart.Anchored = true
+			rootPart.CanCollide = false
+			rootPart.CanTouch = false
+			rootPart.CanQuery = false
+
+			local bodyPart: BasePart? = nil
+			local allMeshes: { BasePart } = {}
 			for _, desc in clone:GetDescendants() do
-				if desc:IsA("BasePart") then
-					desc.Anchored = true
+				if desc:IsA("BasePart") and desc ~= rootPart then
 					desc.CanCollide = false
+					desc.CanTouch = false
+					desc.CanQuery = true
+					desc.Massless = true
+					table.insert(allMeshes, desc)
+					local lower = string.lower(desc.Name)
+					if not bodyPart and lower:find("body") then
+						bodyPart = desc
+					end
 				end
 			end
-			clone:PivotTo(opts.CFrame * CFrame.new(0, rootPart.Size.Y * 0.5, 0))
+
+			local anchorBody = bodyPart or allMeshes[1] or rootPart
+			if anchorBody ~= rootPart then
+				anchorBody.Name = "Body"
+				anchorBody.Anchored = false
+				motorJoint("Motor_Body", rootPart, anchorBody, opts.CFrame * CFrame.new(0, 1.0, 0))
+
+				for _, part in allMeshes do
+					if part ~= anchorBody then
+						part.Anchored = false
+						local lower = string.lower(part.Name)
+						local pivotCF = CFrame.new(anchorBody.Position:Lerp(part.Position, 0.55))
+							* anchorBody.CFrame.Rotation
+						if lower:find("head") or lower:find("cap") then
+							motorJoint("Motor_Head", anchorBody, part, pivotCF)
+						elseif lower:find("tail") then
+							motorJoint("Motor_Tail", anchorBody, part, pivotCF)
+						elseif lower:find("left wing") then
+							motorJoint("Motor_WingL", anchorBody, part, pivotCF)
+						elseif lower:find("right wing") then
+							motorJoint("Motor_WingR", anchorBody, part, pivotCF)
+						elseif lower:find("front left") then
+							motorJoint("Motor_LegFL", anchorBody, part, pivotCF)
+						elseif lower:find("front right") then
+							motorJoint("Motor_LegFR", anchorBody, part, pivotCF)
+						elseif lower:find("back left") then
+							motorJoint("Motor_LegBL", anchorBody, part, pivotCF)
+						elseif lower:find("back right") then
+							motorJoint("Motor_LegBR", anchorBody, part, pivotCF)
+						else
+							weldTo(part, anchorBody)
+						end
+					end
+				end
+			end
+
 			attachCartoonOutline(clone)
-			addCosmeticVisuals(clone, rootPart, rootPart, scale, opts.Mutations)
+			addCosmeticVisuals(clone, anchorBody, anchorBody, scale, opts.Mutations)
+			CollectionService:AddTag(clone, "AnimatedBeast")
 			clone.Parent = opts.Parent
-			return clone, rootPart
+			return clone, anchorBody
 		end
 		clone:Destroy()
 	end

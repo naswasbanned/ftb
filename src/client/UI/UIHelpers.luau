@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
+local Assets = require(Shared:WaitForChild("Assets") :: ModuleScript)
 local Motion = require(Shared:WaitForChild("Motion") :: ModuleScript)
 
 type PlayerProfile = Types.PlayerProfile
@@ -219,8 +220,22 @@ local function addCornerMetalAndLeaf(panel: Frame, isLeft: boolean, isTop: boole
 	UIHelpers.MakeStroke(leafB, Theme.Color.Outline, 1.6)
 end
 
--- Cartoon Medieval Red-and-White Striped Shop Awning (design.md §2.1 & §5.3)
+-- Cartoon Medieval Red-and-White Striped Shop Awning (Phase B custom image with procedural fallback!)
 local function addShopAwning(panel: Frame)
+	if Assets.UI.ShopAwning then
+		local img = Instance.new("ImageLabel")
+		img.Name = "ShopAwning"
+		img.Size = UDim2.new(1, 22, 0, 56)
+		img.AnchorPoint = Vector2.new(0.5, 0)
+		img.Position = UDim2.new(0.5, 0, 0, -24)
+		img.BackgroundTransparency = 1
+		img.Image = Assets.UI.ShopAwning
+		img.ScaleType = Enum.ScaleType.Stretch
+		img.ZIndex = 6
+		img.Parent = panel
+		return
+	end
+
 	local awning = Instance.new("Frame")
 	awning.Name = "ShopAwning"
 	awning.Size = UDim2.new(1, 14, 0, 32)
@@ -348,6 +363,37 @@ function UIHelpers.MakeRibbon(
 	wrap.ZIndex = 12
 	wrap.Parent = parent
 
+	if Assets.UI.RibbonBanner then
+		local bgImg = Instance.new("ImageLabel")
+		bgImg.Name = "RibbonArt"
+		bgImg.Size = UDim2.fromScale(1.18, 1.38)
+		bgImg.AnchorPoint = Vector2.new(0.5, 0.5)
+		bgImg.Position = UDim2.fromScale(0.5, 0.52)
+		bgImg.BackgroundTransparency = 1
+		bgImg.Image = Assets.UI.RibbonBanner
+		bgImg.ScaleType = Enum.ScaleType.Fit
+		bgImg.ZIndex = 12
+		bgImg.Parent = wrap
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "RibbonText"
+		lbl.Size = UDim2.fromScale(0.76, 0.64)
+		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+		lbl.Position = UDim2.fromScale(0.5, 0.48)
+		lbl.BackgroundTransparency = 1
+		lbl.TextScaled = true
+		lbl.Text = text
+		lbl.ZIndex = 13
+		lbl.Parent = wrap
+		UIHelpers.ApplyGoldTitle(lbl)
+
+		local tc = Instance.new("UITextSizeConstraint")
+		tc.MinTextSize = 14
+		tc.MaxTextSize = 28
+		tc.Parent = lbl
+		return wrap
+	end
+
 	-- Left & right folded notch tails behind main banner
 	for _, side in { -1, 1 } do
 		local tail = Instance.new("Frame")
@@ -430,31 +476,52 @@ function UIHelpers.MakePanel(props: {
 		constraint.Parent = frame
 	end
 
-	-- Inner warm parchment-wood face!
-	local innerFace = Instance.new("Frame")
-	innerFace.Name = "ParchmentFace"
-	innerFace.Size = UDim2.new(1, -14, 1, -14)
-	innerFace.Position = UDim2.fromOffset(7, 7)
-	innerFace.BackgroundColor3 = Theme.Color.WoodLight
-	innerFace.BorderSizePixel = 0
-	innerFace.ZIndex = 1
-	innerFace.Parent = frame
-	UIHelpers.MakeCorner(innerFace, 10)
-	UIHelpers.MakeGradient(
-		innerFace,
-		UIHelpers.Lighten(Theme.Color.WoodLight, 0.04),
-		Theme.Color.WoodLight,
-		90
-	)
-	UIHelpers.MakeStroke(innerFace, Theme.Color.WoodDark, 2, 0.25)
+	-- Inner warm parchment-wood face (or Phase B 9-Slice Carved Wood & Iron Frame!)
+	if Assets.UI.PanelFrame and not props.Compact then
+		frame.BackgroundTransparency = 1
+		for _, ch in frame:GetChildren() do
+			if ch:IsA("UIStroke") or ch:IsA("UIGradient") then
+				ch:Destroy()
+			end
+		end
+		local sliceBg = Instance.new("ImageLabel")
+		sliceBg.Name = "Panel9SliceArt"
+		sliceBg.Size = UDim2.fromScale(1, 1)
+		sliceBg.BackgroundTransparency = 1
+		sliceBg.Image = Assets.UI.PanelFrame
+		sliceBg.ScaleType = Enum.ScaleType.Slice
+		sliceBg.SliceCenter = Rect.new(86, 86, 426, 426)
+		sliceBg.SliceScale = 0.42
+		sliceBg.ZIndex = 1
+		sliceBg.Parent = frame
+	else
+		local innerFace = Instance.new("Frame")
+		innerFace.Name = "ParchmentFace"
+		innerFace.Size = UDim2.new(1, -14, 1, -14)
+		innerFace.Position = UDim2.fromOffset(7, 7)
+		innerFace.BackgroundColor3 = Theme.Color.WoodLight
+		innerFace.BorderSizePixel = 0
+		innerFace.ZIndex = 1
+		innerFace.Parent = frame
+		UIHelpers.MakeCorner(innerFace, 10)
+		UIHelpers.MakeGradient(
+			innerFace,
+			UIHelpers.Lighten(Theme.Color.WoodLight, 0.04),
+			Theme.Color.WoodLight,
+			90
+		)
+		UIHelpers.MakeStroke(innerFace, Theme.Color.WoodDark, 2, 0.25)
+	end
 
-	if not props.Compact then
-		-- 4 Metal Corner Brackets + Rivets + Leaf Sprigs!
+	if not props.Compact and not Assets.UI.PanelFrame then
+		-- Procedural corner fallback when no 9-slice art is configured
 		addCornerMetalAndLeaf(frame, true, true)
 		addCornerMetalAndLeaf(frame, false, true)
 		addCornerMetalAndLeaf(frame, true, false)
 		addCornerMetalAndLeaf(frame, false, false)
+	end
 
+	if not props.Compact then
 		-- Bottom Heart/Notch Red Ribbon accent!
 		local bottomRibbon = Instance.new("Frame")
 		bottomRibbon.Name = "BottomHeartRibbon"
@@ -709,28 +776,46 @@ function UIHelpers.MakeBadgeChip(
 	UIHelpers.MakeGradient(chip, Theme.Color.WoodDark, Theme.Color.WoodPanelInset, 90)
 	UIHelpers.MakeStroke(chip, Theme.Color.Outline, 2.6)
 
-	local badge = Instance.new("Frame")
-	badge.Name = "Emblem"
-	badge.AnchorPoint = Vector2.new(0, 0.5)
-	badge.Size = UDim2.fromOffset(30, 30)
-	badge.Position = UDim2.new(0, 4, 0.5, 0)
-	badge.BackgroundColor3 = accent
-	badge.BorderSizePixel = 0
-	badge.ZIndex = 3
-	badge.Parent = chip
-	UIHelpers.MakeCorner(badge, 15)
-	UIHelpers.MakeStroke(badge, Theme.Color.Outline, 2.2)
+	local iconAsset: string? = if glyph == "C"
+		then Assets.UI.CoinIcon
+		elseif glyph == "★" then Assets.UI.CatalystIcon
+		else nil
 
-	local glyphLbl = Instance.new("TextLabel")
-	glyphLbl.Size = UDim2.fromScale(1, 1)
-	glyphLbl.BackgroundTransparency = 1
-	glyphLbl.TextColor3 = Theme.Color.Cream
-	glyphLbl.Font = Theme.Font.Title
-	glyphLbl.TextSize = 14
-	glyphLbl.Text = glyph or "★"
-	glyphLbl.ZIndex = 4
-	glyphLbl.Parent = badge
-	UIHelpers.OutlineText(glyphLbl, 1.5)
+	if iconAsset then
+		local iconImg = Instance.new("ImageLabel")
+		iconImg.Name = "EmblemIcon"
+		iconImg.AnchorPoint = Vector2.new(0, 0.5)
+		iconImg.Size = UDim2.fromOffset(34, 34)
+		iconImg.Position = UDim2.new(0, 3, 0.5, 0)
+		iconImg.BackgroundTransparency = 1
+		iconImg.Image = iconAsset
+		iconImg.ScaleType = Enum.ScaleType.Fit
+		iconImg.ZIndex = 4
+		iconImg.Parent = chip
+	else
+		local badge = Instance.new("Frame")
+		badge.Name = "Emblem"
+		badge.AnchorPoint = Vector2.new(0, 0.5)
+		badge.Size = UDim2.fromOffset(30, 30)
+		badge.Position = UDim2.new(0, 4, 0.5, 0)
+		badge.BackgroundColor3 = accent
+		badge.BorderSizePixel = 0
+		badge.ZIndex = 3
+		badge.Parent = chip
+		UIHelpers.MakeCorner(badge, 15)
+		UIHelpers.MakeStroke(badge, Theme.Color.Outline, 2.2)
+
+		local glyphLbl = Instance.new("TextLabel")
+		glyphLbl.Size = UDim2.fromScale(1, 1)
+		glyphLbl.BackgroundTransparency = 1
+		glyphLbl.TextColor3 = Theme.Color.Cream
+		glyphLbl.Font = Theme.Font.Title
+		glyphLbl.TextSize = 14
+		glyphLbl.Text = glyph or "★"
+		glyphLbl.ZIndex = 4
+		glyphLbl.Parent = badge
+		UIHelpers.OutlineText(glyphLbl, 1.5)
+	end
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(1, -44, 1, 0)

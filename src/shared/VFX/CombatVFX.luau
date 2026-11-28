@@ -5,6 +5,7 @@
 local TweenService = game:GetService("TweenService")
 
 local Theme = require("../Theme")
+local Assets = require("../Assets")
 local VfxUtil = require("./VfxUtil")
 
 local CombatVFX = {}
@@ -94,6 +95,10 @@ function CombatVFX.PlayElementalStrike(
 	core.LightEmission = 1
 	core.LightInfluence = 0
 	core.ZOffset = 0.05
+	if Assets.VFX.StarburstHit then
+		core.Texture = Assets.VFX.StarburstHit
+		core.Rotation = NumberRange.new(0, 360)
+	end
 	core.Color = ColorSequence.new(Color3.fromRGB(255, 254, 246), pal.Hot)
 	core.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, radius * 0.65),
