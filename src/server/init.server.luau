@@ -11,6 +11,7 @@ Remotes.InitServer()
 local Services = script:WaitForChild("Services")
 local DataService = require(Services:WaitForChild("DataService") :: ModuleScript)
 local LightingService = require(Services:WaitForChild("LightingService") :: ModuleScript)
+local WorldCraftService = require(Services:WaitForChild("WorldCraftService") :: ModuleScript)
 local FoodRNGService = require(Services:WaitForChild("FoodRNGService") :: ModuleScript)
 local FeedingService = require(Services:WaitForChild("FeedingService") :: ModuleScript)
 local EvolutionService = require(Services:WaitForChild("EvolutionService") :: ModuleScript)
@@ -22,6 +23,7 @@ local TradeService = require(Services:WaitForChild("TradeService") :: ModuleScri
 local RaidService = require(Services:WaitForChild("RaidService") :: ModuleScript)
 
 LightingService.Init()
+WorldCraftService.Init()
 DataService.Init()
 FoodRNGService.Init()
 FeedingService.Init()
@@ -34,5 +36,5 @@ TradeService.Init()
 RaidService.Init()
 
 print(
-	"[FeedTheBeast] Server services initialized (Phase 2 Complete: PvP, Trading, Co-op Raids, Evolution & Eggs)."
+	"[FeedTheBeast] Server services initialized (Phase 3 Asset, World, Beast, 5-Layer VFX & Shader Overhaul)."
 )

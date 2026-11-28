@@ -15,6 +15,7 @@ local Motion = require(Shared:WaitForChild("Motion") :: ModuleScript)
 local Beasts = require(Shared:WaitForChild("Data"):WaitForChild("Beasts") :: ModuleScript)
 local Elements = require(Shared:WaitForChild("Data"):WaitForChild("Elements") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
+local CombatVFX = require(Shared:WaitForChild("VFX"):WaitForChild("CombatVFX") :: ModuleScript)
 
 local UIFolder = script.Parent
 local UIHelpers = require(UIFolder:WaitForChild("UIHelpers") :: ModuleScript)
@@ -1185,6 +1186,8 @@ function MainUI.Init()
 					local mdl = BeastAnimator.FindPlotBeastByUid(payload.BeastUid)
 					if mdl then
 						BeastAnimator.PlayAction(mdl, "Evolve")
+						local pos = mdl:GetPivot().Position
+						CombatVFX.PlayEvolutionFanfare(pos, Theme.Color.Gold, mdl)
 					end
 				end)
 			end

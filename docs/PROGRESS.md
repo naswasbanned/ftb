@@ -13,7 +13,7 @@
 | **Phase 0** | Pre-Production, PRD & Rojo Setup | Week 0–1 | 🟢 Done | `100%` |
 | **Phase 1** | Vertical Slice (Roll -> Feed -> Move Change -> 3D 3v3 Battle) | Weeks 1–3 | 🟢 Done (MVP) | `100%` |
 | **Phase 2** | Core Loop Alpha (Evolution, Eggs/Treatments/Event Dispenser, Live PvP, Trading, Raids, 5-Zone PvE & 49 Foods) | Weeks 4–6 | 🟢 Done | `100%` |
-| **Phase 3** | Meta, Ranked PvP, Polish & Mobile QA | Weeks 7–8 | ⚪ Not Started | `0%` |
+| **Phase 3** | Asset Overhaul (World/Beasts/VFX/Shaders), Meta, Ranked PvP, Polish & Mobile QA | Weeks 7–8 | 🟡 In Progress | `30%` |
 | **Phase 4** | Fair Monetization, Analytics & Soft Launch | Weeks 9–10 | ⚪ Not Started | `0%` |
 
 ---

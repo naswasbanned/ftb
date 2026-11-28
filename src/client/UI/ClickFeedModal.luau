@@ -15,6 +15,7 @@ local Foods = require(Shared:WaitForChild("Data"):WaitForChild("Foods") :: Modul
 local Moves = require(Shared:WaitForChild("Data"):WaitForChild("Moves") :: ModuleScript)
 local Elements = require(Shared:WaitForChild("Data"):WaitForChild("Elements") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
+local CombatVFX = require(Shared:WaitForChild("VFX"):WaitForChild("CombatVFX") :: ModuleScript)
 local UIHelpers = require(script.Parent:WaitForChild("UIHelpers") :: ModuleScript)
 
 local ClientRoot = script.Parent.Parent
@@ -75,8 +76,17 @@ local function play3DFeedMotion(beastUid: string, foodId: string, beastStage: nu
 			task.wait()
 		end
 
-		-- Trigger juicy cartoon Chomp + squash-and-stretch + hearts/sparkles!
+		-- Trigger juicy cartoon Chomp + 5-layer feed sparkle burst!
 		BeastAnimator.PlayAction(beastModel, "Eat")
+		local isHighRarity = foodDef ~= nil
+			and (
+				foodDef.Rarity == "Rare"
+				or foodDef.Rarity == "Epic"
+				or foodDef.Rarity == "Legendary"
+				or foodDef.Rarity == "Mythic"
+				or foodDef.Rarity == "Secret"
+			)
+		CombatVFX.PlayFeedBurst(targetPos, foodColor, isHighRarity)
 
 		TweenService:Create(
 			prop,

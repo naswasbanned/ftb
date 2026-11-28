@@ -13,11 +13,13 @@ local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local BeastModelBuilder =
 	require(Shared:WaitForChild("Visuals"):WaitForChild("BeastModelBuilder") :: ModuleScript)
+local CombatVFX = require(Shared:WaitForChild("VFX"):WaitForChild("CombatVFX") :: ModuleScript)
 
 local Packages = ReplicatedStorage:WaitForChild("Packages")
 local Trove = require(Packages:WaitForChild("Trove") :: ModuleScript)
 
 local BeastAnimator = require(script.Parent:WaitForChild("BeastAnimator") :: ModuleScript)
+local ShaderController = require(script.Parent:WaitForChild("ShaderController") :: ModuleScript)
 
 type RaidBattleState = Types.RaidBattleState
 type TurnEvent = Types.TurnEvent
@@ -84,33 +86,6 @@ local function spawnDmgPop(pos: Vector3, text: string, color: Color3, big: boole
 	task.delay(0.9, function()
 		if anchor.Parent then
 			anchor:Destroy()
-		end
-	end)
-end
-
-local function spawnShockwave(pos: Vector3, color: Color3, maxDia: number)
-	if not VisualFolder then
-		return
-	end
-	local ring = Instance.new("Part")
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Size = Vector3.new(0.4, 6, 6)
-	ring.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
-	ring.Color = color
-	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0.2
-	ring.Anchored = true
-	ring.CanCollide = false
-	ring.Parent = VisualFolder
-
-	TweenService:Create(
-		ring,
-		TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = Vector3.new(0.25, maxDia, maxDia), Transparency = 1 }
-	):Play()
-	task.delay(0.5, function()
-		if ring.Parent then
-			ring:Destroy()
 		end
 	end)
 end
@@ -227,10 +202,12 @@ function RaidArenaController.StartRaid(state: RaidBattleState)
 			{ CFrame = camCF }
 		):Play()
 	end
+	ShaderController.SetBattleMood("Raid")
 end
 
 function RaidArenaController.PlayEvents(events: { TurnEvent }, state: RaidBattleState)
 	task.spawn(function()
+		local playedBossCleave = false
 		for _, ev in events do
 			if not VisualFolder then
 				break
@@ -240,6 +217,22 @@ function RaidArenaController.PlayEvents(events: { TurnEvent }, state: RaidBattle
 				if unit and BossModel and BossBody then
 					BeastAnimator.PlayAction(unit.Model, "Attack")
 					BeastAnimator.PlayAction(BossModel, "Hurt")
+					local uElem = "Pyro"
+					for _, u in state.Units do
+						if u.SlotIndex == ev.ActorSlot then
+							uElem = u.Fighter.Element
+							break
+						end
+					end
+					CombatVFX.PlayElementalStrike(
+						unit.Body.Position,
+						BossBody.Position,
+						uElem,
+						ev.IsCrit == true,
+						(ev.Damage or 0) >= 65,
+						BossModel,
+						VisualFolder
+					)
 					spawnDmgPop(
 						BossBody.Position + Vector3.new(math.random(-4, 4), 2, math.random(-3, 3)),
 						string.format("-%d%s", ev.Damage or 0, if ev.IsCrit then " CRIT!" else ""),
@@ -249,13 +242,25 @@ function RaidArenaController.PlayEvents(events: { TurnEvent }, state: RaidBattle
 				end
 			elseif ev.ActorSide == "Enemy" and ev.Kind == "Move" and ev.TargetSlot then
 				local target = UnitModels[ev.TargetSlot]
-				if BossModel and BossBody then
+				if BossModel and BossBody and not playedBossCleave then
+					playedBossCleave = true
 					BeastAnimator.PlayAction(BossModel, "Attack")
-					spawnShockwave(BossBody.Position - Vector3.new(0, 3, 0), Theme.Color.Ribbon, 85)
-					shakeCamera(0.75)
+					CombatVFX.PlayRaidBossCleave(BossBody.Position, state.BossElement, VisualFolder)
+					shakeCamera(0.85)
 				end
 				if target then
 					BeastAnimator.PlayAction(target.Model, "Hurt")
+					if BossBody then
+						CombatVFX.PlayElementalStrike(
+							BossBody.Position,
+							target.Body.Position,
+							state.BossElement,
+							false,
+							false,
+							target.Model,
+							VisualFolder
+						)
+					end
 					spawnDmgPop(
 						target.Body.Position,
 						string.format("-%d", ev.Damage or 0),
@@ -296,6 +301,7 @@ function RaidArenaController.EndRaid()
 	BossBody = nil
 	UnitModels = {}
 	BaseCamCF = nil
+	ShaderController.SetBattleMood("None")
 
 	local cam = Workspace.CurrentCamera
 	if cam and SavedCameraType then

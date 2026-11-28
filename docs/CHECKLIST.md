@@ -84,7 +84,12 @@ Use this checklist as the single execution roadmap across all phases. Only check
 
 ---
 
-## Phase 3: Polish, Art Handoff, Meta & Cross-Platform QA — `0%`
+## Phase 3: Polish, Asset Overhaul, Art Handoff, Meta & Cross-Platform QA — `~30%`
+- [x] **Phase 3 Asset, World, Beast, 5-Layer VFX & Shader Overhaul (`roblox-asset-vfx-craft-v2`):**
+  - [x] **Shaders & Dynamic Atmosphere:** Upgraded `LightingService.luau` (golden-afternoon Skybox, soft shadows, calibrated Bloom/CC/Atmosphere/SunRays/DepthOfField) + `ShaderController.luau` (smooth zone transitions: `GoldenDay` / `ColosseumHero` / `VolcanicRaid` / `StarlightNight` + ambient drifting sky-motes)
+  - [x] **5-Layer VFX Engine:** Built `VfxUtil.luau`, `CombatVFX.luau` (175° semicircular `D*2/3` Beam slashes, `VelocityPerpendicular` `Speed=0.01` ground shockwaves, high-drag sparks, gravity debris, reversing `Highlight` pulses across all 6 Elements + Raid Boss Cleaves + Feeding + Evolution Fanfare), and `WorldVFX.luau` (ambient Brazier embers, Portal vortex, Arcane Shrine motes, Lantern lights)
+  - [x] **3-Pass Sculpted 3D Beasts:** Built `AssetBuilder.luau` (`auditModel`, vector-aligned struts/curved horns, framed panels) & rebuilt all 8 archetypes in `BeastModelBuilder.luau` with organic sculpted ellipsoids, curved horns/antlers, webbed/feathered wings, clawed paws, and 3-Material Medieval Tier Armor (`Stages 2–5`)
+  - [x] **3-Pass Modular World Craft & 124×124 U-Shape Plots:** Expanded all 8 player plots to `124×124` spacious U-shape estates (`version 53`) + built `MedievalWorldKit.luau` & `WorldCraftService.luau` (Wrought-Iron Lantern Posts, Framed Crate/Barrel Clusters, Arcane & Ember Obelisks, Plot Courtyard Compass Medallions, Colosseum Buttresses/Shields, Raid Keep Magma Fissures)
 - [ ] **Audio Pass (`Assets.luau` + `AudioController`):** Orchestral fantasy BGM (Hub vs. Battle vs. Boss), UI wood clicks, coin tings, star pops, feeding chomp SFX, evolution horn fanfare
 - [ ] **Options, Pause & Loading Screens:** Music/SFX/UI volume sliders, Graphics quality chips, Reduced Motion toggle, Cartoon Medieval Loading screen
 - [ ] **Ranked PvP & Leaderboards:** ELO/Power bracket matchmaking (`MatchmakingService`), Endless Gauntlet PvE Tower, weekly Hub leaderboard

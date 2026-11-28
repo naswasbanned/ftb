@@ -13,13 +13,16 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local Theme = require(Shared:WaitForChild("Theme") :: ModuleScript)
 local Elements = require(Shared:WaitForChild("Data"):WaitForChild("Elements") :: ModuleScript)
+local Moves = require(Shared:WaitForChild("Data"):WaitForChild("Moves") :: ModuleScript)
 local BeastModelBuilder =
 	require(Shared:WaitForChild("Visuals"):WaitForChild("BeastModelBuilder") :: ModuleScript)
+local CombatVFX = require(Shared:WaitForChild("VFX"):WaitForChild("CombatVFX") :: ModuleScript)
 
 local Packages = ReplicatedStorage:WaitForChild("Packages")
 local Trove = require(Packages:WaitForChild("Trove") :: ModuleScript)
 
 local BeastAnimator = require(script.Parent:WaitForChild("BeastAnimator") :: ModuleScript)
+local ShaderController = require(script.Parent:WaitForChild("ShaderController") :: ModuleScript)
 
 type BattleState = Types.BattleState
 type BattleFighter = Types.BattleFighter
@@ -180,60 +183,6 @@ local function spawnFloatingNumber(position: Vector3, text: string, color: Color
 	task.delay(dur + 0.05, function()
 		if anchor.Parent then
 			anchor:Destroy()
-		end
-	end)
-end
-
--- Stylized Cartoon Starburst Hit VFX (design.md §8)
-local function spawnHitBurst(position: Vector3, color: Color3)
-	if not VisualFolder then
-		return
-	end
-	local sphere = Instance.new("Part")
-	sphere.Shape = Enum.PartType.Ball
-	sphere.Size = Vector3.new(2, 2, 2)
-	sphere.CFrame = CFrame.new(position)
-	sphere.Color = color
-	sphere.Material = Enum.Material.Neon
-	sphere.Transparency = 0.18
-	sphere.Anchored = true
-	sphere.CanCollide = false
-	sphere.Parent = VisualFolder
-
-	local dur = 0.26 / SpeedMultiplier
-	TweenService:Create(
-		sphere,
-		TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = Vector3.new(8.2, 8.2, 8.2), Transparency = 1 }
-	):Play()
-
-	for _ = 1, 5 do
-		local spark = Instance.new("Part")
-		spark.Size = Vector3.new(0.75, 0.75, 0.75)
-		spark.Color = Theme.Color.Gold
-		spark.Material = Enum.Material.Neon
-		spark.Anchored = true
-		spark.CanCollide = false
-		spark.CFrame = CFrame.new(position)
-			* CFrame.Angles(math.random(), math.random(), math.random())
-		spark.Parent = VisualFolder
-		local dir = Vector3.new(math.random(-10, 10), math.random(2, 12), math.random(-10, 10)).Unit
-			* 5.5
-		TweenService:Create(
-			spark,
-			TweenInfo.new(dur * 1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Position = position + dir, Size = Vector3.new(0.1, 0.1, 0.1), Transparency = 1 }
-		):Play()
-		task.delay(dur * 1.3, function()
-			if spark.Parent then
-				spark:Destroy()
-			end
-		end)
-	end
-
-	task.delay(dur + 0.05, function()
-		if sphere.Parent then
-			sphere:Destroy()
 		end
 	end)
 end
@@ -426,6 +375,7 @@ function BattleArenaController.StartBattle(
 	end
 
 	BattleArenaController.SyncState(state, selectedAlly, selectedEnemy)
+	ShaderController.SetBattleMood("Colosseum")
 end
 
 function BattleArenaController.SyncState(
@@ -561,12 +511,38 @@ function BattleArenaController.PlayEvents(
 						then Theme.Color.Gold
 						elseif ev.Effectiveness and ev.Effectiveness > 1 then Theme.Color.Danger
 						else Theme.Color.Cream
-					local burstColor = if ev.IsCrit
-						then Theme.Color.Gold
-						elseif ev.Effectiveness and ev.Effectiveness > 1 then Theme.Color.Danger
-						else Theme.Color.Energy
 
-					spawnHitBurst(targetVis.Body.Position, burstColor)
+					-- Resolve Element & Ultimate status for full 5-Layer CombatVFX!
+					local actorTeam = if ev.ActorSide == "Player"
+						then state.PlayerTeam
+						else state.EnemyTeam
+					local moveElement: string = "Pyro"
+					local isUltimate = false
+					for _, f in actorTeam do
+						if f.SlotIndex == ev.ActorSlot then
+							moveElement = f.Element
+							break
+						end
+					end
+					if ev.MoveName then
+						for _, mDef in Moves do
+							if mDef.Name == ev.MoveName then
+								moveElement = mDef.Element
+								isUltimate = (mDef.Kind == "Ultimate")
+								break
+							end
+						end
+					end
+
+					CombatVFX.PlayElementalStrike(
+						actorVis.Body.Position,
+						targetVis.Body.Position,
+						moveElement,
+						ev.IsCrit == true,
+						isUltimate,
+						targetVis.Model,
+						VisualFolder
+					)
 
 					local dmgText = string.format("-%d", ev.Damage or 0)
 					if ev.IsCrit then
@@ -584,7 +560,7 @@ function BattleArenaController.PlayEvents(
 			elseif ev.Kind == "Shield" and ev.ActorSlot then
 				local actorVis = FighterVisuals[fighterKey(ev.ActorSide, ev.ActorSlot)]
 				if actorVis then
-					spawnHitBurst(actorVis.Body.Position, Theme.Color.Shield)
+					CombatVFX.PlayShieldCast(actorVis.Body.Position, actorVis.Model, VisualFolder)
 					spawnFloatingNumber(
 						actorVis.Body.Position,
 						"+SHIELD",
@@ -596,6 +572,7 @@ function BattleArenaController.PlayEvents(
 				local actorVis = FighterVisuals[fighterKey(ev.ActorSide, ev.ActorSlot)]
 				if actorVis then
 					BeastAnimator.PlayAction(actorVis.Model, "Happy")
+					CombatVFX.PlayHealBloom(actorVis.Body.Position, actorVis.Model, VisualFolder)
 					spawnFloatingNumber(actorVis.Body.Position, "+HEAL", Theme.Color.Success, false)
 				end
 			elseif ev.Kind == "StatusTick" and ev.ActorSlot then
@@ -637,6 +614,7 @@ function BattleArenaController.EndBattle()
 	VisualFolder = nil
 	FighterVisuals = {}
 	BaseBattleCameraCF = nil
+	ShaderController.SetBattleMood("None")
 
 	local camera = Workspace.CurrentCamera
 	if camera and SavedCameraType then
