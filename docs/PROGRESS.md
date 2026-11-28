@@ -51,6 +51,13 @@
 
 ## Session History Log
 
+### 2026-11-28 — Session 11: Cartoon Medieval Flying Kingdom Map Redesign (`v2.5`)
+- Rebuilt the entire pre-built Studio world directly in `Feed The Beast` (`Edit` mode, saved to Team Create) to match `docs/DESIGN_SPEC.md` §7:
+  - **Central Grand Medieval Colosseum (`Workspace.Arenas.Arena3v3`):** Timber-and-stone circular battle ring with 4 wide arched stone-and-timber gates, 12 glowing brazier banner pillars with inward & outward red-and-leaf royal banners, and preserved 3v3 spawn/pedestal/camera anchors.
+  - **Hub Kingdom Courtyard (`Workspace.Hub`):** Cobblestone ring promenade + 8 wide cobblestone bridge spokes leading through 8 open medieval gatehouses (with hanging lantern posts & banners) + wooden palisades; 4 cartoon medieval stations cleanly placed in diagonal alcoves (`EggAndTreatmentShop` striped market stall with display eggs, `EventBeastDispenser` purple arcane shrine, `TradingPlazaPad` red-roofed royal gazebo, `RaidEventPortal` stone portal arch).
+  - **8 Spacious Cartoon Medieval Plot Islands (`Workspace.PlotPads.PlotPad_1..8`) + Timber Sky-Bridges:** Unobstructed 14-stud timber sky-bridges with iron-capped posts, medieval Welcome Archways with `OwnerSign`, wooden palisades, 3 iron-cornered starter pens + 6 reserve slots, mini red-and-white striped Food Stall (`DispenserAnchor`), stone-ringed golden-hay Egg Hatching Nest (`EggHatchPad`), and back-corner oaks & giant mushrooms.
+  - **Removed Blocking Tree Island & Built Far-Sky Backdrop (`Workspace.SkyBackdrop`):** Eliminated the old `FloatingIslandScenery` island blocking the plot bridge; placed 12 scenic floating watchtower & oak islets strictly outside `R = 375–450` (far beyond the `R = 240` plot ring) plus stylized cartoon clouds.
+
 ### 2026-11-28 — Session 10: Cartoon Medieval UI Overhaul & Articulated 3D Beasts (`v2.4`)
 - Consumed `design.md` (saved to `docs/DESIGN_SPEC.md`) as the single visual source of truth.
 - Built foundation modules: `Theme.luau` (exact Cartoon Medieval & Creature palette + `LuckiestGuy`/`FredokaOne`), `Assets.luau` (Phase A procedural / Phase B art-swap registry), `Motion.luau` (named tween presets, count-up, shake, reduced-motion), `BeastConfig.luau` (1.0x–5.0x tier growth & archetype mapping), and `LightingService.luau` (warm cartoon-medieval lighting + ColorCorrection/Bloom/SunRays/Atmosphere).
