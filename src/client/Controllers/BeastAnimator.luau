@@ -286,10 +286,10 @@ local function updateRig(rig: RigEntry, t: number, dt: number)
 			wingLOff = CFrame.Angles(0, 0, flap * 0.32 + 0.12)
 			wingROff = CFrame.Angles(0, 0, -flap * 0.32 - 0.12)
 		else
-			-- Expressive Standing Idle Personality!
-			local bobAmp = if rig.Archetype == "SlimeCap" then 0.24 else 0.13
-			bodyOff = CFrame.new(0, breath * bobAmp, 0)
-				* CFrame.Angles(breath * 0.035, 0, secondary * 0.025)
+			-- Expressive Grounded Standing Idle (no vertical up-and-down bobbing!)
+			local breathPitch = breath * 0.024
+			local breathRoll = secondary * 0.016
+			bodyOff = CFrame.Angles(breathPitch, 0, breathRoll)
 			headOff = CFrame.Angles(math.sin(p * 2.1) * 0.07, slowLook * 0.24, slowLook * 0.08)
 			jawOff = CFrame.Angles(math.max(0, breath) * 0.09, 0, 0)
 			tailOff = CFrame.Angles(math.sin(p * 2.6) * 0.12, tailWag * 0.38, 0)
@@ -304,14 +304,15 @@ local function updateRig(rig: RigEntry, t: number, dt: number)
 			seg1Off = CFrame.Angles(0, wave * 0.24, 0)
 			seg2Off = CFrame.Angles(0, -wave * 0.30, 0)
 
-			-- Subtle weight-shift on legs
-			local sway = math.sin(p * 2.8) * 0.05
-			legFLOff = CFrame.Angles(sway, 0, 0)
-			legFROff = CFrame.Angles(-sway, 0, 0)
-			legBLOff = CFrame.Angles(-sway * 0.8, 0, 0)
-			legBROff = CFrame.Angles(sway * 0.8, 0, 0)
-			frontLegsOff = CFrame.Angles(sway, 0, 0)
-			backLegsOff = CFrame.Angles(-sway, 0, 0)
+			-- Counter-tilt legs so paws stay firmly planted on the ground during idle breathing
+			local plantOff = CFrame.Angles(-breathPitch, 0, -breathRoll)
+			legFLOff = plantOff
+			legFROff = plantOff
+			legBLOff = plantOff
+			legBROff = plantOff
+			frontLegsOff = plantOff
+			backLegsOff = plantOff
+			legsOff = plantOff
 		end
 	end
 
