@@ -17,6 +17,9 @@ local EvolutionService = require(Services:WaitForChild("EvolutionService") :: Mo
 local EggService = require(Services:WaitForChild("EggService") :: ModuleScript)
 local PlotService = require(Services:WaitForChild("PlotService") :: ModuleScript)
 local BattleService = require(Services:WaitForChild("BattleService") :: ModuleScript)
+local PvPService = require(Services:WaitForChild("PvPService") :: ModuleScript)
+local TradeService = require(Services:WaitForChild("TradeService") :: ModuleScript)
+local RaidService = require(Services:WaitForChild("RaidService") :: ModuleScript)
 
 LightingService.Init()
 DataService.Init()
@@ -26,5 +29,10 @@ EvolutionService.Init()
 EggService.Init()
 PlotService.Init()
 BattleService.Init()
+PvPService.Init()
+TradeService.Init()
+RaidService.Init()
 
-print("[FeedTheBeast] Server services initialized (Phase 2: Evolution, Eggs, Treatments & Pens).")
+print(
+	"[FeedTheBeast] Server services initialized (Phase 2 Complete: PvP, Trading, Co-op Raids, Evolution & Eggs)."
+)

@@ -27,6 +27,9 @@ local PROFILE_TEMPLATE: PlayerProfile = {
 	PlaytimeSeconds = 0,
 	HighestPvEStage = 0,
 	PvPRating = 1000,
+	PvPWins = 0,
+	PvPLosses = 0,
+	RaidsCleared = 0,
 	UnlockedPens = 3,
 	CoinPensBought = 0,
 	ActivePenUids = {},
@@ -148,6 +151,15 @@ function DataService.GetData(player: Player): PlayerProfile?
 	return if profile then profile.Data else nil
 end
 
+function DataService.SaveNow(player: Player)
+	local profile = ActiveProfiles[player]
+	if profile and typeof(profile.Save) == "function" then
+		pcall(function()
+			profile:Save()
+		end)
+	end
+end
+
 function DataService.SyncToClient(player: Player)
 	local data = DataService.GetData(player)
 	if not data then
@@ -201,6 +213,15 @@ local function onPlayerAdded(player: Player)
 	end
 	if not d.EventBeastPity then
 		d.EventBeastPity = 0
+	end
+	if not d.PvPWins then
+		d.PvPWins = 0
+	end
+	if not d.PvPLosses then
+		d.PvPLosses = 0
+	end
+	if not d.RaidsCleared then
+		d.RaidsCleared = 0
 	end
 
 	ActiveProfiles[player] = profile

@@ -51,6 +51,12 @@
 
 ## Session History Log
 
+### 2026-11-28 — Session 12: Phase 2 Steps 3–5 — Live 3v3 PvP, Scam-Proof Trading & 5p/15-Beast Co-op Raid Boss (`v2.6`)
+- **Step 3 (Live 3v3 PvP):** Extended `BattleCore.luau` with `CreatePvPBattle`, `SubmitSideAction`, `GetViewForSide`, and `MapEventsForSide`; built `PvPService.luau` supporting Colosseum `BluePedestal`/`RedPedestal` auto-matchmaking + direct player duel invites, 30s turn skip timer, 20s disconnect grace period, and Casual W/L tracking.
+- **Step 4 (Scam-Proof Trading):** Built pure `TradeCore.luau` + `TradeService.luau` + Cartoon Medieval `TradeModal.luau` enforcing Player Lv.50 unlock, Special Beast Lv.45+ gate, last-beast & 30-vault checks, two-stage Ready lock (edit resets both locks), 5-second safety countdown, Rarity Disparity warnings, atomic single-frame swap with immediate `ProfileStore:Save()`, and audit logs.
+- **Step 5 (Co-op Raid Boss Event Lobby):** Built dedicated Ruined-Keep Raid Boss Event Arena (`Workspace.Arenas.RaidEventArena` at `(0, 260, -720)`) with `RaidLobbySpawn`, `RaidBossSpawn`, 15 staggered `RaidPlayerSpawn_1..15`, and sweeping low-angle `RaidCameraAnchor`; built `RaidCore.luau`, `RaidService.luau`, `RaidArenaController.luau`, and `RaidHUD.luau` supporting 1–5 players (15 beasts), dynamic Boss stat scaling (`Obsidian Dragon-King`, `Abyssal Void-Hydra`), Enrage & AoE cleave phases, and shared Catalyst + 20% Special Beast rewards.
+- Added `tests/MultiplayerSystems.test.luau` (100% pass alongside `BattleEngine` & `Progression` tests, 0 Selene warnings, Studio Playtest verified, pushed to branch `feat/phase2-pvp-trading-raids`).
+
 ### 2026-11-28 — Session 11: Cartoon Medieval Flying Kingdom Map Redesign (`v2.5`)
 - Rebuilt the entire pre-built Studio world directly in `Feed The Beast` (`Edit` mode, saved to Team Create) to match `docs/DESIGN_SPEC.md` §7:
   - **Central Grand Medieval Colosseum (`Workspace.Arenas.Arena3v3`):** Timber-and-stone circular battle ring with 4 wide arched stone-and-timber gates, 12 glowing brazier banner pillars with inward & outward red-and-leaf royal banners, and preserved 3v3 spawn/pedestal/camera anchors.

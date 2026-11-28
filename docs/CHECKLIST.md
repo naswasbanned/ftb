@@ -43,7 +43,7 @@ Use this checklist as the single execution roadmap across all phases. Only check
 
 ---
 
-## Phase 2: Core Loop Alpha (Progression, PvP, Trading & Raids) — `~45%`
+## Phase 2: Core Loop Alpha (Progression, PvP, Trading & Raids) — `~85%`
 *Full collection progression, social trading, competitive duels, and cooperative boss raids*
 
 ### Step 1 — Branching Evolution & Plot Pen Management — `Done`
@@ -57,25 +57,25 @@ Use this checklist as the single execution roadmap across all phases. Only check
 - [x] Temporary Treatments wired authoritatively into `BattleCore.luau` & decremented in `BattleService.luau`
 - [x] PvE Wild Capture (25% recruit chance) & Stage 3 Boss guaranteed ★ Evolution Catalyst drop
 
-### Step 3 — Live 3v3 PvP Colosseum Duels — `Pending`
-- [ ] `PvPService.luau` (matchmaking via `BluePedestal` & `RedPedestal` in Colosseum + direct player Duel Invites, Casual mode first)
-- [ ] Reuse pure `BattleCore` + `BattleArenaController` for two live players (shared 5 Energy, 30s turn skip timer, synchronized turn broadcast)
-- [ ] 20-second PvP disconnect grace period & clean forfeit/reward resolution
-- [ ] PvP Invite / Ready popup UI & victory/defeat stats tracking
+### Step 3 — Live 3v3 PvP Colosseum Duels — `Done`
+- [x] `PvPService.luau` (matchmaking via `BluePedestal` & `RedPedestal` in Colosseum + direct player Duel Invites, Casual mode)
+- [x] Reuse pure `BattleCore` (`CreatePvPBattle`, `SubmitSideAction`, `GetViewForSide`) + `BattleArenaController` for two live players (shared 5 Energy, 30s turn skip timer, synchronized turn broadcast)
+- [x] 20-second PvP disconnect grace period & clean forfeit/reward resolution
+- [x] PvP Invite / Ready popup UI & W/L stats tracking (`TeamSelectModal` Live PvP & Trade tab)
 
-### Step 4 — Scam-Proof Player Trading — `Pending`
-- [ ] `TradeService.luau` (session management at `TradingPlazaPad` or player list invite)
-- [ ] Enforce locked progression gates: **Player Lv. 50** to unlock trading + **Special Beasts require Beast Lv. 45+**
-- [ ] Two-stage Ready/Confirm lock (any item edit resets both Ready locks) + 5-second final countdown
-- [ ] Atomic single-frame server swap with `ProfileStore` validation + trade audit log
-- [ ] `TradeModal` UI with full Beast inspection cards (stats, moves, stage, cosmetics) & rarity disparity warning
-- [ ] Security QA (disconnect/rejoin dupe prevention & concurrent race-condition tests)
+### Step 4 — Scam-Proof Player Trading — `Done`
+- [x] `TradeCore.luau` + `TradeService.luau` (session management at `TradingPlazaPad` or player invite)
+- [x] Enforce locked progression gates: **Player Lv. 50** to unlock trading + **Special Beasts require Beast Lv. 45+**
+- [x] Two-stage Ready/Confirm lock (any item edit resets both Ready locks) + 5-second final countdown
+- [x] Atomic single-frame server swap with immediate `ProfileStore:Save()` + trade audit log
+- [x] `TradeModal.luau` UI with full Beast inspection cards (stats, moves, stage) & rarity disparity warning
+- [x] Automated anti-dupe, edit-reset, countdown & Lv.50/Lv.45 Lune security tests (`tests/MultiplayerSystems.test.luau`)
 
-### Step 5 — Co-op Raid Boss Event Lobby — `Pending`
-- [ ] `RaidService.luau` + UI-triggered Event Lobby teleport (from `RaidEventPortal` or HUD event button)
-- [ ] Dedicated **Raid Boss Arena** with unique wide camera angle supporting up to **5 players (15 beasts total)**
-- [ ] Dynamic Raid Boss stat scaling based on party size + Boss phase mechanics
-- [ ] Shared Raid rewards (Coins, Catalysts, rare foods, chance at Special/Event beasts)
+### Step 5 — Co-op Raid Boss Event Lobby — `Done`
+- [x] `RaidCore.luau` + `RaidService.luau` + UI-triggered Event Lobby teleport (from `RaidEventPortal` or Colosseum Raid tab)
+- [x] Dedicated **Raid Boss Event Arena** (`Workspace.Arenas.RaidEventArena` at `(0, 260, -720)`) with heroic low camera angle (`RaidCameraAnchor`) supporting up to **5 players (15 beasts total)**
+- [x] Dynamic Raid Boss stat scaling based on party size + Enrage & AoE cleave phase mechanics (`Obsidian Dragon-King`, `Abyssal Void-Hydra`)
+- [x] Shared Raid rewards (Coins, Fullness, Player XP, +1 ★ Catalyst, 20% Special Beast bonus) + 3D `RaidArenaController` & `RaidHUD`
 
 ### Step 6 — PvE Biome & Content Expansion — `Pending`
 - [ ] Expand `Beasts.luau` / PvE Stages into **5 Zones** (`Beast Den`, `Training Meadow`, `Dark Woods`, `Ruined Keep`, `Colosseum Bosses`) with Biome Bosses & 1–3 star stage ratings

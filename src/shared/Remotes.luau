@@ -18,6 +18,18 @@ Remotes.Events = {
 	BattleTurnResolved = "BattleTurnResolved",
 	BattleEnded = "BattleEnded",
 	ToastMessage = "ToastMessage",
+	-- Step 3: Live 3v3 PvP
+	PvPInviteReceived = "PvPInviteReceived",
+	PvPStatusUpdate = "PvPStatusUpdate",
+	-- Step 4: Scam-Proof Trading
+	TradeInviteReceived = "TradeInviteReceived",
+	TradeStateUpdated = "TradeStateUpdated",
+	TradeClosed = "TradeClosed",
+	-- Step 5: Co-op Raid Boss Event Lobby
+	RaidPartyUpdated = "RaidPartyUpdated",
+	RaidStarted = "RaidStarted",
+	RaidTurnResolved = "RaidTurnResolved",
+	RaidEnded = "RaidEnded",
 }
 
 Remotes.Functions = {
@@ -41,6 +53,27 @@ Remotes.Functions = {
 	StartPvEBattle = "StartPvEBattle",
 	SubmitBattleAction = "SubmitBattleAction",
 	ToggleBattleAuto = "ToggleBattleAuto",
+	-- Step 3: Live 3v3 PvP
+	GetPvPLobby = "GetPvPLobby",
+	SendPvPInvite = "SendPvPInvite",
+	RespondPvPInvite = "RespondPvPInvite",
+	SubmitPvPAction = "SubmitPvPAction",
+	-- Step 4: Scam-Proof Trading
+	SendTradeInvite = "SendTradeInvite",
+	RespondTradeInvite = "RespondTradeInvite",
+	TradeToggleBeast = "TradeToggleBeast",
+	TradeSetFood = "TradeSetFood",
+	TradeToggleReady = "TradeToggleReady",
+	TradeFinalConfirm = "TradeFinalConfirm",
+	TradeCancel = "TradeCancel",
+	-- Step 5: Co-op Raid Boss Event Lobby
+	GetRaidLobby = "GetRaidLobby",
+	TeleportToRaidLobby = "TeleportToRaidLobby",
+	RaidCreateParty = "RaidCreateParty",
+	RaidJoinParty = "RaidJoinParty",
+	RaidLeaveParty = "RaidLeaveParty",
+	RaidStartBattle = "RaidStartBattle",
+	RaidSubmitAction = "RaidSubmitAction",
 }
 
 function Remotes.InitServer(): Folder

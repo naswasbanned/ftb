@@ -533,4 +533,170 @@ function BattleCore.CanPlayerStillAct(state: BattleState): boolean
 	return false
 end
 
+-- =====================================================================
+-- LIVE 3v3 PvP SUPPORT (Two real players sharing the exact same BattleCore!)
+-- "Player" = Blue Side | "Enemy" = Red Side
+-- =====================================================================
+function BattleCore.CreatePvPBattle(
+	battleId: string,
+	blueName: string,
+	blueBeasts: { BeastInstance },
+	blueTreatments: { Types.ActiveTreatment }?,
+	redName: string,
+	redBeasts: { BeastInstance },
+	redTreatments: { Types.ActiveTreatment }?
+): BattleState
+	local state = BattleCore.CreateBattle(battleId, blueBeasts, redBeasts, blueTreatments)
+	state.IsPvP = true
+	state.BluePlayerName = blueName
+	state.RedPlayerName = redName
+
+	local redBonus = ShopCatalog.ComputeTreatmentTotals(redTreatments)
+	for _, f in state.EnemyTeam do
+		f.MaxHP += redBonus.HP
+		f.HP += redBonus.HP
+		f.ATK += redBonus.ATK
+		f.DEF += redBonus.DEF
+		f.SPD += redBonus.SPD
+		f.CRIT = math.clamp(f.CRIT + redBonus.CRIT, 0, 85)
+	end
+	return state
+end
+
+function BattleCore.SubmitSideAction(
+	state: BattleState,
+	side: "Player" | "Enemy",
+	action: BattleAction,
+	rngFn: (() -> number)?
+): (boolean, { TurnEvent }, string?)
+	local events: { TurnEvent } = {}
+	if state.Finished then
+		return false, events, "Match already finished."
+	end
+
+	local otherSide: "Player" | "Enemy" = if side == "Player" then "Enemy" else "Player"
+
+	if action.Type == "Forfeit" then
+		state.Finished = true
+		state.Winner = otherSide
+		table.insert(events, {
+			ActorSide = side,
+			Kind = "Info",
+			Message = string.format(
+				"%s forfeited the duel!",
+				if side == "Player"
+					then (state.BluePlayerName or "Blue")
+					else (state.RedPlayerName or "Red")
+			),
+		})
+		return true, events, nil
+	end
+
+	if state.ActiveSide ~= side then
+		return false, events, "Wait for your opponent's turn!"
+	end
+
+	local myTeam = if side == "Player" then state.PlayerTeam else state.EnemyTeam
+	local nextTeam = if side == "Player" then state.EnemyTeam else state.PlayerTeam
+	local rng = rngFn or math.random
+
+	if action.Type == "EndTurn" then
+		tickTeamStatuses(myTeam, events)
+		if checkWinCondition(state, events) then
+			return true, events, nil
+		end
+		if side == "Enemy" then
+			state.TurnNumber += 1
+		end
+		state.ActiveSide = otherSide
+		state.TeamEnergy = state.MaxTeamEnergy
+		resetTeamForTurn(nextTeam)
+		table.insert(events, {
+			ActorSide = otherSide,
+			Kind = "Info",
+			Message = string.format(
+				"Turn passed to %s! (5 Shared Energy)",
+				if otherSide == "Player"
+					then (state.BluePlayerName or "Blue")
+					else (state.RedPlayerName or "Red")
+			),
+		})
+		return true, events, nil
+	end
+
+	local actorSlot = action.ActorSlot or 1
+	local moveSlot = action.MoveSlot or 1
+	local actor = myTeam[actorSlot]
+	if not actor then
+		return false, events, "Choose a valid beast on your team."
+	end
+
+	local ok, err = executeMove(state, actor, moveSlot, action.TargetIndex, rng, events)
+	if not ok then
+		return false, events, err
+	end
+	checkWinCondition(state, events)
+	return true, events, nil
+end
+
+local function cloneFighterForSide(f: BattleFighter, newSide: "Player" | "Enemy"): BattleFighter
+	local copy = table.clone(f)
+	copy.Side = newSide
+	return copy
+end
+
+-- Mirrors BattleState so the Red player ALSO sees their own team on the left ("Player") in BattleHUD & BattleArenaController!
+function BattleCore.GetViewForSide(state: BattleState, viewerSide: "Player" | "Enemy"): BattleState
+	if viewerSide == "Player" then
+		return state
+	end
+	local myTeam: { BattleFighter } = {}
+	for _, f in state.EnemyTeam do
+		table.insert(myTeam, cloneFighterForSide(f, "Player"))
+	end
+	local foeTeam: { BattleFighter } = {}
+	for _, f in state.PlayerTeam do
+		table.insert(foeTeam, cloneFighterForSide(f, "Enemy"))
+	end
+	local flippedWinner: ("Player" | "Enemy")? = nil
+	if state.Winner == "Player" then
+		flippedWinner = "Enemy"
+	elseif state.Winner == "Enemy" then
+		flippedWinner = "Player"
+	end
+
+	return {
+		BattleId = state.BattleId,
+		IsPvP = state.IsPvP,
+		BluePlayerName = state.RedPlayerName,
+		RedPlayerName = state.BluePlayerName,
+		TurnNumber = state.TurnNumber,
+		ActiveSide = if state.ActiveSide == "Enemy" then "Player" else "Enemy",
+		TeamEnergy = state.TeamEnergy,
+		MaxTeamEnergy = state.MaxTeamEnergy,
+		TurnDurationSeconds = state.TurnDurationSeconds,
+		Finished = state.Finished,
+		Winner = flippedWinner,
+		AutoEnabled = false,
+		PlayerTeam = myTeam,
+		EnemyTeam = foeTeam,
+	}
+end
+
+function BattleCore.MapEventsForSide(
+	events: { TurnEvent },
+	viewerSide: "Player" | "Enemy"
+): { TurnEvent }
+	if viewerSide == "Player" then
+		return events
+	end
+	local out: { TurnEvent } = {}
+	for _, ev in events do
+		local c = table.clone(ev)
+		c.ActorSide = if ev.ActorSide == "Enemy" then "Player" else "Enemy"
+		table.insert(out, c)
+	end
+	return out
+end
+
 return BattleCore

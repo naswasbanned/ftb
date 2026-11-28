@@ -203,6 +203,9 @@ export type TurnEvent = {
 
 export type BattleState = {
 	BattleId: string,
+	IsPvP: boolean?,
+	BluePlayerName: string?,
+	RedPlayerName: string?,
 	TurnNumber: number,
 	ActiveSide: "Player" | "Enemy",
 	TeamEnergy: number, -- Shared energy per team turn (default 5)
@@ -213,6 +216,101 @@ export type BattleState = {
 	AutoEnabled: boolean,
 	PlayerTeam: { BattleFighter },
 	EnemyTeam: { BattleFighter },
+}
+
+export type TradeOffer = {
+	BeastUids: { string },
+	Foods: { [string]: number },
+	Ready: boolean,
+	Confirmed: boolean,
+}
+
+export type TradeBeastPreview = {
+	Uid: string,
+	SpeciesId: string,
+	Name: string,
+	Element: ElementType,
+	Stage: number,
+	Level: number,
+	IsSpecial: boolean,
+	Stats: StatBlock,
+	MoveNames: { string },
+}
+
+export type TradeSessionView = {
+	TradeId: string,
+	Phase: "Negotiating" | "Countdown" | "ReadyToConfirm",
+	CountdownSecondsLeft: number,
+	MyName: string,
+	PartnerName: string,
+	MyOffer: TradeOffer,
+	PartnerOffer: TradeOffer,
+	MyPreviews: { TradeBeastPreview },
+	PartnerPreviews: { TradeBeastPreview },
+	RarityWarning: string?,
+}
+
+export type RaidBossDef = {
+	Id: string,
+	Name: string,
+	SpeciesId: string,
+	Element: ElementType,
+	BaseHP: number,
+	BaseATK: number,
+	BaseDEF: number,
+	BaseSPD: number,
+	RewardCoins: number,
+	RewardFullness: number,
+	RewardPlayerXP: number,
+	Description: string,
+}
+
+export type RaidPartyMember = {
+	UserId: number,
+	Name: string,
+	BeastCount: number,
+	Ready: boolean,
+}
+
+export type RaidPartyView = {
+	PartyId: string,
+	HostUserId: number,
+	HostName: string,
+	BossId: string,
+	InProgress: boolean,
+	Members: { RaidPartyMember },
+	TotalBeasts: number,
+	MaxPlayers: number,
+}
+
+export type RaidPlayerUnit = {
+	OwnerUserId: number,
+	OwnerName: string,
+	SlotIndex: number, -- 1..15 global raid arena slot
+	LocalSlot: number, -- 1..3 owner's slot
+	Fighter: BattleFighter,
+}
+
+export type RaidBattleState = {
+	RaidId: string,
+	BossId: string,
+	BossName: string,
+	BossSpeciesId: string,
+	BossElement: ElementType,
+	BossMaxHP: number,
+	BossHP: number,
+	BossATK: number,
+	BossDEF: number,
+	BossEnraged: boolean,
+	NextBossMoveName: string,
+	NextBossIsAoE: boolean,
+	TurnNumber: number,
+	TurnSecondsLeft: number,
+	Finished: boolean,
+	Victory: boolean,
+	Units: { RaidPlayerUnit },
+	PlayerEnergies: { [number]: number }, -- per-player 5 shared energy
+	PlayerEndedTurn: { [number]: boolean },
 }
 
 export type PvEStageDef = {
@@ -236,6 +334,9 @@ export type PlayerProfile = {
 	PlaytimeSeconds: number,
 	HighestPvEStage: number,
 	PvPRating: number,
+	PvPWins: number?,
+	PvPLosses: number?,
+	RaidsCleared: number?,
 	UnlockedPens: number, -- Starts 3, +2 via Coins (5), +4 via Robux (9 max)
 	CoinPensBought: number, -- Max 2
 	ActivePenUids: { [number]: string },

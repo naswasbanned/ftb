@@ -23,11 +23,16 @@ local ClickFeedModal = require(UIFolder:WaitForChild("ClickFeedModal") :: Module
 local BookModal = require(UIFolder:WaitForChild("BookModal") :: ModuleScript)
 local TeamSelectModal = require(UIFolder:WaitForChild("TeamSelectModal") :: ModuleScript)
 local ShopModal = require(UIFolder:WaitForChild("ShopModal") :: ModuleScript)
+local TradeModal = require(UIFolder:WaitForChild("TradeModal") :: ModuleScript)
 local BattleHUD = require(UIFolder:WaitForChild("BattleHUD") :: ModuleScript)
+local RaidHUD = require(UIFolder:WaitForChild("RaidHUD") :: ModuleScript)
 
 local ClientRoot = UIFolder.Parent
 local BattleArenaController = require(
 	ClientRoot:WaitForChild("Controllers"):WaitForChild("BattleArenaController") :: ModuleScript
+)
+local RaidArenaController = require(
+	ClientRoot:WaitForChild("Controllers"):WaitForChild("RaidArenaController") :: ModuleScript
 )
 local BeastAnimator =
 	require(ClientRoot:WaitForChild("Controllers"):WaitForChild("BeastAnimator") :: ModuleScript)
@@ -586,6 +591,75 @@ function MainUI.Init()
 	local bookModal = BookModal.Create(screen, showToast)
 	local teamModal = TeamSelectModal.Create(screen, showToast)
 	local shopModal = ShopModal.Create(screen, showToast)
+	local tradeModal = TradeModal.Create(screen, showToast)
+	local raidHUD = RaidHUD.Create(screen, showToast)
+
+	-- Incoming PvP / Trade Invite Cartoon Medieval Popup Banner!
+	local invitePopup = UIHelpers.MakePanel({
+		Name = "InvitePopupPanel",
+		Size = UDim2.fromOffset(390, 126),
+		Position = UDim2.new(0.5, 0, 0, 146),
+		Compact = true,
+		Parent = screen,
+	})
+	invitePopup.ZIndex = 22
+
+	local inviteText = Instance.new("TextLabel")
+	inviteText.Size = UDim2.new(1, -28, 0, 44)
+	inviteText.Position = UDim2.fromOffset(14, 14)
+	inviteText.BackgroundTransparency = 1
+	inviteText.TextColor3 = Theme.Color.TextDark
+	inviteText.Font = Theme.Font.Body
+	inviteText.TextSize = 15
+	inviteText.TextWrapped = true
+	inviteText.ZIndex = 3
+	inviteText.Parent = invitePopup
+
+	local activeInviteKind: ("PvP" | "Trade")? = nil
+	local activeInviteId: string? = nil
+
+	local acceptInvBtn = UIHelpers.MakeButton({
+		Name = "AcceptInviteBtn",
+		Text = "ACCEPT!",
+		Size = UDim2.fromOffset(168, 40),
+		Position = UDim2.new(0, 18, 1, -54),
+		Color = Theme.Color.Leaf,
+		TextSize = 15,
+		Parent = invitePopup,
+	})
+	local declineInvBtn = UIHelpers.MakeButton({
+		Name = "DeclineInviteBtn",
+		Text = "DECLINE",
+		Size = UDim2.fromOffset(168, 40),
+		Position = UDim2.new(1, -186, 1, -54),
+		Color = Theme.Color.Ribbon,
+		TextSize = 15,
+		Parent = invitePopup,
+	})
+
+	local function respondInvite(accept: boolean)
+		local kind = activeInviteKind
+		local id = activeInviteId
+		activeInviteKind = nil
+		activeInviteId = nil
+		UIHelpers.AnimateClose(invitePopup)
+		if not kind or not id then
+			return
+		end
+		local fnName = if kind == "PvP"
+			then Remotes.Functions.RespondPvPInvite
+			else Remotes.Functions.RespondTradeInvite
+		local res = Remotes.GetFunction(fnName):InvokeServer(id, accept)
+		if res and res.Message then
+			showToast(res.Message)
+		end
+	end
+	acceptInvBtn.MouseButton1Click:Connect(function()
+		respondInvite(true)
+	end)
+	declineInvBtn.MouseButton1Click:Connect(function()
+		respondInvite(false)
+	end)
 
 	local latestBattleState: BattleState? = nil
 	local battleHUD = BattleHUD.Create(
@@ -613,6 +687,7 @@ function MainUI.Init()
 		bookModal.SetVisible(false)
 		teamModal.SetVisible(false)
 		shopModal.SetVisible(false)
+		tradeModal.SetVisible(false)
 	end
 
 	local function setChromeVisible(visible: boolean)
@@ -778,6 +853,12 @@ function MainUI.Init()
 			openShop("Eggs")
 		elseif currentContextAction == "ShopEvent" then
 			openShop("Event")
+		elseif currentContextAction == "TradePlaza" then
+			closeAllModals()
+			teamModal.OpenTab("PvP", currentProfile)
+		elseif currentContextAction == "RaidPortal" then
+			closeAllModals()
+			teamModal.OpenTab("Raid", currentProfile)
 		elseif currentContextAction == "HatchEgg" then
 			local res = Remotes.GetFunction(Remotes.Functions.HatchEgg):InvokeServer()
 			if res and res.Message then
@@ -848,6 +929,20 @@ function MainUI.Init()
 				contextPill.Text = "Event Beast Shrine  •  Tap to Summon!"
 				contextPill.Visible = true
 				currentContextAction = "ShopEvent"
+				return
+			end
+			local tradePos = getWorldPos(hub:FindFirstChild("TradingPlazaPad"))
+			if tradePos and (pos - tradePos).Magnitude < 24 then
+				contextPill.Text = "Royal Trading Plaza (Lv.50)  •  Tap to Trade & Duel!"
+				contextPill.Visible = true
+				currentContextAction = "TradePlaza"
+				return
+			end
+			local raidPos = getWorldPos(hub:FindFirstChild("RaidEventPortal"))
+			if raidPos and (pos - raidPos).Magnitude < 24 then
+				contextPill.Text = "Raid Boss Event Portal  •  Tap for Co-op Raid!"
+				contextPill.Visible = true
+				currentContextAction = "RaidPortal"
 				return
 			end
 		end
@@ -931,7 +1026,140 @@ function MainUI.Init()
 			if shopModal.IsVisible() then
 				shopModal.Refresh(profile)
 			end
+			if tradeModal.IsVisible() then
+				tradeModal.Refresh(nil, profile)
+			end
 		end)
+
+	-- Step 3 & Step 4: PvP & Trade Invites + Live Trade Window Events
+	Remotes.GetEvent(Remotes.Events.PvPInviteReceived).OnClientEvent:Connect(function(payload: any)
+		if inBattle or starterModal.Visible or typeof(payload) ~= "table" then
+			return
+		end
+		activeInviteKind = "PvP"
+		activeInviteId = payload.InviteId
+		inviteText.Text =
+			string.format("%s challenged you to a Live 3v3 PvP Duel!", tostring(payload.FromName))
+		UIHelpers.AnimateOpen(invitePopup)
+	end)
+
+	Remotes.GetEvent(Remotes.Events.TradeInviteReceived).OnClientEvent
+		:Connect(function(payload: any)
+			if inBattle or starterModal.Visible or typeof(payload) ~= "table" then
+				return
+			end
+			activeInviteKind = "Trade"
+			activeInviteId = payload.InviteId
+			inviteText.Text =
+				string.format("%s invited you to a Safe Beast Trade!", tostring(payload.FromName))
+			UIHelpers.AnimateOpen(invitePopup)
+		end)
+
+	Remotes.GetEvent(Remotes.Events.TradeStateUpdated).OnClientEvent:Connect(function(view: any)
+		if typeof(view) == "table" then
+			if not tradeModal.IsVisible() then
+				closeAllModals()
+				tradeModal.Open(view, currentProfile)
+			else
+				tradeModal.Refresh(view, currentProfile)
+			end
+		end
+	end)
+
+	Remotes.GetEvent(Remotes.Events.TradeClosed).OnClientEvent:Connect(function(payload: any)
+		tradeModal.SetVisible(false)
+		if typeof(payload) == "table" and typeof(payload.Message) == "string" then
+			showToast(payload.Message)
+		end
+	end)
+
+	-- Step 5: Co-op Raid Boss Event Listeners!
+	Remotes.GetEvent(Remotes.Events.RaidPartyUpdated).OnClientEvent:Connect(function()
+		if teamModal.IsVisible() then
+			teamModal.Refresh(currentProfile)
+		end
+	end)
+
+	Remotes.GetEvent(Remotes.Events.RaidStarted).OnClientEvent:Connect(function(payload: any)
+		if typeof(payload) ~= "table" or not payload.State then
+			return
+		end
+		inBattle = true
+		closeAllModals()
+		setChromeVisible(false)
+		raidHUD.Refresh(payload.State)
+		RaidArenaController.StartRaid(payload.State)
+	end)
+
+	Remotes.GetEvent(Remotes.Events.RaidTurnResolved).OnClientEvent:Connect(function(payload: any)
+		if typeof(payload) ~= "table" or not payload.State then
+			return
+		end
+		raidHUD.Refresh(payload.State)
+		if payload.Events and #payload.Events > 0 then
+			RaidArenaController.PlayEvents(payload.Events, payload.State)
+		end
+	end)
+
+	Remotes.GetEvent(Remotes.Events.RaidEnded).OnClientEvent:Connect(function(payload: any)
+		if typeof(payload) ~= "table" then
+			return
+		end
+		local won = payload.Victory == true
+		local ribbonText = resultRibbon:FindFirstChild("RibbonText", true)
+		if ribbonText and ribbonText:IsA("TextLabel") then
+			ribbonText.Text = if won then "RAID VICTORY!" else "RAID DEFEAT"
+		end
+		local lines: { string } = {}
+		if won then
+			table.insert(
+				lines,
+				string.format(
+					"Defeated %s! +%d Coins • +%d Fullness",
+					tostring(payload.BossName),
+					payload.CoinsEarned or 0,
+					payload.FullnessEarned or 0
+				)
+			)
+			if payload.CatalystEarned and payload.CatalystEarned > 0 then
+				table.insert(lines, "★ BOSS DROP: +1 Evolution Catalyst!")
+			end
+			if payload.SpecialBeastName then
+				table.insert(
+					lines,
+					"★ BONUS SPECIAL BEAST: " .. tostring(payload.SpecialBeastName) .. "!"
+				)
+			end
+		else
+			table.insert(
+				lines,
+				"The Raid Boss overwhelmed your party!\nBring more friends (up to 5 players / 15 beasts) & Treatments!"
+			)
+		end
+		resultDetails.Text = table.concat(lines, "\n")
+
+		for i, star in starLabels do
+			star.TextColor3 = if won then Theme.Color.Gold else Theme.Color.MetalDark
+			local sc = star:FindFirstChildOfClass("UIScale")
+			if sc then
+				sc.Scale = 0.01
+				task.delay(0.15 + (i - 1) * 0.18, function()
+					Motion.Tween(sc, Motion.Preset.StarPop, { Scale = 1 })
+				end)
+			end
+		end
+
+		onDismissResult = function()
+			inBattle = false
+			raidHUD.SetVisible(false)
+			RaidArenaController.EndRaid()
+			setChromeVisible(true)
+			refreshHUD()
+		end
+		UIHelpers.AnimateOpen(resultPanel)
+		resultRibbon.Position = UDim2.new(0.5, 0, 0, -40)
+		Motion.Tween(resultRibbon, Motion.Preset.RibbonDrop, { Position = UDim2.new(0.5, 0, 0, 2) })
+	end)
 
 	Remotes.GetEvent(Remotes.Events.OpenShopModal).OnClientEvent:Connect(function(tabId: any)
 		if tabId == "Eggs" or tabId == "Treatments" or tabId == "Event" then

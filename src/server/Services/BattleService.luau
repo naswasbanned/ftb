@@ -13,6 +13,7 @@ local BattleCore =
 local AutoAI = require(Shared:WaitForChild("BattleEngine"):WaitForChild("AutoAI") :: ModuleScript)
 
 local DataService = require("./DataService")
+local PvPService = require("./PvPService")
 
 type BattleState = Types.BattleState
 type BattleAction = Types.BattleAction
@@ -301,10 +302,6 @@ function BattleService.Init()
 
 	local actionFn = Remotes.GetFunction(Remotes.Functions.SubmitBattleAction)
 	actionFn.OnServerInvoke = function(player: Player, action: any)
-		local session = ActiveBattles[player]
-		if not session or session.State.Finished then
-			return { Ok = false, Message = "No active battle." }
-		end
 		if typeof(action) ~= "table" then
 			return { Ok = false, Message = "Invalid action." }
 		end
@@ -318,6 +315,17 @@ function BattleService.Init()
 			MoveSlot = if typeof(action.MoveSlot) == "number" then action.MoveSlot else 1,
 			TargetIndex = if typeof(action.TargetIndex) == "number" then action.TargetIndex else 1,
 		}
+
+		-- Seamlessly route live PvP actions to PvPService!
+		if PvPService.IsInPvP(player) then
+			local ok, err = PvPService.HandleAction(player, parsed)
+			return { Ok = ok, Message = err }
+		end
+
+		local session = ActiveBattles[player]
+		if not session or session.State.Finished then
+			return { Ok = false, Message = "No active battle." }
+		end
 		local ok, err = stepAction(player, session, parsed)
 		return { Ok = ok, Message = err }
 	end
