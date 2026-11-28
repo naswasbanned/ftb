@@ -768,9 +768,93 @@ BeastsModule.Species = {
 		SizeScale = 1.18,
 		Evolutions = linearEvo("boreal_alpha", 45, false),
 	},
+	wild_bramble_boar = {
+		Id = "wild_bramble_boar",
+		Name = "Bramble Boar",
+		Stage = 1,
+		IsSpecial = false,
+		Element = "Nature",
+		BaseStats = { HP = 126, ATK = 24, DEF = 25, SPD = 17, CRIT = 6 },
+		StarterMoves = { "chomp", "thorn_whip" },
+		Color = { 82, 162, 74 },
+		SizeScale = 1.04,
+		Evolutions = linearEvo("boulder_hound", 20, false),
+	},
+	wild_bog_toad = {
+		Id = "wild_bog_toad",
+		Name = "Bog Shroom",
+		Stage = 2,
+		IsSpecial = false,
+		Element = "Venom",
+		BaseStats = { HP = 168, ATK = 29, DEF = 32, SPD = 19, CRIT = 7 },
+		StarterMoves = { "sludge_spit", "venom_burst" },
+		Color = { 108, 196, 72 },
+		SizeScale = 1.18,
+		Evolutions = linearEvo("plague_serpent", 45, false),
+	},
+	wild_shadow_lynx = {
+		Id = "wild_shadow_lynx",
+		Name = "Dusk Stalker",
+		Stage = 2,
+		IsSpecial = false,
+		Element = "Void",
+		BaseStats = { HP = 152, ATK = 38, DEF = 26, SPD = 36, CRIT = 14 },
+		StarterMoves = { "spark_nip", "void_spike" },
+		Color = { 132, 72, 224 },
+		SizeScale = 1.20,
+		Evolutions = linearEvo("storm_panther", 45, false),
+	},
+	wild_iron_cockatrice = {
+		Id = "wild_iron_cockatrice",
+		Name = "Iron Cockatrice",
+		Stage = 3,
+		IsSpecial = false,
+		Element = "Volt",
+		BaseStats = { HP = 212, ATK = 50, DEF = 38, SPD = 48, CRIT = 15 },
+		StarterMoves = { "spark_nip", "volt_rush" },
+		Color = { 238, 206, 82 },
+		SizeScale = 1.35,
+		Evolutions = linearEvo("raijin_stalker", 80, false),
+	},
+	wild_obsidian_drake = {
+		Id = "wild_obsidian_drake",
+		Name = "Obsidian Drake",
+		Stage = 3,
+		IsSpecial = false,
+		Element = "Pyro",
+		BaseStats = { HP = 248, ATK = 58, DEF = 44, SPD = 38, CRIT = 16 },
+		StarterMoves = { "ember_bite", "inferno_belch" },
+		Color = { 224, 66, 36 },
+		SizeScale = 1.40,
+		Evolutions = linearEvo("caldera_sovereign", 80, false),
+	},
+	wild_frost_warden = {
+		Id = "wild_frost_warden",
+		Name = "Glacial Sentinel",
+		Stage = 4,
+		IsSpecial = false,
+		Element = "Frost",
+		BaseStats = { HP = 325, ATK = 62, DEF = 70, SPD = 38, CRIT = 14 },
+		StarterMoves = { "frost_shard", "glacier_chomp", "titan_guard" },
+		Color = { 96, 212, 255 },
+		SizeScale = 1.52,
+		Evolutions = linearEvo("aurora_titan", 100, false),
+	},
+	wild_abyss_wyrm = {
+		Id = "wild_abyss_wyrm",
+		Name = "Abyssal Fangwyrm",
+		Stage = 4,
+		IsSpecial = false,
+		Element = "Void",
+		BaseStats = { HP = 340, ATK = 78, DEF = 58, SPD = 48, CRIT = 20 },
+		StarterMoves = { "void_spike", "abyss_devour" },
+		Color = { 164, 66, 248 },
+		SizeScale = 1.56,
+		Evolutions = {},
+	},
 } :: { [string]: BeastSpeciesDef }
 
--- Ordered primary Beastiary list (base forms + key evolutions cleanly ordered)
+-- Ordered primary Beastiary list (base forms + key evolutions + biome wilds cleanly ordered)
 BeastsModule.SpeciesOrder = {
 	"pebble_pup",
 	"cinder_hound",
@@ -791,11 +875,68 @@ BeastsModule.SpeciesOrder = {
 	"wild_sprout",
 	"wild_ember",
 	"wild_glacier",
+	"wild_bramble_boar",
+	"wild_bog_toad",
+	"wild_shadow_lynx",
+	"wild_iron_cockatrice",
+	"wild_obsidian_drake",
+	"wild_frost_warden",
+	"wild_abyss_wyrm",
 }
 
+-- 5 Cartoon Medieval PvE Zones (3 stages each = 15 Stages total, with Biome Bosses & 1-3 Stars!)
+BeastsModule.PvEZones = {
+	{
+		Id = "beast_den",
+		Index = 1,
+		Name = "Zone 1: Beast Den",
+		ShortName = "1. Den",
+		ThemeColor = { 82, 184, 92 },
+		Description = "Rookie trials! Unlock your 2nd & 3rd starter partners and your first Catalyst!",
+	},
+	{
+		Id = "training_meadow",
+		Index = 2,
+		Name = "Zone 2: Training Meadow",
+		ShortName = "2. Meadow",
+		ThemeColor = { 235, 186, 56 },
+		Description = "Sunlit rolling fields guarded by Bramble Boars and Meadow Champions!",
+	},
+	{
+		Id = "dark_woods",
+		Index = 3,
+		Name = "Zone 3: Dark Woods",
+		ShortName = "3. Woods",
+		ThemeColor = { 136, 78, 212 },
+		Description = "Venomous bogs and shadow-veiled Dusk Stalkers lurk beneath the canopy!",
+	},
+	{
+		Id = "ruined_keep",
+		Index = 4,
+		Name = "Zone 4: Ruined Keep",
+		ShortName = "4. Keep",
+		ThemeColor = { 228, 84, 46 },
+		Description = "Ancient fortress spires patrolled by Iron Cockatrices and Obsidian Drakes!",
+	},
+	{
+		Id = "colosseum_bosses",
+		Index = 5,
+		Name = "Zone 5: Colosseum Bosses",
+		ShortName = "5. Bosses",
+		ThemeColor = { 76, 178, 245 },
+		Description = "Endgame Grand Trials! Defeat Stage 4 Titans for huge Coin, XP & 2x Catalyst hauls!",
+	},
+} :: { Types.PvEZoneDef }
+
 BeastsModule.PvEStages = {
+	-- ZONE 1: BEAST DEN (Stages 1-3 — Preserves starter unlock loop!)
 	{
 		Stage = 1,
+		ZoneId = "beast_den",
+		ZoneIndex = 1,
+		StageInZone = 1,
+		IsBoss = false,
+		EnemyLevel = 1,
 		Name = "Meadow Trial (1v1 -> Unlocks 2nd Beast!)",
 		EnemySpeciesIds = { "wild_sprout" },
 		RewardCoins = 45,
@@ -806,6 +947,11 @@ BeastsModule.PvEStages = {
 	},
 	{
 		Stage = 2,
+		ZoneId = "beast_den",
+		ZoneIndex = 1,
+		StageInZone = 2,
+		IsBoss = false,
+		EnemyLevel = 2,
 		Name = "Ember Duo (2v2 -> Unlocks 3rd Beast!)",
 		EnemySpeciesIds = { "wild_sprout", "wild_ember" },
 		RewardCoins = 75,
@@ -816,15 +962,245 @@ BeastsModule.PvEStages = {
 	},
 	{
 		Stage = 3,
-		Name = "Frost Den Bosses (3v3 • Drops Catalyst!)",
+		ZoneId = "beast_den",
+		ZoneIndex = 1,
+		StageInZone = 3,
+		IsBoss = true,
+		EnemyLevel = 4,
+		Name = "Frost Den Boss (Drops ★ Catalyst!)",
 		EnemySpeciesIds = { "wild_ember", "wild_sprout", "wild_glacier" },
 		RewardCoins = 140,
 		RewardFullness = 65,
 		RewardPlayerXP = 110,
 		BonusBeastSpeciesId = nil,
 		DropsCatalyst = true,
+		CatalystCount = 1,
+	},
+
+	-- ZONE 2: TRAINING MEADOW (Stages 4-6)
+	{
+		Stage = 4,
+		ZoneId = "training_meadow",
+		ZoneIndex = 2,
+		StageInZone = 1,
+		IsBoss = false,
+		EnemyLevel = 8,
+		Name = "Bramble Patrol",
+		EnemySpeciesIds = { "wild_bramble_boar", "wild_sprout" },
+		RewardCoins = 155,
+		RewardFullness = 75,
+		RewardPlayerXP = 120,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = false,
+	},
+	{
+		Stage = 5,
+		ZoneId = "training_meadow",
+		ZoneIndex = 2,
+		StageInZone = 2,
+		IsBoss = false,
+		EnemyLevel = 12,
+		Name = "Meadow Skirmish",
+		EnemySpeciesIds = { "wild_bramble_boar", "wild_ember", "wild_sprout" },
+		RewardCoins = 185,
+		RewardFullness = 90,
+		RewardPlayerXP = 145,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = false,
+	},
+	{
+		Stage = 6,
+		ZoneId = "training_meadow",
+		ZoneIndex = 2,
+		StageInZone = 3,
+		IsBoss = true,
+		EnemyLevel = 16,
+		Name = "Meadow Champion Boss (★ Catalyst!)",
+		EnemySpeciesIds = { "boulder_hound", "tempest_lynx", "wild_bramble_boar" },
+		RewardCoins = 240,
+		RewardFullness = 120,
+		RewardPlayerXP = 190,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = true,
+		CatalystCount = 1,
+	},
+
+	-- ZONE 3: DARK WOODS (Stages 7-9)
+	{
+		Stage = 7,
+		ZoneId = "dark_woods",
+		ZoneIndex = 3,
+		StageInZone = 1,
+		IsBoss = false,
+		EnemyLevel = 20,
+		Name = "Mire Ambush",
+		EnemySpeciesIds = { "wild_bog_toad", "mire_drake" },
+		RewardCoins = 260,
+		RewardFullness = 135,
+		RewardPlayerXP = 210,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = false,
+	},
+	{
+		Stage = 8,
+		ZoneId = "dark_woods",
+		ZoneIndex = 3,
+		StageInZone = 2,
+		IsBoss = false,
+		EnemyLevel = 24,
+		Name = "Twilight Stalkers",
+		EnemySpeciesIds = { "wild_bog_toad", "wild_shadow_lynx", "bloom_wyrm" },
+		RewardCoins = 310,
+		RewardFullness = 160,
+		RewardPlayerXP = 250,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = false,
+	},
+	{
+		Stage = 9,
+		ZoneId = "dark_woods",
+		ZoneIndex = 3,
+		StageInZone = 3,
+		IsBoss = true,
+		EnemyLevel = 28,
+		Name = "Shadow Woods Boss (★ Catalyst!)",
+		EnemySpeciesIds = { "wild_shadow_lynx", "void_lynx", "plague_serpent" },
+		RewardCoins = 380,
+		RewardFullness = 200,
+		RewardPlayerXP = 310,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = true,
+		CatalystCount = 1,
+	},
+
+	-- ZONE 4: RUINED KEEP (Stages 10-12)
+	{
+		Stage = 10,
+		ZoneId = "ruined_keep",
+		ZoneIndex = 4,
+		StageInZone = 1,
+		IsBoss = false,
+		EnemyLevel = 34,
+		Name = "Keep Sentinels",
+		EnemySpeciesIds = { "wild_iron_cockatrice", "wild_glacier", "cinder_hound" },
+		RewardCoins = 420,
+		RewardFullness = 230,
+		RewardPlayerXP = 350,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = false,
+	},
+	{
+		Stage = 11,
+		ZoneId = "ruined_keep",
+		ZoneIndex = 4,
+		StageInZone = 2,
+		IsBoss = false,
+		EnemyLevel = 40,
+		Name = "Gargoyle Spire",
+		EnemySpeciesIds = { "wild_iron_cockatrice", "wild_obsidian_drake", "storm_panther" },
+		RewardCoins = 480,
+		RewardFullness = 265,
+		RewardPlayerXP = 410,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = false,
+	},
+	{
+		Stage = 12,
+		ZoneId = "ruined_keep",
+		ZoneIndex = 4,
+		StageInZone = 3,
+		IsBoss = true,
+		EnemyLevel = 48,
+		Name = "Obsidian Keep Lord (★ Catalyst!)",
+		EnemySpeciesIds = { "wild_obsidian_drake", "inferno_dragon", "magma_fenrir" },
+		RewardCoins = 580,
+		RewardFullness = 320,
+		RewardPlayerXP = 500,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = true,
+		CatalystCount = 1,
+	},
+
+	-- ZONE 5: COLOSSEUM BOSSES (Stages 13-15 — Endgame Trials!)
+	{
+		Stage = 13,
+		ZoneId = "colosseum_bosses",
+		ZoneIndex = 5,
+		StageInZone = 1,
+		IsBoss = false,
+		EnemyLevel = 56,
+		Name = "Glacial Vanguard",
+		EnemySpeciesIds = { "wild_frost_warden", "permafrost_warden", "raijin_stalker" },
+		RewardCoins = 660,
+		RewardFullness = 380,
+		RewardPlayerXP = 580,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = false,
+	},
+	{
+		Stage = 14,
+		ZoneId = "colosseum_bosses",
+		ZoneIndex = 5,
+		StageInZone = 2,
+		IsBoss = false,
+		EnemyLevel = 66,
+		Name = "Abyssal Gauntlet",
+		EnemySpeciesIds = { "wild_abyss_wyrm", "eclipse_wyrm", "blight_basilisk" },
+		RewardCoins = 780,
+		RewardFullness = 440,
+		RewardPlayerXP = 680,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = false,
+	},
+	{
+		Stage = 15,
+		ZoneId = "colosseum_bosses",
+		ZoneIndex = 5,
+		StageInZone = 3,
+		IsBoss = true,
+		EnemyLevel = 78,
+		Name = "Grand Colosseum Apex (2x ★ Catalysts!)",
+		EnemySpeciesIds = { "wild_abyss_wyrm", "wild_frost_warden", "caldera_sovereign" },
+		RewardCoins = 980,
+		RewardFullness = 560,
+		RewardPlayerXP = 850,
+		BonusBeastSpeciesId = nil,
+		DropsCatalyst = true,
+		CatalystCount = 2,
 	},
 } :: { PvEStageDef }
+
+-- Pure 1-3 Star Rating Calculator for PvE victories!
+function BeastsModule.CalculatePvEStars(
+	aliveAllies: number,
+	totalAllies: number,
+	turnNumber: number
+): number
+	if totalAllies <= 0 or aliveAllies <= 0 then
+		return 1
+	end
+	if aliveAllies >= totalAllies and turnNumber <= 8 then
+		return 3
+	end
+	if aliveAllies >= math.ceil(totalAllies / 2) then
+		return 2
+	end
+	return 1
+end
+
+-- Helper to scale a freshly spawned PvE enemy beast to the stage's target level cleanly!
+function BeastsModule.ScaleInstanceToLevel(beast: BeastInstance, targetLevel: number)
+	local clamped = math.clamp(math.floor(targetLevel), 1, BeastsModule.MAX_BEAST_LEVEL)
+	local delta = clamped - beast.Level
+	if delta <= 0 then
+		return
+	end
+	beast.Level = clamped
+	beast.Stats.HP = math.floor((beast.Stats.HP + delta * 2.5) * 10 + 0.5) / 10
+	beast.Stats.ATK = math.floor((beast.Stats.ATK + delta * 0.8) * 10 + 0.5) / 10
+	beast.Stats.DEF = math.floor((beast.Stats.DEF + delta * 0.8) * 10 + 0.5) / 10
+	beast.Stats.SPD = math.floor((beast.Stats.SPD + delta * 0.5) * 10 + 0.5) / 10
+end
 
 function BeastsModule.GetFullnessToNextLevel(level: number): number
 	return math.max(1, level) * 25

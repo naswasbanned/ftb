@@ -36,13 +36,14 @@ FoodsModule.RarityColors = {
 	Secret = { 64, 245, 232 },
 }
 
--- v2.0 Scaling:
---   Common -> Rare: Pure 0.1 - 1.5 stat scaling + Fullness/XP + Diet Affinity (no moves)
---   Epic & Legendary: Higher stats (1.5 - 3.0) + Teach Moves / Risky Cursed trade-offs
---   Mythic & Secret: Major stats (2.5 - 3.0) + Ultimate Moves
---   Fun Cosmetic Foods: Dedicated fun foods that give cosmetic looks ("makes your beast look...")
+-- v2.6 Expanded 49-Dish Medieval Mystery Food Catalog:
+--   Common -> Rare: Pure 0.2 - 1.6 stat scaling + Fullness/XP + Diet Affinity + Fun Cosmetics (no moves)
+--   Epic & Legendary: Stronger stats (1.6 - 2.9) + Teach Moves, Element Shift Prisms, Move Tier Ups, Risky Cursed dishes
+--   Mythic & Secret: Major stats (2.8 - 3.0) + Ultimate Moves across all 6 Elements!
 FoodsModule.Catalog = {
-	-- COMMON (Stats 0.2 - 0.6)
+	-- =====================================================================
+	-- COMMON (10 Dishes — Stats 0.2 - 0.6, +8 to +10 Fullness)
+	-- =====================================================================
 	crunchy_apple = {
 		Id = "crunchy_apple",
 		Name = "Crunchy Apple",
@@ -113,13 +114,85 @@ FoodsModule.Catalog = {
 			DietAffinity = { Venom = 5 },
 		},
 	},
+	honey_turnip = {
+		Id = "honey_turnip",
+		Name = "Honey Turnip",
+		Rarity = "Common",
+		Description = "+0.6 HP, +0.2 SPD, +9 Fullness (+6 Nature).",
+		Color = { 244, 198, 92 },
+		FullnessGain = 9,
+		SellPrice = 6,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { HP = 0.6, SPD = 0.2 },
+			DietAffinity = { Nature = 6 },
+		},
+	},
+	frost_radish = {
+		Id = "frost_radish",
+		Name = "Frost Radish",
+		Rarity = "Common",
+		Description = "+0.4 HP, +0.3 DEF, +9 Fullness (+6 Frost).",
+		Color = { 142, 214, 248 },
+		FullnessGain = 9,
+		SellPrice = 6,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { HP = 0.4, DEF = 0.3 },
+			DietAffinity = { Frost = 6 },
+		},
+	},
+	volt_acorn = {
+		Id = "volt_acorn",
+		Name = "Spark Acorn",
+		Rarity = "Common",
+		Description = "+0.3 ATK, +0.3 SPD, +9 Fullness (+6 Volt).",
+		Color = { 235, 198, 52 },
+		FullnessGain = 9,
+		SellPrice = 6,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { ATK = 0.3, SPD = 0.3 },
+			DietAffinity = { Volt = 6 },
+		},
+	},
+	bog_moss_bun = {
+		Id = "bog_moss_bun",
+		Name = "Bog Moss Bun",
+		Rarity = "Common",
+		Description = "+0.5 HP, +0.3 DEF, +9 Fullness (+6 Venom).",
+		Color = { 116, 178, 86 },
+		FullnessGain = 9,
+		SellPrice = 6,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { HP = 0.5, DEF = 0.3 },
+			DietAffinity = { Venom = 6 },
+		},
+	},
+	dusk_berry = {
+		Id = "dusk_berry",
+		Name = "Dusk Berry",
+		Rarity = "Common",
+		Description = "+0.3 ATK, +0.2% CRIT, +10 Fullness (+6 Void).",
+		Color = { 124, 78, 176 },
+		FullnessGain = 10,
+		SellPrice = 6,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { ATK = 0.3, CRIT = 0.2 },
+			DietAffinity = { Void = 6 },
+		},
+	},
 
-	-- UNCOMMON (Stats 0.6 - 1.0)
+	-- =====================================================================
+	-- UNCOMMON (10 Dishes — Stats 0.6 - 1.0, +10 to +16 Fullness)
+	-- =====================================================================
 	shadow_plum = {
 		Id = "shadow_plum",
 		Name = "Shadow Plum",
 		Rarity = "Uncommon",
-		Description = "+0.7 ATK, +0.3 CRIT%, +14 Fullness (+10 Void).",
+		Description = "+0.7 ATK, +0.3% CRIT, +14 Fullness (+10 Void).",
 		Color = { 128, 66, 198 },
 		FullnessGain = 14,
 		SellPrice = 12,
@@ -143,7 +216,6 @@ FoodsModule.Catalog = {
 			DietAffinity = { Pyro = 10 },
 		},
 	},
-	-- Dedicated Fun Cosmetic Food (Uncommon)
 	crimson_eye_drop = {
 		Id = "crimson_eye_drop",
 		Name = "Crimson Eye Candy",
@@ -159,8 +231,110 @@ FoodsModule.Catalog = {
 			CosmeticLook = "CrimsonEyes",
 		},
 	},
+	oak_rib_roast = {
+		Id = "oak_rib_roast",
+		Name = "Oak Rib Roast",
+		Rarity = "Uncommon",
+		Description = "+0.9 HP, +0.6 DEF, +15 Fullness (+11 Nature).",
+		Color = { 168, 102, 54 },
+		FullnessGain = 15,
+		SellPrice = 13,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { HP = 0.9, DEF = 0.6 },
+			DietAffinity = { Nature = 11 },
+		},
+	},
+	frost_pretzel = {
+		Id = "frost_pretzel",
+		Name = "Glaze Frost Pretzel",
+		Rarity = "Uncommon",
+		Description = "+0.9 DEF, +0.5 HP, +15 Fullness (+11 Frost).",
+		Color = { 126, 208, 250 },
+		FullnessGain = 15,
+		SellPrice = 13,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { DEF = 0.9, HP = 0.5 },
+			DietAffinity = { Frost = 11 },
+		},
+	},
+	spark_taffy = {
+		Id = "spark_taffy",
+		Name = "Spark Taffy",
+		Rarity = "Uncommon",
+		Description = "+0.9 SPD, +0.5 ATK, +15 Fullness (+11 Volt).",
+		Color = { 255, 226, 76 },
+		FullnessGain = 15,
+		SellPrice = 13,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { SPD = 0.9, ATK = 0.5 },
+			DietAffinity = { Volt = 11 },
+		},
+	},
+	swamp_jerky = {
+		Id = "swamp_jerky",
+		Name = "Swamp Jerky",
+		Rarity = "Uncommon",
+		Description = "+0.8 HP, +0.7 ATK, +15 Fullness (+11 Venom).",
+		Color = { 112, 184, 72 },
+		FullnessGain = 15,
+		SellPrice = 13,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { HP = 0.8, ATK = 0.7 },
+			DietAffinity = { Venom = 11 },
+		},
+	},
+	meadow_pie = {
+		Id = "meadow_pie",
+		Name = "Meadow Berry Pie",
+		Rarity = "Uncommon",
+		Description = "+1.0 HP, +0.4 DEF, +16 Fullness (+12 Nature).",
+		Color = { 104, 192, 96 },
+		FullnessGain = 16,
+		SellPrice = 14,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { HP = 1.0, DEF = 0.4 },
+			DietAffinity = { Nature = 12 },
+		},
+	},
+	ember_biscuit = {
+		Id = "ember_biscuit",
+		Name = "Ember Hearth Biscuit",
+		Rarity = "Uncommon",
+		Description = "+0.9 ATK, +0.4 SPD, +15 Fullness (+11 Pyro).",
+		Color = { 242, 108, 48 },
+		FullnessGain = 15,
+		SellPrice = 13,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { ATK = 0.9, SPD = 0.4 },
+			DietAffinity = { Pyro = 11 },
+		},
+	},
+	frost_spike_mint = {
+		Id = "frost_spike_mint",
+		Name = "Icicle Spike Mint",
+		Rarity = "Uncommon",
+		Description = "FUN LOOK: Sprouts crystalline Ice Spikes on your beast's back! (+0.6 DEF, +12 Fullness)",
+		Color = { 118, 226, 255 },
+		FullnessGain = 12,
+		SellPrice = 16,
+		IsCosmeticFunFood = true,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { DEF = 0.6 },
+			DietAffinity = { Frost = 10 },
+			CosmeticLook = "IceSpikes",
+		},
+	},
 
-	-- RARE (Pure stronger stats 1.0 - 1.5 + Fun Cosmetic foods — NO moves yet)
+	-- =====================================================================
+	-- RARE (9 Dishes — Pure Strong Stats 1.0 - 1.6 + Fun Cosmetics — NO moves)
+	-- =====================================================================
 	glacier_berry = {
 		Id = "glacier_berry",
 		Name = "Glacier Berry",
@@ -205,8 +379,98 @@ FoodsModule.Catalog = {
 			CosmeticLook = "FlameCollar",
 		},
 	},
+	volcanic_sausage = {
+		Id = "volcanic_sausage",
+		Name = "Volcanic Bratwurst",
+		Rarity = "Rare",
+		Description = "+1.5 ATK, +1.1 HP, +24 Fullness (+19 Pyro).",
+		Color = { 232, 76, 38 },
+		FullnessGain = 24,
+		SellPrice = 26,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { ATK = 1.5, HP = 1.1 },
+			DietAffinity = { Pyro = 19 },
+		},
+	},
+	venom_truffle = {
+		Id = "venom_truffle",
+		Name = "Mire Venom Truffle",
+		Rarity = "Rare",
+		Description = "+1.4 HP, +1.3 DEF, +24 Fullness (+19 Venom).",
+		Color = { 116, 214, 72 },
+		FullnessGain = 24,
+		SellPrice = 26,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { HP = 1.4, DEF = 1.3 },
+			DietAffinity = { Venom = 19 },
+		},
+	},
+	ancient_acorn_tart = {
+		Id = "ancient_acorn_tart",
+		Name = "Ancient Acorn Tart",
+		Rarity = "Rare",
+		Description = "+1.6 HP, +1.2 DEF, +25 Fullness (+20 Nature).",
+		Color = { 82, 178, 92 },
+		FullnessGain = 25,
+		SellPrice = 26,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { HP = 1.6, DEF = 1.2 },
+			DietAffinity = { Nature = 20 },
+		},
+	},
+	abyssal_fig = {
+		Id = "abyssal_fig",
+		Name = "Abyssal Night Fig",
+		Rarity = "Rare",
+		Description = "+1.4 ATK, +1.0% CRIT, +24 Fullness (+19 Void).",
+		Color = { 148, 72, 232 },
+		FullnessGain = 24,
+		SellPrice = 28,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { ATK = 1.4, CRIT = 1.0 },
+			DietAffinity = { Void = 19 },
+		},
+	},
+	static_fizz_candy = {
+		Id = "static_fizz_candy",
+		Name = "Static Fizz Drop",
+		Rarity = "Rare",
+		Description = "FUN LOOK: Surrounds your beast in crackling Static Aura! (+1.2 SPD, +20 Fullness)",
+		Color = { 255, 236, 92 },
+		FullnessGain = 20,
+		SellPrice = 30,
+		IsCosmeticFunFood = true,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { SPD = 1.2 },
+			DietAffinity = { Volt = 14 },
+			CosmeticLook = "StaticAura",
+		},
+	},
+	golden_honey_drop = {
+		Id = "golden_honey_drop",
+		Name = "Royal Honey Glaze",
+		Rarity = "Rare",
+		Description = "FUN LOOK: Crowns your beast with Golden Sparkles! (+1.2 HP, +0.8 ATK, +22 Fullness)",
+		Color = { 255, 206, 56 },
+		FullnessGain = 22,
+		SellPrice = 32,
+		IsCosmeticFunFood = true,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { HP = 1.2, ATK = 0.8 },
+			DietAffinity = { Nature = 14 },
+			CosmeticLook = "GoldenSparkle",
+		},
+	},
 
-	-- EPIC (Stronger stats 1.5 - 2.4 + TEACH MOVES / RISKY CURSED!)
+	-- =====================================================================
+	-- EPIC (8 Dishes — Stats 1.6 - 2.6 + Teach Moves / Element Shifts / Cursed!)
+	-- =====================================================================
 	magma_pepper = {
 		Id = "magma_pepper",
 		Name = "Magma Pepper",
@@ -241,7 +505,7 @@ FoodsModule.Catalog = {
 		Id = "chaos_chili",
 		Name = "Chaos Chili",
 		Rarity = "Epic",
-		Description = "RISKY: +3.0 ATK, +2.0% CRIT, -1.5 DEF, +35 Fullness (+30 Pyro).",
+		Description = "RISKY CURSED: +3.0 ATK, +2.0% CRIT, -1.5 DEF, +35 Fullness (+30 Pyro).",
 		Color = { 212, 24, 52 },
 		FullnessGain = 35,
 		SellPrice = 60,
@@ -251,8 +515,84 @@ FoodsModule.Catalog = {
 			DietAffinity = { Pyro = 30 },
 		},
 	},
+	thorn_briar_stew = {
+		Id = "thorn_briar_stew",
+		Name = "Briar Thorn Stew",
+		Rarity = "Epic",
+		Description = "Teaches [Thorn Whip] (Lifesteal!) +2.2 HP, +1.5 DEF, +36 Fullness (+25 Nature).",
+		Color = { 66, 178, 84 },
+		FullnessGain = 36,
+		SellPrice = 58,
+		NeedsMoveSlot = true,
+		Effect = {
+			StatDeltas = { HP = 2.2, DEF = 1.5 },
+			DietAffinity = { Nature = 25 },
+			TeachMoveId = "thorn_whip",
+		},
+	},
+	void_shard_tart = {
+		Id = "void_shard_tart",
+		Name = "Void Shard Tart",
+		Rarity = "Epic",
+		Description = "Teaches [Void Spike] +2.0 ATK, +1.2% CRIT, +36 Fullness (+25 Void).",
+		Color = { 154, 74, 245 },
+		FullnessGain = 36,
+		SellPrice = 58,
+		NeedsMoveSlot = true,
+		Effect = {
+			StatDeltas = { ATK = 2.0, CRIT = 1.2 },
+			DietAffinity = { Void = 25 },
+			TeachMoveId = "void_spike",
+		},
+	},
+	cursed_venom_brew = {
+		Id = "cursed_venom_brew",
+		Name = "Cursed Venom Brew",
+		Rarity = "Epic",
+		Description = "RISKY CURSED: +2.8 ATK, +2.4 SPD, -2.0 HP, +38 Fullness (+30 Venom).",
+		Color = { 108, 228, 52 },
+		FullnessGain = 38,
+		SellPrice = 62,
+		NeedsMoveSlot = false,
+		Effect = {
+			StatDeltas = { ATK = 2.8, SPD = 2.4, HP = -2.0 },
+			DietAffinity = { Venom = 30 },
+		},
+	},
+	pyro_prism_pepper = {
+		Id = "pyro_prism_pepper",
+		Name = "Pyro Shift Spice",
+		Rarity = "Epic",
+		Description = "ELEMENT SHIFT: Converts selected move slot to [Pyro]! +1.8 ATK, +34 Fullness.",
+		Color = { 255, 96, 36 },
+		FullnessGain = 34,
+		SellPrice = 65,
+		NeedsMoveSlot = true,
+		Effect = {
+			StatDeltas = { ATK = 1.8 },
+			DietAffinity = { Pyro = 28 },
+			MutateElement = "Pyro",
+		},
+	},
+	frost_prism_gelato = {
+		Id = "frost_prism_gelato",
+		Name = "Frost Shift Gelato",
+		Rarity = "Epic",
+		Description = "ELEMENT SHIFT: Converts selected move slot to [Frost]! +1.8 DEF, +34 Fullness.",
+		Color = { 96, 212, 255 },
+		FullnessGain = 34,
+		SellPrice = 65,
+		NeedsMoveSlot = true,
+		Effect = {
+			StatDeltas = { DEF = 1.8 },
+			DietAffinity = { Frost = 28 },
+			MutateElement = "Frost",
+		},
+	},
 
-	-- LEGENDARY (High stats 2.0 - 2.8 + Premium Moves / Upgrades / Fun Looks)
+	-- =====================================================================
+	-- LEGENDARY (6 Dishes — Stats 2.0 - 2.9 + Premium Moves / Element Shifts + Tier Up!)
+	-- =====================================================================
 	iron_steak = {
 		Id = "iron_steak",
 		Name = "Iron Steak",
@@ -300,8 +640,58 @@ FoodsModule.Catalog = {
 			CosmeticLook = "VoidRing",
 		},
 	},
+	venom_fang_curry = {
+		Id = "venom_fang_curry",
+		Name = "Hydra Fang Curry",
+		Rarity = "Legendary",
+		Description = "Teaches [Venom Burst] + [Toxic Skin] trait (+2.6 HP, +2.2 ATK, +55 Fullness).",
+		Color = { 112, 234, 72 },
+		FullnessGain = 55,
+		SellPrice = 125,
+		NeedsMoveSlot = true,
+		Effect = {
+			StatDeltas = { HP = 2.6, ATK = 2.2 },
+			DietAffinity = { Venom = 32 },
+			TeachMoveId = "venom_burst",
+			GrantTraitId = "toxic_skin",
+		},
+	},
+	volt_prism_elixir = {
+		Id = "volt_prism_elixir",
+		Name = "Storm Prism Elixir",
+		Rarity = "Legendary",
+		Description = "ELEMENT SHIFT + TIER UP: Converts move to [Volt] & upgrades Tier +1! (+2.4 SPD, +55 Fullness)",
+		Color = { 255, 240, 88 },
+		FullnessGain = 55,
+		SellPrice = 135,
+		NeedsMoveSlot = true,
+		Effect = {
+			StatDeltas = { SPD = 2.4, ATK = 1.8 },
+			DietAffinity = { Volt = 34 },
+			MutateElement = "Volt",
+			UpgradeMoveTier = 1,
+		},
+	},
+	void_prism_ambrosia = {
+		Id = "void_prism_ambrosia",
+		Name = "Eclipse Prism Ambrosia",
+		Rarity = "Legendary",
+		Description = "ELEMENT SHIFT + TIER UP: Converts move to [Void] & upgrades Tier +1! (+2.5 ATK, +1.5% CRIT)",
+		Color = { 184, 78, 255 },
+		FullnessGain = 55,
+		SellPrice = 140,
+		NeedsMoveSlot = true,
+		Effect = {
+			StatDeltas = { ATK = 2.5, CRIT = 1.5 },
+			DietAffinity = { Void = 34 },
+			MutateElement = "Void",
+			UpgradeMoveTier = 1,
+		},
+	},
 
-	-- MYTHIC (Guaranteed in 500 rolls! Teaches ULTIMATE Moves + 2.8-3.0 stats)
+	-- =====================================================================
+	-- MYTHIC (4 Dishes — Guaranteed @500 rolls! Teaches ULTIMATE Moves!)
+	-- =====================================================================
 	void_donut = {
 		Id = "void_donut",
 		Name = "Void Donut",
@@ -332,8 +722,40 @@ FoodsModule.Catalog = {
 			TeachMoveId = "supernova_roar",
 		},
 	},
+	glacial_crown_sorbet = {
+		Id = "glacial_crown_sorbet",
+		Name = "Glacial Crown Sorbet",
+		Rarity = "Mythic",
+		Description = "ULTIMATE: Teaches [Glacial Nova] +3.0 DEF, +3.0 HP, +90 Fullness (+45 Frost).",
+		Color = { 112, 232, 255 },
+		FullnessGain = 90,
+		SellPrice = 300,
+		NeedsMoveSlot = true,
+		Effect = {
+			StatDeltas = { DEF = 3.0, HP = 3.0 },
+			DietAffinity = { Frost = 45 },
+			TeachMoveId = "glacial_nova",
+		},
+	},
+	plague_cauldron_stew = {
+		Id = "plague_cauldron_stew",
+		Name = "Plague Cauldron Stew",
+		Rarity = "Mythic",
+		Description = "ULTIMATE: Teaches [Plague Deluge] +3.0 HP, +2.8 DEF, +90 Fullness (+45 Venom).",
+		Color = { 128, 248, 82 },
+		FullnessGain = 90,
+		SellPrice = 300,
+		NeedsMoveSlot = true,
+		Effect = {
+			StatDeltas = { HP = 3.0, DEF = 2.8 },
+			DietAffinity = { Venom = 45 },
+			TeachMoveId = "plague_deluge",
+		},
+	},
 
-	-- SECRET (Ultra-rare Ultimate + Fun Cosmic Crown!)
+	-- =====================================================================
+	-- SECRET (2 Dishes — Ultra-Rare Ultimates + Cosmetics + 3.0 All Stats!)
+	-- =====================================================================
 	cosmic_truffle = {
 		Id = "cosmic_truffle",
 		Name = "Cosmic Truffle",
@@ -351,29 +773,82 @@ FoodsModule.Catalog = {
 			CosmeticLook = "CosmicCrown",
 		},
 	},
+	world_tree_nectar = {
+		Id = "world_tree_nectar",
+		Name = "World-Tree Golden Nectar",
+		Rarity = "Secret",
+		Description = "SECRET ULTIMATE: Teaches [Verdant Cataclysm] +3.0 All Stats + Golden Sparkles!",
+		Color = { 112, 248, 134 },
+		FullnessGain = 140,
+		SellPrice = 750,
+		IsCosmeticFunFood = true,
+		NeedsMoveSlot = true,
+		Effect = {
+			StatDeltas = { HP = 3.0, ATK = 3.0, DEF = 3.0, SPD = 3.0, CRIT = 2.0 },
+			DietAffinity = { Nature = 60 },
+			TeachMoveId = "verdant_cataclysm",
+			CosmeticLook = "GoldenSparkle",
+		},
+	},
 } :: { [string]: FoodDef }
 
 FoodsModule.OrderedIds = {
+	-- Common (10)
 	"crunchy_apple",
 	"chili_nibble",
 	"mint_cube",
 	"zesty_lemon",
 	"sour_shroom",
+	"honey_turnip",
+	"frost_radish",
+	"volt_acorn",
+	"bog_moss_bun",
+	"dusk_berry",
+	-- Uncommon (10)
 	"shadow_plum",
 	"spicy_skewer",
+	"oak_rib_roast",
+	"frost_pretzel",
+	"spark_taffy",
+	"swamp_jerky",
+	"meadow_pie",
+	"ember_biscuit",
 	"crimson_eye_drop",
+	"frost_spike_mint",
+	-- Rare (9)
 	"glacier_berry",
 	"thunder_melon",
+	"volcanic_sausage",
+	"venom_truffle",
+	"ancient_acorn_tart",
+	"abyssal_fig",
 	"spicy_halo_cookie",
+	"static_fizz_candy",
+	"golden_honey_drop",
+	-- Epic (8)
 	"magma_pepper",
 	"frost_popsicle",
+	"thorn_briar_stew",
+	"void_shard_tart",
 	"chaos_chili",
+	"cursed_venom_brew",
+	"pyro_prism_pepper",
+	"frost_prism_gelato",
+	-- Legendary (6)
 	"iron_steak",
 	"volt_jelly",
+	"venom_fang_curry",
 	"void_ring_candy",
+	"volt_prism_elixir",
+	"void_prism_ambrosia",
+	-- Mythic (4)
 	"void_donut",
 	"supernova_chili",
+	"glacial_crown_sorbet",
+	"plague_cauldron_stew",
+	-- Secret (2)
 	"cosmic_truffle",
+	"world_tree_nectar",
 }
 
 function FoodsModule.GetByRarity(rarity: RarityType): { FoodDef }

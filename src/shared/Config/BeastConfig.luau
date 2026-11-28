@@ -124,10 +124,17 @@ local SPECIES_ARCHETYPE: { [string]: BeastArchetype } = {
 	astral_devourer = "CoiledWyrm",
 	singularity_apex = "CoiledWyrm",
 
-	-- Wild PvE Opponents
+	-- Wild PvE Opponents & Biome Bosses
 	wild_sprout = "RoseThorn",
 	wild_ember = "SlimeCap",
 	wild_glacier = "BoarHound",
+	wild_bramble_boar = "BoarHound",
+	wild_bog_toad = "SlimeCap",
+	wild_shadow_lynx = "StormLynx",
+	wild_iron_cockatrice = "Cockatrice",
+	wild_obsidian_drake = "WingedDrake",
+	wild_frost_warden = "StagGuardian",
+	wild_abyss_wyrm = "CoiledWyrm",
 }
 
 function BeastConfig.GetArchetype(speciesId: string): BeastArchetype

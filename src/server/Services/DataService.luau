@@ -26,6 +26,7 @@ local PROFILE_TEMPLATE: PlayerProfile = {
 	EvolutionCatalysts = 0,
 	PlaytimeSeconds = 0,
 	HighestPvEStage = 0,
+	PvEStageStars = {},
 	PvPRating = 1000,
 	PvPWins = 0,
 	PvPLosses = 0,
@@ -222,6 +223,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if not d.RaidsCleared then
 		d.RaidsCleared = 0
+	end
+	if not d.PvEStageStars then
+		d.PvEStageStars = {}
 	end
 
 	ActiveProfiles[player] = profile

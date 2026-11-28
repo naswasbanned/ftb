@@ -3,6 +3,8 @@
 -- Branching Diet Evolution (Lv.20/45/80/100), Special Beast Catalysts, ShopCatalog, and Pre-Battle Treatments.
 
 local Beasts = require("../src/shared/Data/Beasts")
+local Foods = require("../src/shared/Data/Foods")
+local Moves = require("../src/shared/Data/Moves")
 local ShopCatalog = require("../src/shared/Data/ShopCatalog")
 local BattleCore = require("../src/shared/BattleEngine/BattleCore")
 
@@ -150,6 +152,73 @@ assertEq(f.ATK, hero.Stats.ATK + 10, "BattleCore applies treatment ATK")
 assertEq(f.DEF, hero.Stats.DEF + 10, "BattleCore applies treatment DEF")
 assertEq(boostedBattle.EnemyTeam[1].ATK, foe.Stats.ATK, "Enemy team does not get player treatments")
 
+-- 5. Step 6 Content Expansion Checks: 45+ Mystery Foods (49) & 5 PvE Biomes (15 Stages + Stars)
+assert(#Foods.OrderedIds >= 45, "Expected at least 45 Mystery Foods, got " .. #Foods.OrderedIds)
+local rarityCounts: { [string]: number } = {}
+local elementShiftCount = 0
+local cosmeticFoodCount = 0
+for _, foodId in Foods.OrderedIds do
+	local fDef = Foods.Catalog[foodId]
+	assert(fDef ~= nil, "Food exists in Catalog: " .. foodId)
+	rarityCounts[fDef.Rarity] = (rarityCounts[fDef.Rarity] or 0) + 1
+	if fDef.Effect.TeachMoveId then
+		assert(
+			Moves[fDef.Effect.TeachMoveId] ~= nil,
+			"Food TeachMoveId exists in Moves: " .. fDef.Effect.TeachMoveId
+		)
+		assertEq(fDef.NeedsMoveSlot, true, "Move-teaching food requires move slot: " .. foodId)
+	end
+	if fDef.Effect.MutateElement then
+		elementShiftCount += 1
+		assertEq(fDef.NeedsMoveSlot, true, "Element shift food requires move slot: " .. foodId)
+	end
+	if fDef.IsCosmeticFunFood then
+		cosmeticFoodCount += 1
+	end
+end
+for _, rw in Foods.RarityWeights do
+	assert(
+		(rarityCounts[rw.Rarity] or 0) >= 2,
+		"Every rarity tier has >= 2 foods: " .. tostring(rw.Rarity)
+	)
+end
+assert(elementShiftCount >= 4, "At least 4 Element Shift Prism dishes exist")
+assert(cosmeticFoodCount >= 6, "At least 6 Fun Cosmetic dishes exist")
+
+-- Verify 5 PvE Zones & 15 Stages with Boss Catalysts & Enemy Scaling & 1-3 Stars
+assertEq(#Beasts.PvEZones, 5, "5 PvE Biome Zones exist")
+assertEq(#Beasts.PvEStages, 15, "15 PvE Stages exist (3 per zone)")
+for idx, st in Beasts.PvEStages do
+	assertEq(st.Stage, idx, "Stage index matches order: " .. idx)
+	assert(
+		#st.EnemySpeciesIds >= 1 and #st.EnemySpeciesIds <= 3,
+		"Valid enemy count on stage " .. idx
+	)
+	for _, eid in st.EnemySpeciesIds do
+		assert(Beasts.Species[eid] ~= nil, "Enemy species exists: " .. eid)
+	end
+	if st.StageInZone == 3 then
+		assertEq(st.IsBoss, true, "Stage 3 of each zone is a Biome Boss: stage " .. idx)
+		assertEq(st.DropsCatalyst, true, "Biome Boss drops Catalyst: stage " .. idx)
+	end
+end
+
+local scaledEnemy = Beasts.CreateInstance("wild_obsidian_drake", "test_scale", 0)
+local baseHP = scaledEnemy.Stats.HP
+Beasts.ScaleInstanceToLevel(scaledEnemy, 48)
+assertEq(scaledEnemy.Level, 48, "ScaleInstanceToLevel sets enemy level")
+assert(scaledEnemy.Stats.HP > baseHP + 100, "ScaleInstanceToLevel boosts enemy HP")
+
+assertEq(Beasts.CalculatePvEStars(3, 3, 5), 3, "0 deaths in <=8 turns = 3 stars")
+assertEq(Beasts.CalculatePvEStars(2, 3, 7), 2, "2/3 alive = 2 stars")
+assertEq(Beasts.CalculatePvEStars(1, 3, 12), 1, "1/3 alive in 12 turns = 1 star")
+
 print(
-	"[PASS] All Step 1 & Step 2 Progression tests passed! (Branching Evos, 5-Stage Chains, Catalysts, ShopCatalog, Treatments)"
+	string.format(
+		"[PASS] All Progression & Step 6 tests passed! (%d Foods, %d Moves, %d Zones, %d PvE Stages)",
+		#Foods.OrderedIds,
+		18,
+		#Beasts.PvEZones,
+		#Beasts.PvEStages
+	)
 )

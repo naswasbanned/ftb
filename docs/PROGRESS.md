@@ -1,7 +1,7 @@
 # Progress Tracker — Feed the Beast
 
-**Project Phase:** Phase 2 (In Progress) — Evolution, Plot Pens, Biome Eggs, Pre-Battle Treatments, Event Beast Dispenser & Wild Capture Complete! (`v2.3`)  
-**Overall Completion:** 62% (Steps 1 & 2 of Phase 2 complete, unit-tested & verified; next up: Live 3v3 PvP, Trading, Raid Boss Event Lobby & Artist 3D Assets)  
+**Project Phase:** Phase 2 Complete (`v2.7`) — Ready for Phase 3 (Audio, Options, Ranked PvP, Polish & Art Handoff)!  
+**Overall Completion:** 75% (Phases 0, 1, and 2 100% complete, unit-tested & Studio-verified)  
 **Last Updated:** 2026-11-28  
 
 ---
@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- | :---: |
 | **Phase 0** | Pre-Production, PRD & Rojo Setup | Week 0–1 | 🟢 Done | `100%` |
 | **Phase 1** | Vertical Slice (Roll -> Feed -> Move Change -> 3D 3v3 Battle) | Weeks 1–3 | 🟢 Done (MVP) | `100%` |
-| **Phase 2** | Core Loop Alpha (Evolution, Eggs/Treatments/Event Dispenser, Live PvP, Trading, Raids) | Weeks 4–6 | 🟡 In Progress | `45%` |
+| **Phase 2** | Core Loop Alpha (Evolution, Eggs/Treatments/Event Dispenser, Live PvP, Trading, Raids, 5-Zone PvE & 49 Foods) | Weeks 4–6 | 🟢 Done | `100%` |
 | **Phase 3** | Meta, Ranked PvP, Polish & Mobile QA | Weeks 7–8 | ⚪ Not Started | `0%` |
 | **Phase 4** | Fair Monetization, Analytics & Soft Launch | Weeks 9–10 | ⚪ Not Started | `0%` |
 
@@ -39,10 +39,10 @@
 | Team-Turn 5E 3v3 Battle Engine + Treatments | ✅ | ✅ | ✅ | ✅ | ✅ (Lune) |
 | Branching 5-Stage Evolution & Catalysts | ✅ | ✅ | ✅ | ✅ | ✅ (Lune) |
 | Biome Eggs (3D Nest), Treatments & Event Dispenser | ✅ | ✅ | ✅ | ✅ | ✅ (Lune) |
-| PvE Biomes, Boss Catalyst & Wild Capture | ✅ | 🟡 | 🟡 (3 stages) | ✅ | ✅ |
-| Live 3v3 PvP (Colosseum Pedestals) | ✅ | 🟡 | ⬜ | ⬜ | ⬜ |
-| Scam-Proof Trading (Player Lv.50 / Special Lv.45) | ✅ | ✅ | ⬜ | ⬜ | ⬜ |
-| Co-op Raid Boss Event Lobby (5p / 15 beasts) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| PvE Biomes, Boss Catalyst & Wild Capture | ✅ | ✅ (5 zones / 15 stages) | ✅ | ✅ (World Map + Stars) | ✅ (Lune) |
+| Live 3v3 PvP (Colosseum Pedestals) | ✅ | ✅ | ✅ | ✅ | ✅ (Lune) |
+| Scam-Proof Trading (Player Lv.50 / Special Lv.45) | ✅ | ✅ | ✅ | ✅ | ✅ (Lune) |
+| Co-op Raid Boss Event Lobby (5p / 15 beasts) | ✅ | ✅ | ✅ | ✅ | ✅ (Lune + Studio) |
 | Light Robux Shop, Battle Pass & Policy Compliance | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 *Legend: ✅ Done | 🟡 Draft/Partial | ⬜ Not Started*
@@ -50,6 +50,12 @@
 ---
 
 ## Session History Log
+
+### 2026-11-28 — Session 13: Phase 2 Step 6 — 5 PvE Biomes (15 Stages + Stars) & 49 Mystery Foods (`v2.7`)
+- **49 Mystery Foods & 18 Moves (`Foods.luau`, `Moves.luau`, `FeedingService.luau`):** Expanded from 20 to 49 dishes across all 7 rarities (10 Common, 10 Uncommon, 9 Rare, 8 Epic, 6 Legendary, 4 Mythic, 2 Secret), adding 7 new Moves (including Frost/Venom/Nature Ultimates), Element Shift Prism dishes (`MutateElement`), Move Tier Upgrades (`UpgradeMoveTier`), Cursed Risky dishes, and Fun Cosmetic dishes (`IceSpikes`, `StaticAura`, `GoldenSparkle`).
+- **5 PvE Zones / 15 Stages & 7 New Wild/Boss Beasts (`Beasts.luau`, `BeastConfig.luau`, `BattleService.luau`, `DataService.luau`):** Built `Beast Den`, `Training Meadow`, `Dark Woods`, `Ruined Keep`, and `Colosseum Bosses` with enemy level scaling (`ScaleInstanceToLevel`), unlock progression, Biome Boss Catalyst drops (2x on Stage 15), and persistent 1–3 Star ratings (`PvEStageStars`, `CalculatePvEStars`).
+- **World Map Level Select UI (`TeamSelectModal.luau`, `MainUI.luau`):** Added 5-Zone selector strip with `★ X/9` totals, 3 Shield Stage Tiles per zone with boss crowns & lock states, and dynamic 1–3 Star Victory pops.
+- Generated formatted Word catalog (`docs/FeedTheBeast_Catalog.docx`) covering every Beast species & Mystery Food.
 
 ### 2026-11-28 — Session 12: Phase 2 Steps 3–5 — Live 3v3 PvP, Scam-Proof Trading & 5p/15-Beast Co-op Raid Boss (`v2.6`)
 - **Step 3 (Live 3v3 PvP):** Extended `BattleCore.luau` with `CreatePvPBattle`, `SubmitSideAction`, `GetViewForSide`, and `MapEventsForSide`; built `PvPService.luau` supporting Colosseum `BluePedestal`/`RedPedestal` auto-matchmaking + direct player duel invites, 30s turn skip timer, 20s disconnect grace period, and Casual W/L tracking.

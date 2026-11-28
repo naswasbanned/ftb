@@ -1255,7 +1255,14 @@ function MainUI.Init()
 				table.insert(lines, "★ NEW PARTNER: " .. payload.UnlockedBeastName .. "!")
 			end
 			if payload.CatalystEarned and payload.CatalystEarned > 0 then
-				table.insert(lines, "★ BOSS DROP: +1 Evolution Catalyst!")
+				table.insert(
+					lines,
+					string.format(
+						"★ BOSS DROP: +%d Evolution Catalyst%s!",
+						payload.CatalystEarned,
+						if payload.CatalystEarned > 1 then "s" else ""
+					)
+				)
 			end
 			if payload.RecruitedBeastName then
 				table.insert(
@@ -1271,8 +1278,9 @@ function MainUI.Init()
 		end
 		resultDetails.Text = table.concat(lines, "\n")
 
+		local earnedStars = if won then math.clamp(payload.StarsEarned or 3, 1, 3) else 0
 		for i, star in starLabels do
-			star.TextColor3 = if won then Theme.Color.Gold else Theme.Color.MetalDark
+			star.TextColor3 = if i <= earnedStars then Theme.Color.Gold else Theme.Color.MetalDark
 			local sc = star:FindFirstChildOfClass("UIScale")
 			if sc then
 				sc.Scale = 0.01

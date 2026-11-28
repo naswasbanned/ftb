@@ -1,6 +1,6 @@
 # Master Phase Checklist — Feed the Beast
 
-**Last Updated:** 2026-11-28 (`v2.5`)  
+**Last Updated:** 2026-11-28 (`v2.7` — Phase 2 100% Complete!)  
 **Repository:** https://github.com/naswasbanned/ftb.git  
 **Design References:** [`PRD.md`](./PRD.md) (v2.1) • [`DESIGN_QUESTIONS.md`](./DESIGN_QUESTIONS.md) • [`DESIGN_SPEC.md`](./DESIGN_SPEC.md)
 
@@ -43,7 +43,7 @@ Use this checklist as the single execution roadmap across all phases. Only check
 
 ---
 
-## Phase 2: Core Loop Alpha (Progression, PvP, Trading & Raids) — `~85%`
+## Phase 2: Core Loop Alpha (Progression, PvP, Trading & Raids) — `100%`
 *Full collection progression, social trading, competitive duels, and cooperative boss raids*
 
 ### Step 1 — Branching Evolution & Plot Pen Management — `Done`
@@ -77,10 +77,10 @@ Use this checklist as the single execution roadmap across all phases. Only check
 - [x] Dynamic Raid Boss stat scaling based on party size + Enrage & AoE cleave phase mechanics (`Obsidian Dragon-King`, `Abyssal Void-Hydra`)
 - [x] Shared Raid rewards (Coins, Fullness, Player XP, +1 ★ Catalyst, 20% Special Beast bonus) + 3D `RaidArenaController` & `RaidHUD`
 
-### Step 6 — PvE Biome & Content Expansion — `Pending`
-- [ ] Expand `Beasts.luau` / PvE Stages into **5 Zones** (`Beast Den`, `Training Meadow`, `Dark Woods`, `Ruined Keep`, `Colosseum Bosses`) with Biome Bosses & 1–3 star stage ratings
-- [ ] Expand `Foods.luau` to **45+ dishes** (more Stat/Move/Ultimate foods, Cursed risky dishes, and Fun Cosmetic foods)
-- [ ] Add multi-page World Map / Level Select shield tiles with star tracking
+### Step 6 — PvE Biome & Content Expansion — `Done`
+- [x] Expand `Beasts.luau` / PvE Stages into **5 Zones** (`Beast Den`, `Training Meadow`, `Dark Woods`, `Ruined Keep`, `Colosseum Bosses`) across 15 stages with 7 new Biome Wild/Boss beasts, enemy level scaling, Biome Boss Catalysts, & 1–3 star stage ratings (`PvEStageStars`)
+- [x] Expand `Foods.luau` to **49 dishes** (Stat/Move/Ultimate foods across all 6 Elements, Element Shift Prisms, Move Tier Upgrades, Cursed risky dishes, and Fun Cosmetic foods) + 18 Moves in `Moves.luau`
+- [x] Add multi-zone World Map / Level Select shield tiles with star tracking in `TeamSelectModal.luau` + dynamic 1–3 Star Victory pops in `MainUI.luau`
 
 ---
 

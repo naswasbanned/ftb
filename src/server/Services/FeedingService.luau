@@ -149,6 +149,31 @@ function FeedingService.FeedBeast(
 			Locked = false,
 		}
 		table.insert(summaryParts, string.format("Learned [%s] (Slot %d)", moveDef.Name, slotIndex))
+	elseif slotIndex and beast.Moves[slotIndex] then
+		local targetMove = beast.Moves[slotIndex]
+		if effect.MutateElement then
+			targetMove.OverrideElement = effect.MutateElement
+			table.insert(
+				summaryParts,
+				string.format("Shifted Slot %d -> [%s]", slotIndex, effect.MutateElement)
+			)
+		end
+		if effect.MutateStatus then
+			targetMove.BonusStatus = effect.MutateStatus
+			targetMove.BonusStatusChance = effect.MutateStatusChance or 0.25
+			table.insert(
+				summaryParts,
+				string.format("Infused Slot %d w/ %s", slotIndex, effect.MutateStatus)
+			)
+		end
+		if effect.UpgradeMoveTier and effect.UpgradeMoveTier > 0 then
+			local prevTier = targetMove.Tier or 1
+			targetMove.Tier = math.clamp(prevTier + effect.UpgradeMoveTier, 1, 3)
+			table.insert(
+				summaryParts,
+				string.format("Upgraded Slot %d -> Tier %d", slotIndex, targetMove.Tier)
+			)
+		end
 	end
 
 	if effect.GrantTraitId then

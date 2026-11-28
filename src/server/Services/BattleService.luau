@@ -55,6 +55,7 @@ local function finishBattle(player: Player, session: ActiveSession)
 	local coinsEarned = 0
 	local fullnessEarned = 0
 	local catalystEarned = 0
+	local starsEarned = 0
 	local unlockedBeastName: string? = nil
 	local recruitedBeastName: string? = nil
 
@@ -63,6 +64,18 @@ local function finishBattle(player: Player, session: ActiveSession)
 		consumeBattleTreatments(data)
 
 		if won then
+			local aliveAllies = 0
+			for _, f in session.State.PlayerTeam do
+				if f.HP > 0 then
+					aliveAllies += 1
+				end
+			end
+			starsEarned = Beasts.CalculatePvEStars(
+				aliveAllies,
+				#session.State.PlayerTeam,
+				session.State.TurnNumber
+			)
+
 			coinsEarned = stageDef.RewardCoins
 			fullnessEarned = stageDef.RewardFullness
 			data.Coins += coinsEarned
@@ -73,6 +86,15 @@ local function finishBattle(player: Player, session: ActiveSession)
 				if beast then
 					Beasts.AddFullness(beast, fullnessEarned)
 				end
+			end
+
+			if not data.PvEStageStars then
+				data.PvEStageStars = {}
+			end
+			local starKey = tostring(session.StageIndex)
+			local prevStars = data.PvEStageStars[starKey] or 0
+			if starsEarned > prevStars then
+				data.PvEStageStars[starKey] = starsEarned
 			end
 
 			local firstClear = session.StageIndex > data.HighestPvEStage
@@ -93,10 +115,10 @@ local function finishBattle(player: Player, session: ActiveSession)
 				end
 			end
 
-			-- Stage 3 Boss drops an Evolution Catalyst for Special Beasts!
+			-- Biome Boss stages drop Evolution Catalysts for Special Beasts!
 			if stageDef.DropsCatalyst then
-				catalystEarned = 1
-				data.EvolutionCatalysts = (data.EvolutionCatalysts or 0) + 1
+				catalystEarned = stageDef.CatalystCount or 1
+				data.EvolutionCatalysts = (data.EvolutionCatalysts or 0) + catalystEarned
 			end
 
 			-- 25% PvE Wild Capture / Recruit chance!
@@ -124,6 +146,7 @@ local function finishBattle(player: Player, session: ActiveSession)
 	ActiveBattles[player] = nil
 	Remotes.GetEvent(Remotes.Events.BattleEnded):FireClient(player, {
 		Winner = session.State.Winner,
+		StarsEarned = starsEarned,
 		CoinsEarned = coinsEarned,
 		FullnessEarned = fullnessEarned,
 		CatalystEarned = catalystEarned,
@@ -252,6 +275,11 @@ function BattleService.StartPvE(
 	data.BattlePartyUids = chosenUids
 
 	local clampedStage = math.clamp(math.floor(stageIndex), 1, #Beasts.PvEStages)
+	local maxUnlocked = math.min(#Beasts.PvEStages, (data.HighestPvEStage or 0) + 1)
+	if clampedStage > maxUnlocked then
+		return false,
+			string.format("Clear Stage %d first to unlock Stage %d!", maxUnlocked, clampedStage)
+	end
 	local stageDef = Beasts.PvEStages[clampedStage]
 
 	local enemyBeasts: { BeastInstance } = {}
@@ -261,6 +289,9 @@ function BattleService.StartPvE(
 			string.format("enemy_%d_%s", i, HttpService:GenerateGUID(false)),
 			0
 		)
+		if stageDef.EnemyLevel and stageDef.EnemyLevel > 1 then
+			Beasts.ScaleInstanceToLevel(enemy, stageDef.EnemyLevel)
+		end
 		table.insert(enemyBeasts, enemy)
 	end
 

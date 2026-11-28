@@ -22,6 +22,7 @@ local TeamSelectModal = {}
 
 function TeamSelectModal.Create(screen: any, showToast: (string) -> ())
 	local activeTab: ColosseumTabId = "PvE"
+	local selectedZone = 1
 	local selectedStage = 1
 	local selectedBossId = RaidCore.BossOrder[1]
 	local selectedUids: { string } = {}
@@ -66,9 +67,84 @@ function TeamSelectModal.Create(screen: any, showToast: (string) -> ())
 
 	local tabButtons: { [string]: TextButton } = {}
 
+	local function getStageStars(profile: PlayerProfile, stageIdx: number): number
+		local starsMap = profile.PvEStageStars
+		if starsMap then
+			local s = starsMap[tostring(stageIdx)] or (starsMap :: any)[stageIdx]
+			if typeof(s) == "number" and s > 0 then
+				return math.clamp(s, 1, 3)
+			end
+		end
+		if (profile.HighestPvEStage or 0) >= stageIdx then
+			return 3
+		end
+		return 0
+	end
+
+	local function formatStars(count: number): string
+		return string.rep("★", count) .. string.rep("☆", 3 - count)
+	end
+
 	local function buildPvETab(profile: PlayerProfile)
+		local highestCleared = profile.HighestPvEStage or 0
+		local maxUnlocked = math.min(#Beasts.PvEStages, highestCleared + 1)
+
+		-- 5-Zone World Map Selector Strip
+		local zoneRow = Instance.new("Frame")
+		zoneRow.Size = UDim2.new(1, 0, 0, 38)
+		zoneRow.BackgroundTransparency = 1
+		zoneRow.ZIndex = 3
+		zoneRow.Parent = contentBox
+
+		local zoneLayout = Instance.new("UIListLayout")
+		zoneLayout.FillDirection = Enum.FillDirection.Horizontal
+		zoneLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		zoneLayout.Padding = UDim.new(0, 6)
+		zoneLayout.Parent = zoneRow
+
+		for _, zone in Beasts.PvEZones do
+			local zStars = 0
+			for _, st in Beasts.PvEStages do
+				if st.ZoneIndex == zone.Index then
+					zStars += getStageStars(profile, st.Stage)
+				end
+			end
+			local isZoneActive = (selectedZone == zone.Index)
+			local zBtn = UIHelpers.MakeButton({
+				Name = "Zone_" .. zone.Index,
+				Text = string.format("%s\n★%d/9", zone.ShortName, zStars),
+				Size = UDim2.new(1 / #Beasts.PvEZones, -5, 1, 0),
+				Color = if isZoneActive then Theme.Color.Gold else Theme.Color.WoodDark,
+				TextSize = 10,
+				CornerRadius = 9,
+				Parent = zoneRow,
+			})
+			zBtn.LayoutOrder = zone.Index
+			if isZoneActive then
+				zBtn.TextColor3 = Theme.Color.TextDark
+				for _, ch in zBtn:GetChildren() do
+					if
+						ch:IsA("UIStroke")
+						and ch.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual
+					then
+						ch.Enabled = false
+					end
+				end
+			end
+			zBtn.MouseButton1Click:Connect(function()
+				selectedZone = zone.Index
+				local firstInZone = (zone.Index - 1) * 3 + 1
+				if selectedStage < firstInZone or selectedStage > firstInZone + 2 then
+					selectedStage = firstInZone
+				end
+				controller.Refresh(nil)
+			end)
+		end
+
+		-- 3 Shield Stage Tiles for Selected Zone
 		local stageRow = Instance.new("Frame")
-		stageRow.Size = UDim2.new(1, 0, 0, 54)
+		stageRow.Size = UDim2.new(1, 0, 0, 56)
+		stageRow.Position = UDim2.fromOffset(0, 44)
 		stageRow.BackgroundTransparency = 1
 		stageRow.ZIndex = 3
 		stageRow.Parent = contentBox
@@ -79,29 +155,74 @@ function TeamSelectModal.Create(screen: any, showToast: (string) -> ())
 		stageLayout.Padding = UDim.new(0, 8)
 		stageLayout.Parent = stageRow
 
-		for idx, st in Beasts.PvEStages do
-			local cleared = (profile.HighestPvEStage or 0) >= idx
-			local stars = if cleared then "★★★" else "☆☆☆"
+		local zoneStages: { Types.PvEStageDef } = {}
+		for _, st in Beasts.PvEStages do
+			if st.ZoneIndex == selectedZone then
+				table.insert(zoneStages, st)
+			end
+		end
+
+		for i, st in zoneStages do
+			local unlocked = st.Stage <= maxUnlocked
+			local stars = getStageStars(profile, st.Stage)
+			local starStr = if unlocked then formatStars(stars) else "LOCKED"
+			local isSel = (selectedStage == st.Stage)
+			local btnColor = if not unlocked
+				then Theme.Color.MetalDark
+				elseif isSel then Theme.Color.Gold
+				elseif st.IsBoss then Theme.Color.Ribbon
+				else Theme.Color.WoodDark
+
 			local stBtn = UIHelpers.MakeButton({
-				Name = "Stage_" .. idx,
-				Text = string.format("STAGE %d  %s\n%s", idx, stars, st.Name),
-				Size = UDim2.new(1 / #Beasts.PvEStages, -6, 1, 0),
-				Color = if selectedStage == idx then Theme.Color.Gold else Theme.Color.WoodDark,
-				TextSize = 11,
-				CornerRadius = 10,
+				Name = "Stage_" .. st.Stage,
+				Text = string.format(
+					"%sSTG %d (Lv.%d) %s\n%s",
+					if st.IsBoss then "👑 " else "",
+					st.Stage,
+					st.EnemyLevel,
+					starStr,
+					st.Name
+				),
+				Size = UDim2.new(1 / math.max(1, #zoneStages), -6, 1, 0),
+				Color = btnColor,
+				TextSize = 10,
+				CornerRadius = 11,
 				Parent = stageRow,
 			})
-			stBtn.LayoutOrder = idx
+			stBtn.LayoutOrder = i
+			if isSel and unlocked then
+				stBtn.TextColor3 = Theme.Color.TextDark
+				for _, ch in stBtn:GetChildren() do
+					if
+						ch:IsA("UIStroke")
+						and ch.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual
+					then
+						ch.Enabled = false
+					end
+				end
+			end
 			stBtn.MouseButton1Click:Connect(function()
-				selectedStage = idx
+				if not unlocked then
+					Motion.ShakeHorizontal(stBtn)
+					showToast(
+						string.format(
+							"Clear Stage %d first to unlock Stage %d!",
+							maxUnlocked,
+							st.Stage
+						)
+					)
+					return
+				end
+				selectedStage = st.Stage
 				controller.Refresh(nil)
 			end)
 		end
 
-		local stageDef = Beasts.PvEStages[selectedStage]
+		local stageDef = Beasts.PvEStages[selectedStage] or Beasts.PvEStages[1]
+		local catCount = if stageDef.DropsCatalyst then (stageDef.CatalystCount or 1) else 0
 		local infoLabel = Instance.new("TextLabel")
 		infoLabel.Size = UDim2.new(1, 0, 0, 20)
-		infoLabel.Position = UDim2.fromOffset(0, 60)
+		infoLabel.Position = UDim2.fromOffset(0, 105)
 		infoLabel.BackgroundTransparency = 1
 		infoLabel.TextColor3 = Theme.Color.TextDark
 		infoLabel.Font = Theme.Font.Body
@@ -113,14 +234,14 @@ function TeamSelectModal.Create(screen: any, showToast: (string) -> ())
 			stageDef.RewardCoins,
 			stageDef.RewardFullness,
 			stageDef.RewardPlayerXP,
-			if stageDef.DropsCatalyst then " • +1 ★ CATALYST!" else ""
+			if catCount > 0 then string.format(" • +%d ★ CATALYST!", catCount) else ""
 		)
 		infoLabel.ZIndex = 3
 		infoLabel.Parent = contentBox
 
 		local treatBar = Instance.new("TextLabel")
 		treatBar.Size = UDim2.new(1, 0, 0, 22)
-		treatBar.Position = UDim2.fromOffset(0, 82)
+		treatBar.Position = UDim2.fromOffset(0, 127)
 		treatBar.BackgroundColor3 = Theme.Color.WoodDark
 		treatBar.Font = Theme.Font.Body
 		treatBar.TextSize = 11
@@ -147,8 +268,8 @@ function TeamSelectModal.Create(screen: any, showToast: (string) -> ())
 		end
 
 		local rosterScroll = Instance.new("ScrollingFrame")
-		rosterScroll.Size = UDim2.new(1, 0, 1, -168)
-		rosterScroll.Position = UDim2.fromOffset(0, 110)
+		rosterScroll.Size = UDim2.new(1, 0, 1, -212)
+		rosterScroll.Position = UDim2.fromOffset(0, 154)
 		rosterScroll.BackgroundColor3 = Theme.Color.WoodPanelInset
 		rosterScroll.BorderSizePixel = 0
 		rosterScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y

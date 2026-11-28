@@ -313,8 +313,22 @@ export type RaidBattleState = {
 	PlayerEndedTurn: { [number]: boolean },
 }
 
+export type PvEZoneDef = {
+	Id: string,
+	Index: number,
+	Name: string,
+	ShortName: string,
+	ThemeColor: { number },
+	Description: string,
+}
+
 export type PvEStageDef = {
 	Stage: number,
+	ZoneId: string,
+	ZoneIndex: number,
+	StageInZone: number,
+	IsBoss: boolean,
+	EnemyLevel: number,
 	Name: string,
 	EnemySpeciesIds: { string }, -- Up to 3 enemies
 	RewardCoins: number,
@@ -322,6 +336,7 @@ export type PvEStageDef = {
 	RewardPlayerXP: number,
 	BonusBeastSpeciesId: string?, -- First-clear PvE beast reward!
 	DropsCatalyst: boolean?, -- Boss stages drop Evolution Catalysts!
+	CatalystCount: number?, -- Defaults to 1 when DropsCatalyst is true
 }
 
 export type PlayerProfile = {
@@ -333,6 +348,7 @@ export type PlayerProfile = {
 	EvolutionCatalysts: number, -- Required to evolve Special Beasts!
 	PlaytimeSeconds: number,
 	HighestPvEStage: number,
+	PvEStageStars: { [string]: number }?, -- Keyed by tostring(stageIndex) -> 1..3 stars
 	PvPRating: number,
 	PvPWins: number?,
 	PvPLosses: number?,
