@@ -148,14 +148,28 @@ function RaidHUD.Create(screen: any, showToast: (string) -> ())
 			string.format("TITAN BOSS HP: %d / %d", state.BossHP, state.BossMaxHP)
 		)
 
+		local aliveCount = 0
+		for _, u in state.Units do
+			if u.Fighter.HP > 0 then
+				aliveCount += 1
+			end
+		end
+
 		intentLbl.Text = string.format(
-			"TELEGRAPH: %s   •   Party Units Alive: %d",
+			"TELEGRAPH: %s   •   Party Units Alive: %d / %d",
 			state.NextBossMoveName,
+			aliveCount,
 			#state.Units
 		)
 
-		local myEnergy = state.PlayerEnergies[localUserId] or 0
-		local myDone = state.PlayerEndedTurn[localUserId] == true
+		-- Roblox RemoteEvents serialize sparse numeric UserId keys as strings; check both!
+		local uidKey = tostring(localUserId)
+		local energiesAny: any = state.PlayerEnergies
+		local endedAny: any = state.PlayerEndedTurn
+		local myEnergy: number = if energiesAny[localUserId] ~= nil
+			then energiesAny[localUserId]
+			else (energiesAny[uidKey] or 0)
+		local myDone: boolean = (endedAny[localUserId] == true) or (endedAny[uidKey] == true)
 
 		UIHelpers.ClearChildren(energyRow)
 		local eLbl = Instance.new("TextLabel")
